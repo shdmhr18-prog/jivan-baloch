@@ -1,0 +1,8 @@
+name = "shdmhr18"
+main = "src/index.js"
+compatibility_date = "2026-11-29"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jivan-baloch-prod"
+database_id = "61b6d948-617a-46b5-b974-73947c52ca7e"
