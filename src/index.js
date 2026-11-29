@@ -3,6 +3,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Health check: test database connection
     if (url.pathname === "/api/health") {
       try {
         const result = await env.DB
@@ -12,7 +13,9 @@ export default {
         return Response.json({
           success: true,
           worker: "JIVAN BALOCH",
-          database: result?.connected === 1 ? "connected" : "error"
+          database: result?.connected === 1
+            ? "connected"
+            : "error"
         });
       } catch (error) {
         return Response.json({
@@ -22,8 +25,15 @@ export default {
       }
     }
 
-    return new Response("JIVAN BALOCH Worker is running", {
-      headers: { "Content-Type": "text/plain; charset=utf-8" }
-    });
+    // API routes reserved for future project features
+    if (url.pathname.startsWith("/api/")) {
+      return Response.json({
+        success: false,
+        message: "API endpoint not found"
+      }, { status: 404 });
+    }
+
+    // Serve website files
+    return env.ASSETS.fetch(request);
   }
 };
