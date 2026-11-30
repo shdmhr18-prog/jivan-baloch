@@ -1,120 +1,312 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>JIVAN BALOCH | Gaming Network</title>
+<meta name="description" content="شبکه گیمینگ جیوان بلوچ، پلن‌های اینترنت گیمینگ و سرویس‌های WireGuard">
+<style>
+:root{
+ --bg:#080b14;--panel:#111827;--panel2:#0e1523;
+ --green:#19e68c;--blue:#36a9ff;--text:#f4f7ff;
+ --muted:#9ba9be;--border:#233147;--red:#ff6677;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Tahoma,Arial,sans-serif;line-height:1.9;
+}
+button,a{font-family:inherit}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+.container{width:min(1100px,92%);margin:auto}
+header{
+ position:sticky;top:0;z-index:10;
+ background:rgba(8,11,20,.94);backdrop-filter:blur(12px);
+ border-bottom:1px solid var(--border)
+}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:12px 0;gap:12px}
+.logo{font-size:19px;font-weight:bold;color:var(--green)}
+.logo span{color:white}
+.links{display:flex;gap:20px;font-size:13px;color:var(--muted)}
+.links a:hover{color:var(--green)}
+.btn{
+ border:0;border-radius:12px;padding:11px 18px;
+ background:var(--green);color:#07140e;font-weight:bold
+}
+.btn:hover{filter:brightness(1.1)}
+.btn2{background:transparent;color:var(--text);border:1px solid var(--border)}
+.hero{padding:65px 0 45px;text-align:center}
+.tag{
+ display:inline-block;color:var(--green);background:#10251d;
+ border:1px solid #1d5940;padding:4px 12px;border-radius:30px;font-size:12px
+}
+.hero h1{font-size:clamp(28px,6vw,48px);line-height:1.5;margin:20px 0}
+.hero h1 em{color:var(--green);font-style:normal}
+.hero p{color:var(--muted);max-width:650px;margin:0 auto 25px}
+.hero-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:30px 0}
+.stat{background:var(--panel);border:1px solid var(--border);padding:17px;border-radius:16px;text-align:center}
+.stat b{font-size:22px;color:var(--green);display:block}
+.stat small{color:var(--muted)}
+.section{padding:35px 0}
+.heading{text-align:center;margin-bottom:25px}
+.heading h2{font-size:26px;margin:5px}
+.heading p{color:var(--muted);font-size:13px}
+.switch{display:flex;justify-content:center;gap:8px;margin:20px 0}
+.switch button{border:1px solid var(--border);color:var(--muted);background:var(--panel);padding:9px 18px;border-radius:10px}
+.switch button.active{background:var(--green);color:#06140d;border-color:var(--green);font-weight:bold}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.plan{
+ background:linear-gradient(160deg,#121d2c,#0c121e);
+ border:1px solid var(--border);border-radius:18px;padding:20px;
+ position:relative;overflow:hidden
+}
+.plan.featured{border-color:var(--green);box-shadow:0 0 25px #19e68c12}
+.plan h3{margin:0;font-size:21px}
+.plan .chip{display:inline-block;background:#122d22;color:var(--green);padding:3px 9px;border-radius:30px;font-size:11px;margin-bottom:12px}
+.plan .price{font-size:25px;font-weight:bold;margin:15px 0}
+.plan .price small{font-size:12px;color:var(--muted)}
+.plan ul{padding-right:20px;color:var(--muted);font-size:13px}
+.plan li{margin:5px 0}
+.plan .btn{width:100%;margin-top:10px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.feature{background:var(--panel);border:1px solid var(--border);padding:20px;border-radius:16px}
+.feature .icon{font-size:25px}
+.feature h3{font-size:16px;margin:8px 0}
+.feature p{font-size:13px;color:var(--muted);margin:0}
+.notice{
+ background:#101a28;border:1px solid var(--border);
+ border-radius:12px;padding:13px;color:var(--muted);font-size:12px;margin:20px 0
+}
+.status{font-size:12px;text-align:center;color:var(--muted);margin:10px}
+footer{border-top:1px solid var(--border);padding:25px 0;color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+#modal{display:none;position:fixed;inset:0;z-index:30;background:#000b;align-items:center;justify-content:center;padding:15px}
+#modal.show{display:flex}
+.modalbox{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px;width:min(420px,100%)}
+.modalbox input{width:100%;padding:12px;margin:8px 0;background:#080d17;color:white;border:1px solid var(--border);border-radius:10px}
+.modalbox .btn{width:100%;margin-top:10px}
+.close{float:left;background:none;border:0;color:white;font-size:22px}
+@media(max-width:750px){
+ .links{display:none}
+ .hero{padding:42px 0 25px}
+ .plans{grid-template-columns:1fr}
+ .features{grid-template-columns:1fr}
+ .stats{gap:7px}
+ .stat{padding:12px 5px}
+ .stat b{font-size:18px}
+ .stat small{font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="container nav">
+<a href="#" class="logo">JIVAN <span>BALOCH</span></a>
+<nav class="links">
+<a href="#plans">پلن‌ها</a>
+<a href="#features">امکانات</a>
+<a href="#about">درباره ما</a>
+</nav>
+<button class="btn" onclick="openModal('login')">ورود / ثبت‌نام</button>
+</div>
+</header>
+
+<main>
+<section class="hero container">
+<span class="tag">GAMING NETWORK</span>
+<h1>تجربه بازی آنلاین<br><em>بدون مرز</em></h1>
+<p>پلن‌های متنوع اینترنت گیمینگ با مدیریت آسان، انتخاب حجم و مدت سرویس، و رابط کاربری ساده برای گیمرها.</p>
+<div class="hero-actions">
+<a class="btn" href="#plans">مشاهده پلن‌ها</a>
+<a class="btn btn2" href="#features">امکانات سرویس</a>
+</div>
+</section>
+
+<div class="container stats">
+<div class="stat"><b>24/7</b><small>مدیریت سرویس</small></div>
+<div class="stat"><b>WireGuard</b><small>پروتکل موردنظر سرویس</small></div>
+<div class="stat"><b>Gaming</b><small>مناسب گیمرها</small></div>
+</div>
+
+<section class="section container" id="plans">
+<div class="heading">
+<span class="tag">SUBSCRIPTION</span>
+<h2>پلن‌های سرویس</h2>
+<p>حجم و مدت سرویس خود را انتخاب کنید</p>
+</div>
+
+<div class="switch" id="durationSwitch">
+<button class="active" data-days="30">۳۰ روزه</button>
+<button data-days="60">۶۰ روزه</button>
+<button data-days="90">۹۰ روزه</button>
+</div>
+
+<div class="status" id="planStatus">در حال دریافت پلن‌ها...</div>
+<div class="plans" id="planGrid"></div>
+<div class="notice">
+قیمت‌ها به تومان هستند. خرید و فعال‌سازی واقعی، پس از راه‌اندازی درگاه پرداخت و سیستم صدور سرویس انجام می‌شود.
+</div>
+</section>
+
+<section class="section container" id="features">
+<div class="heading">
+<span class="tag">FEATURES</span>
+<h2>امکانات شبکه</h2>
+<p>طراحی ساده و کاربردی برای مدیریت سرویس</p>
+</div>
+<div class="features">
+<div class="feature"><div class="icon">🎮</div><h3>مناسب گیمرها</h3><p>صفحه مخصوص سرویس‌های گیمینگ و پلن‌های متنوع.</p></div>
+<div class="feature"><div class="icon">📦</div><h3>انتخاب حجم</h3><p>پلن‌های مختلف با حجم‌های متفاوت برای انتخاب.</p></div>
+<div class="feature"><div class="icon">📅</div><h3>مدت سرویس</h3><p>امکان نمایش پلن‌های ۳۰، ۶۰ و ۹۰ روزه.</p></div>
+<div class="feature"><div class="icon">📱</div><h3>مناسب موبایل</h3><p>طراحی واکنش‌گرا برای موبایل، تبلت و کامپیوتر.</p></div>
+<div class="feature"><div class="icon">🔐</div><h3>WireGuard</h3><p>پروتکل هدف سرویس؛ اتصال واقعی نیازمند سرور و تنظیمات است.</p></div>
+<div class="feature"><div class="icon">🛠️</div><h3>قابل توسعه</h3><p>آماده توسعه برای پنل مدیریت، کاربران و پرداخت.</p></div>
+</div>
+</section>
+
+<section class="section container" id="about">
+<div class="heading">
+<span class="tag">JIVAN BALOCH</span>
+<h2>شبکه گیمینگ جیوان بلوچ</h2>
+<p>هدف ما ایجاد تجربه‌ای ساده برای انتخاب و مدیریت سرویس است.</p>
+</div>
+<div class="notice">
+این وب‌سایت در حال توسعه است. اطلاعات پلن‌ها از API دریافت می‌شوند؛ ورود کاربران، پرداخت آنلاین، و ایجاد اتصال VPN واقعی هنوز نیاز به تکمیل زیرساخت و سرور دارند.
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container">© JIVAN BALOCH Gaming Network — تمامی حقوق محفوظ است</div>
+</footer>
+
+<div id="modal">
+<div class="modalbox">
+<button class="close" onclick="closeModal()">×</button>
+<h3 id="modalTitle">ورود به حساب</h3>
+<p style="color:var(--muted);font-size:12px">این بخش فعلاً نمایشی است؛ حساب واقعی هنوز فعال نشده است.</p>
+<input id="email" type="email" placeholder="ایمیل">
+<input id="password" type="password" placeholder="رمز عبور">
+<button class="btn" onclick="demoAccount()">ادامه</button>
+</div>
+</div>
+
 <script>
+"use strict";
+
+const API = "https://jivan-baloch.shdmhr18.workers.dev/api/plans";
+const grid = document.getElementById("planGrid");
+const statusEl = document.getElementById("planStatus");
+
 let selectedDays = 30;
-let plans = [];
-const grid = document.getElementById('planGrid');
+let allPlans = [];
+let apiOnline = false;
 
-function formatPrice(value) {
-  return Number(value || 0).toLocaleString('fa-IR') + ' تومان';
+const fallback = [
+ {gb:5,days:30,price:80000},{gb:5,days:60,price:120000},{gb:5,days:90,price:160000},
+ {gb:10,days:30,price:120000},{gb:10,days:60,price:170000},{gb:10,days:90,price:230000},
+ {gb:15,days:30,price:160000},{gb:15,days:60,price:220000},{gb:15,days:90,price:280000},
+ {gb:20,days:30,price:200000},{gb:20,days:60,price:270000},{gb:20,days:90,price:340000},
+ {gb:30,days:30,price:270000},{gb:30,days:60,price:360000},{gb:30,days:90,price:450000},
+ {gb:50,days:30,price:400000},{gb:50,days:60,price:530000},{gb:50,days:90,price:660000}
+];
+
+function numberValue(v){
+ if(typeof v==="number") return v;
+ if(typeof v==="string") return Number(v.replace(/[^\d.]/g,""))||0;
+ return 0;
 }
 
-function formatVolume(bytes) {
-  const gb = Math.round(Number(bytes) / (1024 ** 3));
-  return gb + ' GB';
+function normalizePlan(p){
+ const gb=numberValue(p.gb ?? p.volume ?? p.capacity ?? p.gigabytes ?? p.data_gb ?? p.name);
+ const days=numberValue(p.days ?? p.duration ?? p.duration_days ?? p.period);
+ const price=numberValue(p.price ?? p.amount ?? p.price_toman ?? p.cost);
+ return {gb,days,price,active:p.active!==false && p.is_active!==false};
 }
 
-function renderPlans() {
-  if (!grid) return;
-
-  grid.innerHTML = '';
-
-  const filteredPlans = plans
-    .filter(plan => Number(plan.duration_days) === selectedDays)
-    .sort((a, b) => Number(a.quota_bytes || 0) - Number(b.quota_bytes || 0));
-
-  if (!filteredPlans.length) {
-    grid.innerHTML = '<p>برای این مدت، پلنی پیدا نشد.</p>';
-    return;
-  }
-
-  filteredPlans.forEach(plan => {
-    const gb = formatVolume(plan.quota_bytes);
-    const card = document.createElement('article');
-    card.className = 'plan';
-
-    const isRecommended = gb === '20 GB';
-
-    card.innerHTML = `
-      <span class="chip">${isRecommended ? 'پیشنهادی' : 'WireGuard'}</span>
-      <div class="capacity">${gb}</div>
-      <div class="days">${Number(plan.duration_days).toLocaleString('fa-IR')} روز</div>
-      <div class="price">${formatPrice(plan.price_minor)}</div>
-      <button class="btn" disabled>خرید · به‌زودی</button>
-    `;
-
-    grid.appendChild(card);
-  });
+function formatPrice(n){
+ return Number(n||0).toLocaleString("fa-IR");
 }
 
-// دریافت پلن‌های واقعی از Cloudflare D1
-async function loadPlans() {
-  if (!grid) return;
-
-  grid.innerHTML = '<p>در حال دریافت پلن‌ها...</p>';
-
-  try {
-    const response = await fetch('/api/plans');
-    const data = await response.json();
-
-    if (!response.ok || !data.success || !Array.isArray(data.plans)) {
-      throw new Error('دریافت پلن‌ها ناموفق بود');
-    }
-
-    plans = data.plans;
-    renderPlans();
-  } catch (error) {
-    grid.innerHTML = `
-      <p style="color:#ff7070">
-        دریافت پلن‌ها ناموفق بود؛ لطفاً دوباره تلاش کنید.
-      </p>
-    `;
-  }
+function renderPlans(){
+ grid.innerHTML="";
+ const current=allPlans.filter(p=>p.days===selectedDays && p.active && p.gb>0);
+ if(!current.length){
+ grid.innerHTML='<div class="notice">فعلاً پلنی برای این مدت موجود نیست.</div>';
+ return;
+ }
+ current.sort((a,b)=>a.gb-b.gb);
+ current.forEach((p,i)=>{
+ const card=document.createElement("article");
+ card.className="plan"+(p.gb===20?" featured":"");
+ card.innerHTML=`
+ <span class="chip">${p.gb===20?"پیشنهاد ویژه":"WireGuard"}</span>
+ <h3>${p.gb} گیگابایت</h3>
+ <div class="price">${formatPrice(p.price)} <small>تومان</small></div>
+ <ul>
+ <li>${selectedDays.toLocaleString("fa-IR")} روز اعتبار</li>
+ <li>حجم ${p.gb} گیگابایت</li>
+ <li>یک دستگاه (طبق تنظیم پلن فعلی)</li>
+ </ul>
+ <button class="btn" data-gb="${p.gb}" data-price="${p.price}">انتخاب پلن</button>`;
+ card.querySelector("button").addEventListener("click",()=>{
+ choosePlan(p);
+ });
+ grid.appendChild(card);
+ });
 }
 
-// انتخاب مدت پلن
-document.querySelectorAll('.duration button').forEach(button => {
-  button.addEventListener('click', () => {
-    selectedDays = Number(button.dataset.days);
+function choosePlan(p){
+ alert("پلن انتخاب‌شده: "+p.gb+" گیگابایت، "+selectedDays+" روز، قیمت "+formatPrice(p.price)+" تومان.\n\nخرید آنلاین هنوز فعال نشده است.");
+}
 
-    document.querySelectorAll('.duration button').forEach(item => {
-      item.classList.toggle('active', item === button);
-    });
-
-    renderPlans();
-  });
+document.querySelectorAll("#durationSwitch button").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+ document.querySelectorAll("#durationSwitch button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ selectedDays=Number(btn.dataset.days);
+ renderPlans();
+ });
 });
 
-// پاسخ‌های دستیار
-const responses = {
-  'برای شروع چه پلنی انتخاب کنم؟':
-    'برای استفاده سبک، حجم کم را انتخاب کن؛ برای بازی و استفاده بیشتر، حجم بالاتر مناسب‌تر است.',
-
-  'مدت‌ها چه گزینه‌هایی دارند؟':
-    'مدت‌های موجود ۳۰، ۶۰ و ۹۰ روز هستند.',
-
-  'VPN واقعی کی فعال می‌شود؟':
-    'این نسخه سایت به دیتابیس پلن‌ها متصل شده است. سرور WireGuard، پرداخت و فعال‌سازی خودکار هنوز باید پیاده‌سازی و آزمایش شوند.'
-};
-
-document.querySelectorAll('[data-ai]').forEach(button => {
-  button.addEventListener('click', () => {
-    const message = document.getElementById('aiMsg');
-    if (message) {
-      message.textContent =
-        responses[button.dataset.ai] || 'این دستیار فعلاً نمونه نمایشی است.';
-    }
-  });
-});
-
-const closeAI = document.getElementById('closeAI');
-
-if (closeAI) {
-  closeAI.addEventListener('click', () => {
-    document.getElementById('aiWidget').style.display = 'none';
-  });
+async function loadPlans(){
+ try{
+ const response=await fetch(API,{method:"GET",headers:{"Accept":"application/json"}});
+ if(!response.ok) throw new Error("API "+response.status);
+ const json=await response.json();
+ let rows=Array.isArray(json)?json:(json.plans||json.data||json.results||[]);
+ if(!Array.isArray(rows)||!rows.length) throw new Error("Empty plans");
+ const parsed=rows.map(normalizePlan).filter(p=>p.gb>0&&p.days>0&&p.price>=0);
+ if(!parsed.length) throw new Error("Invalid plans");
+ allPlans=parsed;
+ apiOnline=true;
+ statusEl.textContent="پلن‌ها با موفقیت از سرور دریافت شدند";
+ }catch(error){
+ allPlans=fallback.map(p=>({...p,active:true}));
+ apiOnline=false;
+ statusEl.textContent="نمایش پلن‌ها از اطلاعات جایگزین؛ اتصال API در دسترس نیست";
+ }
+ renderPlans();
 }
 
-// شروع بارگذاری
+function openModal(type){
+ document.getElementById("modalTitle").textContent=type==="signup"?"ثبت‌نام":"ورود به حساب";
+ document.getElementById("modal").classList.add("show");
+}
+function closeModal(){
+ document.getElementById("modal").classList.remove("show");
+}
+function demoAccount(){
+ alert("بخش حساب کاربری هنوز به سیستم احراز هویت متصل نشده است.");
+}
+document.getElementById("modal").addEventListener("click",e=>{
+ if(e.target.id==="modal") closeModal();
+});
 loadPlans();
-  </script>
+</script>
 </body>
 </html>
