@@ -1,5 +1,4 @@
 
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -45,7 +44,7 @@ export default {
               duration_days,
               quota_bytes,
               device_limit,
-              price_minor AS price_toman,
+              price_minor,
               currency,
               sort_order
             FROM plans
@@ -56,7 +55,6 @@ export default {
 
         return Response.json({
           success: true,
-          currency: "TOMAN",
           plans: result.results || []
         });
       } catch (error) {
