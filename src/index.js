@@ -32,33 +32,24 @@ async function passwordHash(password, saltHex) {
     : crypto.getRandomValues(new Uint8Array(16));
 
   const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
+    "raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]
   );
 
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations: 150000,
-      hash: "SHA-256"
-    },
-    key,
-    256
-  );
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt,
+    iterations: 150000,
+    hash: "SHA-256"
+  }, key, 256);
 
   return `pbkdf2$150000$${[...salt]
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("")}$${toBase64(new Uint8Array(bits))}`;
+    .map(b => b.toString(16).padStart(2, "0")).join("")}$${toBase64(new Uint8Array(bits))}`;
 }
 
 async function verifyPassword(password, stored) {
+  if (typeof stored !== "string") return false;
   const parts = stored.split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
-
   const calculated = await passwordHash(password, parts[2]);
   return constantTimeEqual(calculated, stored);
 }
@@ -78,6 +69,15 @@ function sessionCookie(token, maxAge) {
   return `jb_owner=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 }
 
+function clearCookie() {
+  return "jb_owner=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+}
+
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+  return origin === new URL(request.url).origin;
+}
+
 async function ownerAuth(request, env) {
   const token = getCookie(request, "jb_owner");
   if (!token) return null;
@@ -85,12 +85,10 @@ async function ownerAuth(request, env) {
   const hash = await tokenHash(token);
   const now = Math.floor(Date.now() / 1000);
 
-  const session = await env.DB.prepare(`
+  return await env.DB.prepare(`
     SELECT id FROM owner_sessions
     WHERE token_hash = ? AND expires_at > ?
   `).bind(hash, now).first();
-
-  return session || null;
 }
 
 async function readJson(request) {
@@ -99,6 +97,22 @@ async function readJson(request) {
   } catch {
     return null;
   }
+}
+
+async function ensureLoginTable(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_login_limits (
+      key_hash TEXT PRIMARY KEY,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      window_start INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  `).run();
+}
+
+async function loginLimitKey(request, email) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  return await tokenHash(`${ip}|${email}`);
 }
 
 export default {
@@ -138,7 +152,7 @@ export default {
       }
     }
 
-    // Create the single owner account (one time only)
+    // One-time owner setup
     if (path === "/api/owner/setup" && request.method === "POST") {
       if (!env.OWNER_SETUP_SECRET) {
         return json({ success: false, message: "Setup secret is not configured" }, 500);
@@ -158,8 +172,8 @@ export default {
         return json({ success: false, message: "Invalid email address" }, 400);
       }
 
-      if (password.length < 12) {
-        return json({ success: false, message: "Password must be at least 12 characters" }, 400);
+      if (password.length < 12 || password.length > 128) {
+        return json({ success: false, message: "Password must be 12 to 128 characters" }, 400);
       }
 
       try {
@@ -168,7 +182,7 @@ export default {
         ).first();
 
         if (existing) {
-          return json({ success: false, message: "Owner already exists; setup is locked" }, 409);
+          return json({ success: false, message: "Owner already exists; setup locked" }, 409);
         }
 
         const hash = await passwordHash(password);
@@ -180,16 +194,13 @@ export default {
           VALUES (1, ?, ?, ?, ?)
         `).bind(email, hash, now, now).run();
 
-        return json({
-          success: true,
-          message: "Owner created. Setup is now locked."
-        });
+        return json({ success: true, message: "Owner created; setup locked" });
       } catch {
         return json({ success: false, message: "Owner setup failed" }, 500);
       }
     }
 
-    // Owner login
+    // Owner login with attempt limiting
     if (path === "/api/owner/login" && request.method === "POST") {
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
@@ -197,22 +208,62 @@ export default {
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
 
+      if (!email || password.length > 128) {
+        return json({ success: false, message: "Invalid login" }, 401);
+      }
+
       try {
+        await ensureLoginTable(env);
+
+        const keyHash = await loginLimitKey(request, email);
+        const now = Math.floor(Date.now() / 1000);
+        const windowSeconds = 900;
+
+        const limit = await env.DB.prepare(
+          "SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?"
+        ).bind(keyHash).first();
+
+        if (limit && now - limit.window_start < windowSeconds && limit.attempts >= 5) {
+          return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
+        }
+
         const account = await env.DB.prepare(`
           SELECT email, password_hash
           FROM owner_account
           WHERE singleton_id = 1
         `).first();
 
-        if (!account || account.email !== email ||
-            !(await verifyPassword(password, account.password_hash))) {
+        const valid = account &&
+          account.email === email &&
+          await verifyPassword(password, account.password_hash);
+
+        if (!valid) {
+          if (!limit || now - limit.window_start >= windowSeconds) {
+            await env.DB.prepare(`
+              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
+              VALUES (?, 1, ?, ?)
+              ON CONFLICT(key_hash) DO UPDATE SET
+                attempts = 1, window_start = excluded.window_start,
+                updated_at = excluded.updated_at
+            `).bind(keyHash, now, now).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE owner_login_limits
+              SET attempts = attempts + 1, updated_at = ?
+              WHERE key_hash = ?
+            `).bind(now, keyHash).run();
+          }
+
           return json({ success: false, message: "Invalid login" }, 401);
         }
+
+        await env.DB.prepare(
+          "DELETE FROM owner_login_limits WHERE key_hash = ?"
+        ).bind(keyHash).run();
 
         const token = randomHex(32);
         const hash = await tokenHash(token);
         const sessionId = crypto.randomUUID();
-        const now = Math.floor(Date.now() / 1000);
         const expires = now + 86400;
 
         await env.DB.prepare(`
@@ -221,7 +272,7 @@ export default {
         `).bind(sessionId, hash, expires, now).run();
 
         return json(
-          { success: true, message: "Logged in", expiresAt: expires },
+          { success: true, expiresAt: expires },
           200,
           { "Set-Cookie": sessionCookie(token, 86400) }
         );
@@ -239,6 +290,10 @@ export default {
 
     // Owner logout
     if (path === "/api/owner/logout" && request.method === "POST") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
       const token = getCookie(request, "jb_owner");
       if (token) {
         const hash = await tokenHash(token);
@@ -247,11 +302,7 @@ export default {
         ).bind(hash).run();
       }
 
-      return json(
-        { success: true },
-        200,
-        { "Set-Cookie": sessionCookie("", 0) }
-      );
+      return json({ success: true }, 200, { "Set-Cookie": clearCookie() });
     }
 
     // Owner-only plan management
@@ -259,7 +310,11 @@ export default {
       const session = await ownerAuth(request, env);
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
 
-      if (request.method === "GET") {
+      if (request.method !== "GET") {
+        return json({ success: false, message: "Method not allowed" }, 405);
+      }
+
+      try {
         const result = await env.DB.prepare(`
           SELECT id, title, description, duration_days,
                  quota_bytes, device_limit, price_minor,
@@ -269,36 +324,52 @@ export default {
         `).all();
 
         return json({ success: true, plans: result.results || [] });
+      } catch {
+        return json({ success: false, message: "Could not load plans" }, 500);
       }
-
-      return json({ success: false, message: "Method not allowed" }, 405);
     }
 
-    // Owner-only price update
+    // Owner-only price updates
     if (path.startsWith("/api/owner/plans/") && request.method === "PATCH") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
       const session = await ownerAuth(request, env);
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
 
-      const planId = decodeURIComponent(path.slice("/api/owner/plans/".length));
-      const body = await readJson(request);
-      const price = Number(body?.price_minor);
+      let planId;
+      try {
+        planId = decodeURIComponent(path.slice("/api/owner/plans/".length));
+      } catch {
+        return json({ success: false, message: "Invalid plan ID" }, 400);
+      }
 
-      if (!planId || !Number.isSafeInteger(price) || price < 0) {
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const price = Number(body.price_minor);
+
+      if (!planId || !Number.isSafeInteger(price) || price < 0 || price > 1000000000) {
         return json({ success: false, message: "Invalid plan or price" }, 400);
       }
 
-      const result = await env.DB.prepare(`
-        UPDATE plans
-        SET price_minor = ?, currency = 'TOMAN',
-            updated_at = ?
-        WHERE id = ?
-      `).bind(price, Math.floor(Date.now() / 1000), planId).run();
+      try {
+        const result = await env.DB.prepare(`
+          UPDATE plans
+          SET price_minor = ?, currency = 'TOMAN',
+              updated_at = ?
+          WHERE id = ?
+        `).bind(price, Math.floor(Date.now() / 1000), planId).run();
 
-      if (!result.meta?.changes) {
-        return json({ success: false, message: "Plan not found" }, 404);
+        if (!result.meta?.changes) {
+          return json({ success: false, message: "Plan not found" }, 404);
+        }
+
+        return json({ success: true, message: "Price updated" });
+      } catch {
+        return json({ success: false, message: "Price update failed" }, 500);
       }
-
-      return json({ success: true, message: "Price updated" });
     }
 
     // Unknown API routes
