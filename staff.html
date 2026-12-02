@@ -1,1 +1,416 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080a12">
+<title>JIVAN BALOCH | Staff Portal</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 15% 10%,#102b46 0,transparent 42%),
+    radial-gradient(ellipse at 90% 85%,#24113d 0,transparent 40%),
+    #080a12;
+  color:#edf5ff;
+  font-family:Tahoma,Arial,sans-serif;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.wrap{width:min(1050px,92%);margin:40px auto}
+.brand{text-align:center;margin-bottom:28px}
+.logo{
+  display:inline-grid;place-items:center;width:65px;height:65px;
+  border:1px solid #00e5ff;border-radius:20px;
+  color:#00e5ff;font-size:23px;font-weight:bold;
+  box-shadow:0 0 30px #00e5ff30;
+}
+.brand h1{font-size:23px;letter-spacing:1px;margin:14px 0 7px}
+.brand p{color:#8da2bd;font-size:13px;margin:0}
+.panel{
+  background:#101725eF;border:1px solid #25364c;
+  border-radius:20px;padding:25px;
+  box-shadow:0 20px 70px #0007;
+}
+.login{max-width:440px;margin:0 auto}
+h2{font-size:19px;margin:0 0 20px}
+.field{margin:17px 0}
+label{display:block;color:#aabbd0;font-size:13px;margin-bottom:9px}
+input{
+  width:100%;padding:14px;border-radius:11px;
+  border:1px solid #30445c;background:#080f1b;
+  color:white;outline:none;
+}
+input:focus{border-color:#00d9ff;box-shadow:0 0 0 3px #00d9ff18}
+.btn{
+  border:0;border-radius:11px;padding:13px 18px;
+  background:linear-gradient(100deg,#00cde9,#397dff);
+  color:#04111b;font-weight:bold;
+}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.secondary{background:#26364b;color:#e8f4ff}
+.btn.danger{background:#6e2635;color:white}
+.btn.small{padding:9px 12px;font-size:12px}
+.full{width:100%}
+.message{
+  padding:12px;border-radius:10px;font-size:13px;
+  margin:14px 0;background:#17283b;color:#bdeaff;
+  line-height:1.8
+}
+.message.error{background:#451e2a;color:#ffc5d0}
+.message.success{background:#12352d;color:#a5f5d6}
+.top{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:15px;flex-wrap:wrap;margin-bottom:22px
+}
+.top p{color:#8da2bd;font-size:12px;margin:8px 0 0}
+.role{
+  display:inline-block;padding:7px 12px;border-radius:30px;
+  background:#12374a;color:#63eaff;font-size:12px
+}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.stat{
+  background:#0b1421;border:1px solid #26384d;
+  border-radius:14px;padding:18px
+}
+.stat span{font-size:12px;color:#91a7c0}
+.stat strong{display:block;font-size:25px;margin-top:12px;color:#00e5ff}
+.section{margin-top:22px}
+.section-head{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px
+}
+.section-head h2{margin:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:13px 9px;border-bottom:1px solid #26364a}
+th{color:#8fa9c5;font-weight:normal}
+td{color:#e2edfa}
+.table-wrap{overflow-x:auto}
+.status{font-size:11px;border-radius:20px;padding:5px 9px}
+.active{background:#123c30;color:#8ef0c2}
+.blocked{background:#49232e;color:#ffb5c3}
+.empty{color:#91a7c0;text-align:center;padding:25px}
+.note{font-size:12px;color:#92a6bd;line-height:2}
+@media(max-width:600px){
+ .wrap{margin:22px auto}
+ .panel{padding:18px}
+ .grid{grid-template-columns:1fr}
+ .top h2{font-size:17px}
+ table{min-width:540px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <div class="logo">JB</div>
+    <h1>JIVAN BALOCH</h1>
+    <p>GAMING NETWORK · STAFF PORTAL</p>
+  </header>
 
+  <section id="loginPanel" class="panel login">
+    <h2>ورود مدیر و ادمین</h2>
+    <p class="note">برای ورود، اطلاعات حسابی را وارد کنید که مالک سایت برای شما ساخته است.</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="email">ایمیل</label>
+        <input id="email" type="email" autocomplete="username" required placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label for="password">رمز عبور</label>
+        <input id="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128" placeholder="حداقل ۱۲ کاراکتر">
+      </div>
+      <button id="loginButton" class="btn full" type="submit">ورود به پنل</button>
+    </form>
+    <div id="loginMessage" class="message hidden" role="status"></div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="panel">
+      <div class="top">
+        <div>
+          <h2 id="welcome">پنل کارکنان</h2>
+          <p id="accountEmail"></p>
+        </div>
+        <div>
+          <span id="roleBadge" class="role"></span>
+          <button id="logoutButton" class="btn secondary small">خروج</button>
+        </div>
+      </div>
+      <div id="dashboardMessage" class="message hidden" role="status"></div>
+      <div id="managerArea" class="hidden">
+        <div class="grid">
+          <div class="stat">
+            <span>تعداد ادمین‌های زیرمجموعه</span>
+            <strong id="adminCount">۰</strong>
+          </div>
+          <div class="stat">
+            <span>وضعیت حساب مدیر</span>
+            <strong style="font-size:17px">فعال</strong>
+          </div>
+        </div>
+
+        <div class="section panel">
+          <div class="section-head">
+            <h2>ساخت ادمین جدید</h2>
+          </div>
+          <form id="createAdminForm">
+            <div class="field">
+              <label for="newEmail">ایمیل ادمین</label>
+              <input id="newEmail" type="email" required placeholder="admin@example.com">
+            </div>
+            <div class="field">
+              <label for="newPassword">رمز عبور اولیه</label>
+              <input id="newPassword" type="password" minlength="12" maxlength="128" required placeholder="حداقل ۱۲ کاراکتر">
+            </div>
+            <button id="createButton" class="btn" type="submit">ساخت ادمین</button>
+          </form>
+        </div>
+
+        <div class="section panel">
+          <div class="section-head">
+            <h2>ادمین‌های زیرمجموعه من</h2>
+            <button id="refreshButton" class="btn secondary small" type="button">به‌روزرسانی</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ایمیل</th>
+                  <th>نقش</th>
+                  <th>وضعیت</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="adminRows"></tbody>
+            </table>
+          </div>
+          <div id="emptyAdmins" class="empty hidden">هنوز ادمینی برای شما ساخته نشده است.</div>
+        </div>
+      </div>
+
+      <div id="adminArea" class="hidden">
+        <div class="panel">
+          <h2>پنل ادمین</h2>
+          <p class="note">
+            حساب شما با نقش ادمین فعال است. ادمین زیرمجموعه مدیر خود است و اجازه ساخت مدیر یا ادمین دیگر را ندارد.
+            امکانات عملیاتی ادمین در مراحل بعدی پروژه اضافه می‌شود.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function showMessage(element, message, type = "") {
+  element.textContent = message;
+  element.className = "message" + (type ? " " + type : "");
+  element.classList.remove("hidden");
+}
+
+function hideMessage(element) {
+  element.classList.add("hidden");
+  element.textContent = "";
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    ...options,
+    headers: {
+      ...(options.body ? {"Content-Type":"application/json"} : {}),
+      ...(options.headers || {})
+    }
+  });
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("پاسخ سرور قابل خواندن نیست.");
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || "درخواست انجام نشد.");
+  }
+  return data;
+}
+
+let currentStaff = null;
+
+function showDashboard(staff) {
+  currentStaff = staff;
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+
+  $("accountEmail").textContent = staff.email;
+  $("roleBadge").textContent =
+    staff.role === "MANAGER" ? "مدیر" : "ادمین";
+  $("welcome").textContent =
+    staff.role === "MANAGER" ? "خوش آمدید، مدیر" : "خوش آمدید، ادمین";
+
+  $("managerArea").classList.toggle("hidden", staff.role !== "MANAGER");
+  $("adminArea").classList.toggle("hidden", staff.role !== "ADMIN");
+
+  if (staff.role === "MANAGER") loadAdmins();
+}
+
+function showLogin() {
+  currentStaff = null;
+  $("dashboard").classList.add("hidden");
+  $("loginPanel").classList.remove("hidden");
+}
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("loginButton");
+  const message = $("loginMessage");
+  hideMessage(message);
+  button.disabled = true;
+  button.textContent = "در حال ورود...";
+
+  try {
+    const data = await api("/api/staff/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email: $("email").value.trim(),
+        password: $("password").value
+      })
+    });
+
+    $("password").value = "";
+    showDashboard(data.staff);
+  } catch (error) {
+    showMessage(message, error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "ورود به پنل";
+  }
+});
+
+async function loadAdmins() {
+  const rows = $("adminRows");
+  const empty = $("emptyAdmins");
+  rows.replaceChildren();
+  empty.classList.add("hidden");
+
+  try {
+    const data = await api("/api/manager/admins");
+    const admins = data.admins || [];
+    $("adminCount").textContent = admins.length.toLocaleString("fa-IR");
+
+    if (!admins.length) {
+      empty.classList.remove("hidden");
+      return;
+    }
+
+    for (const admin of admins) {
+      const tr = document.createElement("tr");
+
+      const email = document.createElement("td");
+      email.textContent = admin.email;
+
+      const role = document.createElement("td");
+      role.textContent = "ادمین";
+
+      const statusCell = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "status " + admin.status;
+      badge.textContent = admin.status === "active" ? "فعال" : "مسدود";
+      statusCell.appendChild(badge);
+
+      const actionCell = document.createElement("td");
+      const button = document.createElement("button");
+      button.className = "btn small " +
+        (admin.status === "active" ? "danger" : "secondary");
+      button.textContent =
+        admin.status === "active" ? "مسدود کردن" : "فعال کردن";
+
+      button.addEventListener("click", () =>
+        changeAdminStatus(admin.id, admin.status === "active" ? "blocked" : "active")
+      );
+
+      actionCell.appendChild(button);
+      tr.append(email, role, statusCell, actionCell);
+      rows.appendChild(tr);
+    }
+  } catch (error) {
+    showMessage($("dashboardMessage"), error.message, "error");
+  }
+}
+
+$("createAdminForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("createButton");
+  const email = $("newEmail").value.trim();
+  const password = $("newPassword").value;
+
+  button.disabled = true;
+  hideMessage($("dashboardMessage"));
+
+  try {
+    await api("/api/manager/admins", {
+      method: "POST",
+      body: JSON.stringify({email, password})
+    });
+
+    $("createAdminForm").reset();
+    showMessage($("dashboardMessage"), "ادمین با موفقیت ساخته شد.", "success");
+    await loadAdmins();
+  } catch (error) {
+    showMessage($("dashboardMessage"), error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function changeAdminStatus(id, status) {
+  const action = status === "blocked" ? "مسدود" : "فعال";
+  if (!confirm("آیا از " + action + " کردن این ادمین مطمئن هستید؟")) return;
+
+  try {
+    await api("/api/manager/admins/" + encodeURIComponent(id), {
+      method: "PATCH",
+      body: JSON.stringify({status})
+    });
+    showMessage($("dashboardMessage"), "وضعیت ادمین تغییر کرد.", "success");
+    await loadAdmins();
+  } catch (error) {
+    showMessage($("dashboardMessage"), error.message, "error");
+  }
+}
+
+$("refreshButton").addEventListener("click", loadAdmins);
+
+$("logoutButton").addEventListener("click", async () => {
+  $("logoutButton").disabled = true;
+  try {
+    await api("/api/staff/logout", {method:"POST"});
+  } catch (error) {
+    showMessage($("dashboardMessage"), error.message, "error");
+  } finally {
+    showLogin();
+    $("logoutButton").disabled = false;
+  }
+});
+
+async function checkSession() {
+  try {
+    const data = await api("/api/staff/me");
+    showDashboard(data.staff);
+  } catch {
+    showLogin();
+  }
+}
+
+checkSession();
+</script>
+</body>
+        </html>
