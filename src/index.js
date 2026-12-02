@@ -1,3 +1,4 @@
+
 const encoder = new TextEncoder();
 
 function json(data, status = 200, headers = {}) {
@@ -128,7 +129,8 @@ export default {
           worker: "JIVAN BALOCH",
           database: result?.connected === 1 ? "connected" : "error"
         });
-      } catch {
+      } catch (error) {
+        console.error("Health check failed:", error);
         return json({ success: false, database: "error" }, 500);
       }
     }
@@ -146,7 +148,8 @@ export default {
         `).all();
 
         return json({ success: true, plans: result.results || [] });
-      } catch {
+      } catch (error) {
+        console.error("Public plans failed:", error);
         return json({ success: false, message: "Could not load plans" }, 500);
       }
     }
@@ -218,7 +221,9 @@ export default {
           success: true,
           message: "Owner created; setup locked"
         });
-      } catch {
+      } catch (error) {
+        console.error("Owner setup failed:", error);
+
         return json({
           success: false,
           message: "Owner setup failed"
@@ -305,16 +310,22 @@ export default {
           200,
           { "Set-Cookie": sessionCookie(token, 86400) }
         );
-      } catch {
+      } catch (error) {
+        console.error("Owner login failed:", error);
         return json({ success: false, message: "Login failed" }, 500);
       }
     }
 
     // Owner session check
     if (path === "/api/owner/me" && request.method === "GET") {
-      const session = await ownerAuth(request, env);
-      if (!session) return json({ success: false, owner: false }, 401);
-      return json({ success: true, owner: true });
+      try {
+        const session = await ownerAuth(request, env);
+        if (!session) return json({ success: false, owner: false }, 401);
+        return json({ success: true, owner: true });
+      } catch (error) {
+        console.error("Owner session check failed:", error);
+        return json({ success: false, owner: false }, 500);
+      }
     }
 
     // Owner logout
@@ -355,7 +366,8 @@ export default {
         `).all();
 
         return json({ success: true, plans: result.results || [] });
-      } catch {
+      } catch (error) {
+        console.error("Owner plans failed:", error);
         return json({ success: false, message: "Could not load plans" }, 500);
       }
     }
@@ -400,7 +412,8 @@ export default {
         }
 
         return json({ success: true, message: "Price updated" });
-      } catch {
+      } catch (error) {
+        console.error("Price update failed:", error);
         return json({ success: false, message: "Price update failed" }, 500);
       }
     }
