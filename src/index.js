@@ -15,9 +15,11 @@ function constantTimeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
   let diff = a.length ^ b.length;
   const max = Math.max(a.length, b.length);
+
   for (let i = 0; i < max; i++) {
     diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   }
+
   return diff === 0;
 }
 
@@ -268,6 +270,103 @@ export default {
         return json({
           success: false,
           message: "Owner setup failed"
+        }, 500);
+      }
+    }
+
+    // TEMPORARY OWNER PASSWORD RECOVERY
+    if (path === "/api/owner/recover" && request.method === "POST") {
+      if (
+        typeof env.OWNER_SETUP_SECRET !== "string" ||
+        !env.OWNER_SETUP_SECRET.trim()
+      ) {
+        return json({
+          success: false,
+          message: "Recovery is not configured"
+        }, 500);
+      }
+
+      const body = await readJson(request);
+
+      if (!body) {
+        return json({
+          success: false,
+          message: "Invalid JSON"
+        }, 400);
+      }
+
+      const suppliedSecret = typeof body.setupSecret === "string"
+        ? body.setupSecret.trim()
+        : "";
+
+      if (!constantTimeEqual(
+        suppliedSecret,
+        env.OWNER_SETUP_SECRET.trim()
+      )) {
+        return json({
+          success: false,
+          message: "Invalid recovery secret"
+        }, 403);
+      }
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const newPassword = String(body.newPassword || "");
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({
+          success: false,
+          message: "Invalid email"
+        }, 400);
+      }
+
+      if (newPassword.length < 12 || newPassword.length > 128) {
+        return json({
+          success: false,
+          message: "Password must be 12 to 128 characters"
+        }, 400);
+      }
+
+      try {
+        const account = await env.DB.prepare(`
+          SELECT email FROM owner_account
+          WHERE singleton_id = 1
+        `).first();
+
+        if (!account || account.email !== email) {
+          return json({
+            success: false,
+            message: "Owner account not found"
+          }, 404);
+        }
+
+        const hash = await passwordHash(newPassword);
+        const now = Math.floor(Date.now() / 1000);
+
+        await env.DB.prepare(`
+          UPDATE owner_account
+          SET password_hash = ?, updated_at = ?
+          WHERE singleton_id = 1
+        `).bind(hash, now).run();
+
+        await env.DB.prepare(
+          "DELETE FROM owner_sessions"
+        ).run();
+
+        await ensureLoginTable(env);
+
+        await env.DB.prepare(
+          "DELETE FROM owner_login_limits"
+        ).run();
+
+        return json({
+          success: true,
+          message: "Owner password updated. All old sessions revoked."
+        });
+      } catch (error) {
+        console.error("Owner recovery failed:", error);
+        return json({
+          success: false,
+          message: "Password recovery failed"
         }, 500);
       }
     }
