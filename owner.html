@@ -5,139 +5,510 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080a12">
-<title>JIVAN BALOCH | Owner Dashboard</title>
+<title>JIVAN BALOCH | مرکز فرماندهی مالک</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080a12;color:#edf5ff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
-main{width:min(920px,92%);margin:45px auto}
-.card{background:#111827;border:1px solid #263449;border-radius:20px;padding:24px;margin-bottom:18px;box-shadow:0 15px 50px #0005}
-h1{color:#00e5ff;font-size:25px}
-h2{font-size:19px}
-p{color:#9eafc5;line-height:2}
-input{width:100%;padding:15px;margin:9px 0;background:#080f1c;border:1px solid #34445c;border-radius:10px;color:white;font-size:15px}
-button{border:0;border-radius:10px;padding:14px 20px;background:#00cfe8;color:#00121b;font-weight:bold;font-size:15px;cursor:pointer}
+:root{--bg:#080a12;--panel:#111827;--panel2:#0b1422;--line:#263449;--cyan:#00e5ff;--muted:#9eafc5;--green:#55e6a5;--red:#ff6b83}
+body{margin:0;background:radial-gradient(ellipse at top,#10243a 0,#080a12 48%);color:#edf5ff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}
+main{width:min(1200px,94%);margin:28px auto 60px}
+.card{background:linear-gradient(145deg,#111c2c,#0d1421);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:17px;box-shadow:0 15px 45px #0005}
+h1{font-size:25px;color:var(--cyan);margin:0 0 10px}
+h2{font-size:18px;margin:0 0 15px}
+h3{font-size:15px;margin:0 0 9px}
+p{color:var(--muted);line-height:1.9}
+small,.muted{color:var(--muted)}
+input,select{width:100%;padding:13px;margin:7px 0;background:#080f1c;border:1px solid #34445c;border-radius:10px;color:white;outline:none}
+input:focus,select:focus{border-color:var(--cyan)}
+button{border:0;border-radius:10px;padding:12px 17px;background:var(--cyan);color:#00121b;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 button.secondary{background:#263449;color:white}
-button.danger{background:#b8324b;color:white}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.tile{padding:18px;background:#0b1422;border:1px solid #263449;border-radius:13px}
-.hidden{display:none}
-#message{padding:12px;border-radius:9px;margin-top:12px;line-height:1.8}
+button.danger{background:#a72c47;color:white}
+button.success{background:#176c50;color:white}
+.hidden{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-weight:bold;letter-spacing:1px;color:var(--cyan)}
+.pill{display:inline-block;padding:6px 10px;border-radius:30px;background:#103b2e;color:#8cffc6;font-size:12px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.nav button{background:#172438;color:#cbd8e8;border:1px solid #2a3b52}
+.nav button.active{background:#00cfe8;color:#00121b;border-color:var(--cyan)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat,.tile{padding:17px;background:#0b1422;border:1px solid var(--line);border-radius:13px;min-width:0}
+.stat strong{display:block;font-size:24px;color:var(--cyan);margin-top:12px;overflow-wrap:anywhere}
+.stat span{color:var(--muted);font-size:13px}
+.section{display:none}
+.section.active{display:block}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:right;padding:12px 10px;border-bottom:1px solid #263449;font-size:13px}
+th{color:var(--cyan);font-weight:bold}
+td{color:#dce7f5}
+td input{min-width:110px;margin:0;padding:9px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions button{padding:9px 12px;font-size:12px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.notice{padding:12px;border-radius:10px;margin:12px 0;line-height:1.8;background:#172438;color:#d7e8f7}
 .good{background:#103b2e;color:#8cffc6}
 .bad{background:#481d2a;color:#ffb5c3}
-small{color:#8193aa}
+#toast{position:fixed;bottom:18px;left:18px;right:18px;max-width:500px;margin:auto;padding:13px 16px;border-radius:12px;background:#172438;border:1px solid #3b526e;z-index:10;display:none}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+.login{max-width:480px;margin:9vh auto}
+.login button{width:100%;margin-top:8px}
+footer{text-align:center;color:#71849d;font-size:12px;margin-top:25px}
+@media(max-width:600px){main{width:94%;margin-top:14px}.card{padding:16px}h1{font-size:21px}.nav button{flex:1;font-size:12px;padding:11px 8px}}
 </style>
 </head>
 <body>
 <main>
-<section id="login" class="card">
-<h1>JIVAN BALOCH</h1>
-<h2>ورود اختصاصی مالک</h2>
-<p>برای ورود به مدیریت اصلی شبکه، ایمیل و رمز عبور مالک را وارد کن.</p>
-<form id="loginForm">
-<input id="email" type="email" placeholder="ایمیل مالک" required autocomplete="username">
-<input id="password" type="password" placeholder="رمز عبور مالک" required autocomplete="current-password">
-<button type="submit">ورود به داشبورد</button>
-</form>
-<div id="loginMessage"></div>
+
+<section id="login" class="card login">
+  <div class="brand">JIVAN BALOCH · OWNER ACCESS</div>
+  <h1 style="margin-top:20px">مرکز فرماندهی مالک 👑</h1>
+  <p>برای ورود به مدیریت اصلی شبکه، ایمیل و رمز عبور مالک را وارد کن.</p>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="ایمیل مالک" required autocomplete="username">
+    <input id="password" type="password" placeholder="رمز عبور مالک" required autocomplete="current-password">
+    <button id="loginButton" type="submit">ورود امن به داشبورد</button>
+  </form>
+  <div id="loginMessage"></div>
 </section>
 
 <section id="dashboard" class="hidden">
-<div class="card">
-<h1>پنل مدیریت مالک 👑</h1>
-<p>به مرکز کنترل JIVAN BALOCH خوش آمدی.</p>
-<div class="grid">
-<div class="tile"><h2>مدیریت قیمت‌ها</h2><p>مشاهده و تغییر قیمت پلن‌ها</p></div>
-<div class="tile"><h2>مدیرها</h2><p>مدیریت حساب مدیران شبکه</p></div>
-<div class="tile"><h2>ادمین‌ها</h2><p>نظارت بر ادمین‌های زیرمجموعه</p></div>
-<div class="tile"><h2>گزارش‌ها</h2><p>گزارش فروش و سفارش‌ها</p></div>
-</div>
-<p id="ownerStatus"></p>
-<button class="danger" id="logout">خروج امن از حساب</button>
-</div>
-<div class="card">
-<h2>وضعیت اتصال</h2>
-<p id="connection">در حال بررسی...</p>
-</div>
+  <div class="card">
+    <div class="top">
+      <div>
+        <div class="brand">JIVAN BALOCH · COMMAND CENTER</div>
+        <h1 style="margin-top:12px">مرکز کنترل مالک 👑</h1>
+        <p style="margin:5px 0">مدیریت مرکزی شبکه و سرویس گیمینگ</p>
+      </div>
+      <div>
+        <span class="pill">مالک احراز هویت شده</span>
+        <button class="danger" id="logout" style="display:block;margin-top:12px">خروج امن</button>
+      </div>
+    </div>
+    <div id="connection" class="notice">در حال بررسی اتصال...</div>
+  </div>
+
+  <div class="nav">
+    <button class="active" data-tab="overview">نمای کلی</button>
+    <button data-tab="plans">مدیریت قیمت‌ها</button>
+    <button data-tab="staff">مدیرها و ادمین‌ها</button>
+    <button data-tab="reports">گزارش فعالیت</button>
+  </div>
+
+  <section id="tab-overview" class="section active">
+    <div class="card">
+      <div class="top">
+        <h2>خلاصه وضعیت شبکه</h2>
+        <button class="secondary" id="refreshAll">به‌روزرسانی اطلاعات</button>
+      </div>
+      <div class="grid">
+        <div class="stat"><span>کل مشتریان</span><strong id="customers">—</strong></div>
+        <div class="stat"><span>کل سفارش‌ها</span><strong id="orders">—</strong></div>
+        <div class="stat"><span>سفارش‌های پرداخت‌شده</span><strong id="paidOrders">—</strong></div>
+        <div class="stat"><span>پلن‌های فعال</span><strong id="activePlans">—</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>گزارش درآمد تأییدشده</h2>
+      <p>درآمد فقط از سفارش‌هایی محاسبه می‌شود که وضعیت پرداخت آن‌ها تأیید شده باشد.</p>
+      <div class="grid">
+        <div class="stat"><span>امروز</span><strong id="revenueToday">—</strong></div>
+        <div class="stat"><span>این ماه</span><strong id="revenueMonth">—</strong></div>
+        <div class="stat"><span>امسال</span><strong id="revenueYear">—</strong></div>
+        <div class="stat"><span>از ابتدا</span><strong id="revenueAll">—</strong></div>
+      </div>
+      <div class="notice">واحد مبالغ: تومان. تا زمانی که درگاه پرداخت به سیستم متصل نشده باشد، درآمد واقعی ثبت نخواهد شد.</div>
+    </div>
+    <div class="card">
+      <h2>وضعیت کارکنان</h2>
+      <div class="grid">
+        <div class="stat"><span>تعداد مدیرها</span><strong id="managerCount">—</strong></div>
+        <div class="stat"><span>تعداد ادمین‌ها</span><strong id="adminCount">—</strong></div>
+      </div>
+      <p class="muted">این آمار تعداد حساب‌ها را نشان می‌دهد، نه حضور آنلاین لحظه‌ای.</p>
+    </div>
+  </section>
+
+  <section id="tab-plans" class="section">
+    <div class="card">
+      <div class="top">
+        <h2>مدیریت پلن‌ها و قیمت‌ها</h2>
+        <button class="secondary" id="reloadPlans">بارگذاری مجدد</button>
+      </div>
+      <p>قیمت‌ها به تومان هستند. پس از تغییر، دکمه ذخیره همان پلن را بزن.</p>
+      <div id="plansArea" class="table-wrap"><div class="empty">در حال دریافت پلن‌ها...</div></div>
+    </div>
+  </section>
+
+  <section id="tab-staff" class="section">
+    <div class="card">
+      <h2>ایجاد مدیر جدید</h2>
+      <p>فقط مالک می‌تواند مدیر اصلی ایجاد کند. رمز عبور باید حداقل ۱۲ کاراکتر باشد.</p>
+      <form id="managerForm">
+        <div class="form-grid">
+          <input id="managerEmail" type="email" placeholder="ایمیل مدیر جدید" required>
+          <input id="managerPassword" type="password" placeholder="رمز عبور موقت (حداقل ۱۲ کاراکتر)" minlength="12" required>
+        </div>
+        <button id="createManagerButton" type="submit">ایجاد حساب مدیر</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="top">
+        <h2>فهرست مدیرها و ادمین‌ها</h2>
+        <button class="secondary" id="reloadStaff">به‌روزرسانی</button>
+      </div>
+      <p>از این قسمت می‌توانی حساب کارکنان را فعال یا مسدود کنی.</p>
+      <div id="staffArea" class="table-wrap"><div class="empty">در حال دریافت فهرست کارکنان...</div></div>
+    </div>
+  </section>
+
+  <section id="tab-reports" class="section">
+    <div class="card">
+      <div class="top">
+        <h2>گزارش فعالیت‌های مدیریتی</h2>
+        <button class="secondary" id="reloadAudit">به‌روزرسانی گزارش</button>
+      </div>
+      <p>رویدادهای ثبت‌شده در سیستم، مانند تغییر قیمت و مدیریت حساب کارکنان.</p>
+      <div id="auditArea" class="table-wrap"><div class="empty">در حال دریافت گزارش‌ها...</div></div>
+    </div>
+  </section>
 </section>
+
+<footer>JIVAN BALOCH Gaming Network · Owner Control</footer>
 </main>
+<div id="toast"></div>
 
 <script>
+"use strict";
+
 const API = "https://jivan-baloch.shdmhr18.workers.dev/api";
+const $ = id => document.getElementById(id);
 
-const loginBox = document.getElementById("login");
-const dashboard = document.getElementById("dashboard");
-const loginMessage = document.getElementById("loginMessage");
+function toast(message, good=true) {
+  const box = $("toast");
+  box.textContent = message;
+  box.style.display = "block";
+  box.style.borderColor = good ? "#287b5b" : "#a72c47";
+  box.style.color = good ? "#8cffc6" : "#ffb5c3";
+  setTimeout(() => box.style.display = "none", 4500);
+}
 
-function showMessage(message, good=false) {
-  loginMessage.className = good ? "good" : "bad";
-  loginMessage.textContent = message;
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function number(value) {
+  const n = Number(value ?? 0);
+  return Number.isFinite(n) ? n.toLocaleString("fa-IR") : "۰";
+}
+
+function toman(value) {
+  return number(value) + " تومان";
+}
+
+async function api(path, options={}) {
+  const response = await fetch(API + path, {
+    credentials:"include",
+    ...options,
+    headers:{
+      ...(options.body ? {"Content-Type":"application/json"} : {}),
+      ...(options.headers || {})
+    }
+  });
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || data.error || ("خطای سرور: " + response.status));
+  }
+  return data;
+}
+
+function firstValue(obj, keys, fallback=0) {
+  for (const key of keys) {
+    if (obj && obj[key] !== undefined && obj[key] !== null) return obj[key];
+  }
+  return fallback;
+}
+
+function showDashboard() {
+  $("login").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("connection").textContent = "ورود مالک تأیید شد؛ در حال دریافت اطلاعات پنل...";
+  refreshAll();
 }
 
 async function checkOwner() {
   try {
-    const response = await fetch(API + "/owner/me", {
-      credentials: "include"
-    });
-    const data = await response.json();
-
-    if (response.ok && data.owner) {
-      loginBox.classList.add("hidden");
-      dashboard.classList.remove("hidden");
-      document.getElementById("ownerStatus").textContent =
-        "وضعیت حساب: مالک وارد شده است.";
-      document.getElementById("connection").textContent =
-        "اتصال به سرور و احراز هویت مالک برقرار است.";
-    }
+    const data = await api("/owner/me");
+    if (data.owner) showDashboard();
   } catch {
-    document.getElementById("connection").textContent =
-      "بررسی اتصال انجام نشد.";
+    // اگر نشست معتبر نباشد، فرم ورود نمایش داده می‌شود.
   }
 }
 
-document.getElementById("loginForm").addEventListener("submit", async event => {
+$("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
-
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  showMessage("در حال بررسی اطلاعات ورود...", true);
-
+  const button = $("loginButton");
+  button.disabled = true;
+  $("loginMessage").textContent = "در حال بررسی اطلاعات ورود...";
   try {
-    const response = await fetch(API + "/owner/login", {
-      method: "POST",
-      credentials: "include",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({email,password})
+    await api("/owner/login", {
+      method:"POST",
+      body:JSON.stringify({
+        email:$("email").value.trim(),
+        password:$("password").value
+      })
     });
+    $("password").value = "";
+    $("loginMessage").textContent = "";
+    showDashboard();
+  } catch (error) {
+    $("loginMessage").className = "notice bad";
+    $("loginMessage").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
-    const data = await response.json();
+$("logout").addEventListener("click", async () => {
+  try {
+    await api("/owner/logout", {method:"POST"});
+    $("dashboard").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    $("password").value = "";
+    toast("از حساب مالک خارج شدی.");
+  } catch (error) {
+    toast(error.message, false);
+  }
+});
 
-    if (!response.ok || !data.success) {
-      showMessage(data.message || "ورود ناموفق بود.");
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-tab]").forEach(item => item.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(item => item.classList.remove("active"));
+    button.classList.add("active");
+    $("tab-" + button.dataset.tab).classList.add("active");
+    if (button.dataset.tab === "plans") loadPlans();
+    if (button.dataset.tab === "staff") loadStaff();
+    if (button.dataset.tab === "reports") loadAudit();
+  });
+});
+
+async function loadOverview() {
+  const data = await api("/owner/overview");
+  const stats = data.overview || data.stats || data;
+
+  $("customers").textContent = number(firstValue(stats,["customers","total_customers","customer_count"]));
+  $("orders").textContent = number(firstValue(stats,["orders","total_orders","order_count"]));
+  $("paidOrders").textContent = number(firstValue(stats,["paid_orders","orders_paid","total_paid_orders"]));
+  $("activePlans").textContent = number(firstValue(stats,["active_plans","plans_active"]));
+
+  $("revenueToday").textContent = toman(firstValue(stats,["revenue_today","today_revenue","today"]));
+  $("revenueMonth").textContent = toman(firstValue(stats,["revenue_month","month_revenue","month"]));
+  $("revenueYear").textContent = toman(firstValue(stats,["revenue_year","year_revenue","year"]));
+  $("revenueAll").textContent = toman(firstValue(stats,["revenue_all","all_time_revenue","total_revenue","all_time"]));
+
+  const staff = await api("/owner/staff");
+  const list = staff.staff || staff.accounts || staff.users || [];
+  $("managerCount").textContent = number(list.filter(x => x.role === "MANAGER").length);
+  $("adminCount").textContent = number(list.filter(x => x.role === "ADMIN").length);
+}
+
+async function refreshAll() {
+  try {
+    await loadOverview();
+    $("connection").className = "notice good";
+    $("connection").textContent = "اتصال برقرار است؛ اطلاعات داشبورد دریافت شد.";
+  } catch (error) {
+    $("connection").className = "notice bad";
+    $("connection").textContent = "دریافت اطلاعات کامل نشد: " + error.message;
+    toast(error.message, false);
+  }
+}
+
+async function loadPlans() {
+  const area = $("plansArea");
+  area.innerHTML = '<div class="empty">در حال دریافت پلن‌ها...</div>';
+  try {
+    const data = await api("/owner/plans");
+    const plans = data.plans || data.items || [];
+    if (!plans.length) {
+      area.innerHTML = '<div class="empty">پلنی برای نمایش پیدا نشد.</div>';
       return;
     }
-
-    document.getElementById("password").value = "";
-    showMessage("ورود موفق بود.", true);
-    await checkOwner();
-  } catch {
-    showMessage("ارتباط با سرور برقرار نشد.");
-  }
-});
-
-document.getElementById("logout").addEventListener("click", async () => {
-  try {
-    await fetch(API + "/owner/logout", {
-      method: "POST",
-      credentials: "include"
+    area.innerHTML = `
+      <table>
+        <thead><tr><th>پلن</th><th>مدت</th><th>قیمت (تومان)</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+        <tbody>
+        ${plans.map(plan => `
+          <tr>
+            <td>${safe(plan.title || plan.id)}</td>
+            <td>${number(plan.duration_days)} روز</td>
+            <td><input type="number" min="0" step="1000" id="price-${safe(plan.id)}" value="${Number(plan.price_minor || 0)}"></td>
+            <td>${Number(plan.is_active) === 1 ? '<span class="pill">فعال</span>' : '<span class="muted">غیرفعال</span>'}</td>
+            <td><div class="actions">
+              <button data-save-plan="${safe(plan.id)}">ذخیره قیمت</button>
+              <button class="${Number(plan.is_active) === 1 ? "danger" : "success"}" data-toggle-plan="${safe(plan.id)}" data-active="${Number(plan.is_active) === 1 ? 1 : 0}">
+                ${Number(plan.is_active) === 1 ? "غیرفعال‌سازی" : "فعال‌سازی"}
+              </button>
+            </div></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+    area.querySelectorAll("[data-save-plan]").forEach(button => {
+      button.addEventListener("click", () => savePlan(button.dataset.savePlan));
     });
+    area.querySelectorAll("[data-toggle-plan]").forEach(button => {
+      button.addEventListener("click", () => togglePlan(button.dataset.togglePlan, button.dataset.active === "1"));
+    });
+  } catch (error) {
+    area.innerHTML = '<div class="empty">خطا در دریافت پلن‌ها: ' + safe(error.message) + '</div>';
+  }
+}
+
+async function savePlan(id) {
+  const input = $("price-" + id);
+  const price = Number(input.value);
+  if (!Number.isSafeInteger(price) || price < 0) {
+    toast("قیمت واردشده معتبر نیست.", false);
+    return;
+  }
+  try {
+    await api("/owner/plans/" + encodeURIComponent(id), {
+      method:"PATCH",
+      body:JSON.stringify({price_minor:price})
+    });
+    toast("قیمت پلن ذخیره شد.");
+    loadPlans();
+  } catch (error) {
+    toast(error.message, false);
+  }
+}
+
+async function togglePlan(id, currentlyActive) {
+  try {
+    await api("/owner/plans/" + encodeURIComponent(id), {
+      method:"PATCH",
+      body:JSON.stringify({is_active:currentlyActive ? 0 : 1})
+    });
+    toast("وضعیت پلن تغییر کرد.");
+    loadPlans();
+    loadOverview().catch(()=>{});
+  } catch (error) {
+    toast(error.message, false);
+  }
+}
+
+$("managerForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("createManagerButton");
+  const email = $("managerEmail").value.trim();
+  const password = $("managerPassword").value;
+  if (password.length < 12) {
+    toast("رمز عبور باید حداقل ۱۲ کاراکتر باشد.", false);
+    return;
+  }
+  button.disabled = true;
+  try {
+    await api("/owner/managers", {
+      method:"POST",
+      body:JSON.stringify({email,password})
+    });
+    $("managerForm").reset();
+    toast("حساب مدیر ایجاد شد.");
+    loadStaff();
+    loadOverview().catch(()=>{});
+  } catch (error) {
+    toast(error.message, false);
   } finally {
-    dashboard.classList.add("hidden");
-    loginBox.classList.remove("hidden");
-    document.getElementById("password").value = "";
-    showMessage("از حساب خارج شدی.", true);
+    button.disabled = false;
   }
 });
+
+async function loadStaff() {
+  const area = $("staffArea");
+  area.innerHTML = '<div class="empty">در حال دریافت کارکنان...</div>';
+  try {
+    const data = await api("/owner/staff");
+    const staff = data.staff || data.accounts || data.users || [];
+    if (!staff.length) {
+      area.innerHTML = '<div class="empty">هنوز مدیر یا ادمینی ایجاد نشده است.</div>';
+      return;
+    }
+    area.innerHTML = `
+      <table>
+        <thead><tr><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead>
+        <tbody>
+        ${staff.map(person => `
+          <tr>
+            <td>${safe(person.email)}</td>
+            <td>${person.role === "MANAGER" ? "مدیر" : "ادمین"}</td>
+            <td>${person.status === "active" ? '<span class="pill">فعال</span>' : '<span class="muted">مسدود</span>'}</td>
+            <td>${person.created_at ? safe(new Date(Number(person.created_at) * 1000).toLocaleDateString("fa-IR")) : "—"}</td>
+            <td><button class="${person.status === "active" ? "danger" : "success"}" data-staff-id="${safe(person.id)}" data-status="${safe(person.status)}">
+              ${person.status === "active" ? "مسدود کردن" : "فعال کردن"}
+            </button></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+    area.querySelectorAll("[data-staff-id]").forEach(button => {
+      button.addEventListener("click", () => changeStaffStatus(button.dataset.staffId, button.dataset.status));
+    });
+  } catch (error) {
+    area.innerHTML = '<div class="empty">خطا در دریافت کارکنان: ' + safe(error.message) + '</div>';
+  }
+}
+
+async function changeStaffStatus(id, status) {
+  const nextStatus = status === "active" ? "blocked" : "active";
+  try {
+    await api("/owner/staff/" + encodeURIComponent(id), {
+      method:"PATCH",
+      body:JSON.stringify({status:nextStatus})
+    });
+    toast("وضعیت حساب تغییر کرد.");
+    loadStaff();
+    loadOverview().catch(()=>{});
+  } catch (error) {
+    toast(error.message, false);
+  }
+}
+
+async function loadAudit() {
+  const area = $("auditArea");
+  area.innerHTML = '<div class="empty">در حال دریافت گزارش‌ها...</div>';
+  try {
+    const data = await api("/owner/audit");
+    const logs = data.audit || data.logs || data.items || [];
+    if (!logs.length) {
+      area.innerHTML = '<div class="empty">هنوز گزارشی ثبت نشده است.</div>';
+      return;
+    }
+    area.innerHTML = `
+      <table>
+        <thead><tr><th>زمان</th><th>عامل</th><th>رویداد</th><th>جزئیات</th></tr></thead>
+        <tbody>
+        ${logs.map(log => `
+          <tr>
+            <td>${log.ts ? safe(new Date(Number(log.ts) * 1000).toLocaleString("fa-IR")) : "—"}</td>
+            <td>${safe(log.actor)}</td>
+            <td>${safe(log.action)}</td>
+            <td>${safe(log.detail || "—")}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+  } catch (error) {
+    area.innerHTML = '<div class="empty">خطا در دریافت گزارش‌ها: ' + safe(error.message) + '</div>';
+  }
+}
+
+$("refreshAll").addEventListener("click", refreshAll);
+$("reloadPlans").addEventListener("click", loadPlans);
+$("reloadStaff").addEventListener("click", loadStaff);
+$("reloadAudit").addEventListener("click", loadAudit);
 
 checkOwner();
 </script>
