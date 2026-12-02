@@ -67,12 +67,7 @@ async function verifyPassword(password, stored) {
     return false;
   }
 
-  const calculated = await passwordHash(
-    password,
-    parts[2],
-    PBKDF2_ITERATIONS
-  );
-
+  const calculated = await passwordHash(password, parts[2]);
   return constantTimeEqual(calculated, stored);
 }
 
@@ -90,12 +85,20 @@ function getCookie(request, name) {
   return match ? match[1] : null;
 }
 
-function sessionCookie(token, maxAge) {
+function ownerCookie(token, maxAge) {
   return `jb_owner=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 }
 
-function clearCookie() {
+function clearOwnerCookie() {
   return "jb_owner=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+}
+
+function staffCookie(token, maxAge) {
+  return `jb_staff=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+
+function clearStaffCookie() {
+  return "jb_staff=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
 }
 
 function sameOrigin(request) {
@@ -113,6 +116,43 @@ async function ownerAuth(request, env) {
   return await env.DB.prepare(`
     SELECT id FROM owner_sessions
     WHERE token_hash = ? AND expires_at > ?
+  `).bind(hash, now).first();
+}
+
+// Staff authentication also checks the manager account.
+// An admin cannot continue using an account if their manager is blocked.
+async function staffAuth(request, env) {
+  const token = getCookie(request, "jb_staff");
+  if (!token) return null;
+
+  const hash = await tokenHash(token);
+  const now = Math.floor(Date.now() / 1000);
+
+  return await env.DB.prepare(`
+    SELECT
+      s.staff_id AS id,
+      a.email,
+      a.role,
+      a.manager_id,
+      a.status,
+      a.created_at,
+      a.updated_at
+    FROM staff_sessions s
+    JOIN staff_accounts a ON a.id = s.staff_id
+    LEFT JOIN staff_accounts m ON m.id = a.manager_id
+    WHERE s.token_hash = ?
+      AND s.expires_at > ?
+      AND s.revoked = 0
+      AND a.status = 'active'
+      AND (
+        a.role = 'MANAGER'
+        OR (
+          a.role = 'ADMIN'
+          AND m.id IS NOT NULL
+          AND m.role = 'MANAGER'
+          AND m.status = 'active'
+        )
+      )
   `).bind(hash, now).first();
 }
 
@@ -135,9 +175,9 @@ async function ensureLoginTable(env) {
   `).run();
 }
 
-async function loginLimitKey(request, email) {
+async function loginLimitKey(request, email, type = "OWNER") {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  return await tokenHash(`${ip}|${email}`);
+  return await tokenHash(`${type}|${ip}|${email}`);
 }
 
 async function writeAudit(env, actor, action, detail = {}) {
@@ -154,6 +194,12 @@ async function writeAudit(env, actor, action, detail = {}) {
 
 function validEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validPassword(password) {
+  return typeof password === "string" &&
+    password.length >= 12 &&
+    password.length <= 128;
 }
 
 export default {
@@ -217,38 +263,24 @@ export default {
       }
 
       const body = await readJson(request);
-
-      if (!body) {
-        return json({
-          success: false,
-          message: "Invalid JSON"
-        }, 400);
-      }
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
       const setupSecret = typeof body.setupSecret === "string"
         ? body.setupSecret.trim()
         : "";
 
-      const expectedSecret = env.OWNER_SETUP_SECRET.trim();
-
-      if (!constantTimeEqual(setupSecret, expectedSecret)) {
-        return json({
-          success: false,
-          message: "Invalid setup secret"
-        }, 403);
+      if (!constantTimeEqual(setupSecret, env.OWNER_SETUP_SECRET.trim())) {
+        return json({ success: false, message: "Invalid setup secret" }, 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
 
       if (!validEmail(email)) {
-        return json({
-          success: false,
-          message: "Invalid email address"
-        }, 400);
+        return json({ success: false, message: "Invalid email address" }, 400);
       }
 
-      if (password.length < 12 || password.length > 128) {
+      if (!validPassword(password)) {
         return json({
           success: false,
           message: "Password must be 12 to 128 characters"
@@ -282,10 +314,7 @@ export default {
         });
       } catch (error) {
         console.error("Owner setup failed:", error);
-        return json({
-          success: false,
-          message: "Owner setup failed"
-        }, 500);
+        return json({ success: false, message: "Owner setup failed" }, 500);
       }
     }
 
@@ -302,13 +331,7 @@ export default {
       }
 
       const body = await readJson(request);
-
-      if (!body) {
-        return json({
-          success: false,
-          message: "Invalid JSON"
-        }, 400);
-      }
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
       const suppliedSecret = typeof body.setupSecret === "string"
         ? body.setupSecret.trim()
@@ -318,23 +341,17 @@ export default {
         suppliedSecret,
         env.OWNER_SETUP_SECRET.trim()
       )) {
-        return json({
-          success: false,
-          message: "Invalid recovery secret"
-        }, 403);
+        return json({ success: false, message: "Invalid recovery secret" }, 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
       const newPassword = String(body.newPassword || "");
 
       if (!validEmail(email)) {
-        return json({
-          success: false,
-          message: "Invalid email"
-        }, 400);
+        return json({ success: false, message: "Invalid email" }, 400);
       }
 
-      if (newPassword.length < 12 || newPassword.length > 128) {
+      if (!validPassword(newPassword)) {
         return json({
           success: false,
           message: "Password must be 12 to 128 characters"
@@ -348,10 +365,7 @@ export default {
         `).first();
 
         if (!account || account.email !== email) {
-          return json({
-            success: false,
-            message: "Owner account not found"
-          }, 404);
+          return json({ success: false, message: "Owner account not found" }, 404);
         }
 
         const hash = await passwordHash(newPassword);
@@ -363,15 +377,9 @@ export default {
           WHERE singleton_id = 1
         `).bind(hash, now).run();
 
-        await env.DB.prepare(
-          "DELETE FROM owner_sessions"
-        ).run();
-
+        await env.DB.prepare("DELETE FROM owner_sessions").run();
         await ensureLoginTable(env);
-
-        await env.DB.prepare(
-          "DELETE FROM owner_login_limits"
-        ).run();
+        await env.DB.prepare("DELETE FROM owner_login_limits").run();
 
         return json({
           success: true,
@@ -379,38 +387,26 @@ export default {
         });
       } catch (error) {
         console.error("Owner recovery failed:", error);
-        return json({
-          success: false,
-          message: "Password recovery failed"
-        }, 500);
+        return json({ success: false, message: "Password recovery failed" }, 500);
       }
     }
 
-    // Owner login with attempt limiting
+    // Owner login
     if (path === "/api/owner/login" && request.method === "POST") {
       const body = await readJson(request);
-
-      if (!body) {
-        return json({
-          success: false,
-          message: "Invalid JSON"
-        }, 400);
-      }
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
 
       if (!email || password.length > 128) {
-        return json({
-          success: false,
-          message: "Invalid login"
-        }, 401);
+        return json({ success: false, message: "Invalid login" }, 401);
       }
 
       try {
         await ensureLoginTable(env);
 
-        const keyHash = await loginLimitKey(request, email);
+        const keyHash = await loginLimitKey(request, email, "OWNER");
         const now = Math.floor(Date.now() / 1000);
         const windowSeconds = 900;
 
@@ -460,10 +456,7 @@ export default {
             `).bind(now, keyHash).run();
           }
 
-          return json({
-            success: false,
-            message: "Invalid login"
-          }, 401);
+          return json({ success: false, message: "Invalid login" }, 401);
         }
 
         await env.DB.prepare(
@@ -484,14 +477,11 @@ export default {
         return json(
           { success: true, expiresAt: expires },
           200,
-          { "Set-Cookie": sessionCookie(token, 86400) }
+          { "Set-Cookie": ownerCookie(token, 86400) }
         );
       } catch (error) {
         console.error("Owner login failed:", error);
-        return json({
-          success: false,
-          message: "Login failed"
-        }, 500);
+        return json({ success: false, message: "Login failed" }, 500);
       }
     }
 
@@ -499,11 +489,7 @@ export default {
     if (path === "/api/owner/me" && request.method === "GET") {
       try {
         const session = await ownerAuth(request, env);
-
-        if (!session) {
-          return json({ success: false, owner: false }, 401);
-        }
-
+        if (!session) return json({ success: false, owner: false }, 401);
         return json({ success: true, owner: true });
       } catch (error) {
         console.error("Owner session check failed:", error);
@@ -514,17 +500,12 @@ export default {
     // Owner logout
     if (path === "/api/owner/logout" && request.method === "POST") {
       if (!sameOrigin(request)) {
-        return json({
-          success: false,
-          message: "Origin check failed"
-        }, 403);
+        return json({ success: false, message: "Origin check failed" }, 403);
       }
 
       const token = getCookie(request, "jb_owner");
-
       if (token) {
         const hash = await tokenHash(token);
-
         await env.DB.prepare(
           "DELETE FROM owner_sessions WHERE token_hash = ?"
         ).bind(hash).run();
@@ -533,8 +514,354 @@ export default {
       return json(
         { success: true },
         200,
-        { "Set-Cookie": clearCookie() }
+        { "Set-Cookie": clearOwnerCookie() }
       );
+    }
+
+    // Staff login: managers and admins
+    if (path === "/api/staff/login" && request.method === "POST") {
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+
+      if (!email || password.length > 128) {
+        return json({ success: false, message: "Invalid login" }, 401);
+      }
+
+      try {
+        await ensureLoginTable(env);
+
+        const keyHash = await loginLimitKey(request, email, "STAFF");
+        const now = Math.floor(Date.now() / 1000);
+        const windowSeconds = 900;
+
+        const limit = await env.DB.prepare(`
+          SELECT attempts, window_start
+          FROM owner_login_limits
+          WHERE key_hash = ?
+        `).bind(keyHash).first();
+
+        if (
+          limit &&
+          now - limit.window_start < windowSeconds &&
+          limit.attempts >= 5
+        ) {
+          return json({
+            success: false,
+            message: "Too many attempts. Try again in 15 minutes."
+          }, 429);
+        }
+
+        const account = await env.DB.prepare(`
+          SELECT
+            a.id, a.email, a.password_hash, a.role,
+            a.manager_id, a.status
+          FROM staff_accounts a
+          LEFT JOIN staff_accounts m ON m.id = a.manager_id
+          WHERE a.email = ?
+            AND a.status = 'active'
+            AND (
+              a.role = 'MANAGER'
+              OR (
+                a.role = 'ADMIN'
+                AND m.id IS NOT NULL
+                AND m.role = 'MANAGER'
+                AND m.status = 'active'
+              )
+            )
+        `).bind(email).first();
+
+        const valid = account &&
+          await verifyPassword(password, account.password_hash);
+
+        if (!valid) {
+          if (!limit || now - limit.window_start >= windowSeconds) {
+            await env.DB.prepare(`
+              INSERT INTO owner_login_limits
+                (key_hash, attempts, window_start, updated_at)
+              VALUES (?, 1, ?, ?)
+              ON CONFLICT(key_hash) DO UPDATE SET
+                attempts = 1,
+                window_start = excluded.window_start,
+                updated_at = excluded.updated_at
+            `).bind(keyHash, now, now).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE owner_login_limits
+              SET attempts = attempts + 1, updated_at = ?
+              WHERE key_hash = ?
+            `).bind(now, keyHash).run();
+          }
+
+          return json({ success: false, message: "Invalid login" }, 401);
+        }
+
+        await env.DB.prepare(
+          "DELETE FROM owner_login_limits WHERE key_hash = ?"
+        ).bind(keyHash).run();
+
+        const token = randomHex(32);
+        const hash = await tokenHash(token);
+        const expires = now + 86400;
+
+        await env.DB.prepare(`
+          INSERT INTO staff_sessions
+            (token_hash, staff_id, created_at, expires_at, revoked)
+          VALUES (?, ?, ?, ?, 0)
+        `).bind(hash, account.id, now, expires).run();
+
+        return json(
+          {
+            success: true,
+            expiresAt: expires,
+            staff: {
+              id: account.id,
+              email: account.email,
+              role: account.role,
+              manager_id: account.manager_id
+            }
+          },
+          200,
+          { "Set-Cookie": staffCookie(token, 86400) }
+        );
+      } catch (error) {
+        console.error("Staff login failed:", error);
+        return json({ success: false, message: "Staff login failed" }, 500);
+      }
+    }
+
+    // Staff session check
+    if (path === "/api/staff/me" && request.method === "GET") {
+      try {
+        const staff = await staffAuth(request, env);
+        if (!staff) return json({ success: false, staff: false }, 401);
+
+        return json({
+          success: true,
+          staff: {
+            id: staff.id,
+            email: staff.email,
+            role: staff.role,
+            manager_id: staff.manager_id,
+            status: staff.status
+          }
+        });
+      } catch (error) {
+        console.error("Staff session check failed:", error);
+        return json({ success: false, staff: false }, 500);
+      }
+    }
+
+    // Staff logout
+    if (path === "/api/staff/logout" && request.method === "POST") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      const token = getCookie(request, "jb_staff");
+      if (token) {
+        const hash = await tokenHash(token);
+        await env.DB.prepare(
+          "UPDATE staff_sessions SET revoked = 1 WHERE token_hash = ?"
+        ).bind(hash).run();
+      }
+
+      return json(
+        { success: true },
+        200,
+        { "Set-Cookie": clearStaffCookie() }
+      );
+    }
+
+    // Manager-only: list their own admins
+    if (path === "/api/manager/admins" && request.method === "GET") {
+      try {
+        const staff = await staffAuth(request, env);
+
+        if (!staff || staff.role !== "MANAGER") {
+          return json({ success: false, message: "Manager access required" }, 403);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT id, email, role, manager_id, status, created_at, updated_at
+          FROM staff_accounts
+          WHERE role = 'ADMIN' AND manager_id = ?
+          ORDER BY created_at DESC
+        `).bind(staff.id).all();
+
+        return json({
+          success: true,
+          admins: result.results || []
+        });
+      } catch (error) {
+        console.error("Manager admin list failed:", error);
+        return json({ success: false, message: "Could not load admins" }, 500);
+      }
+    }
+
+    // Manager-only: create an admin belonging to this manager
+    if (path === "/api/manager/admins" && request.method === "POST") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      try {
+        const staff = await staffAuth(request, env);
+
+        if (!staff || staff.role !== "MANAGER") {
+          return json({ success: false, message: "Manager access required" }, 403);
+        }
+
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+
+        if (!validEmail(email)) {
+          return json({ success: false, message: "Invalid email address" }, 400);
+        }
+
+        if (!validPassword(password)) {
+          return json({
+            success: false,
+            message: "Password must be 12 to 128 characters"
+          }, 400);
+        }
+
+        const id = crypto.randomUUID();
+        const hash = await passwordHash(password);
+        const now = Math.floor(Date.now() / 1000);
+
+        await env.DB.prepare(`
+          INSERT INTO staff_accounts
+            (id, email, password_hash, role, manager_id,
+             status, created_at, updated_at)
+          VALUES (?, ?, ?, 'ADMIN', ?, 'active', ?, ?)
+        `).bind(id, email, hash, staff.id, now, now).run();
+
+        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_CREATED", {
+          staffId: id,
+          email
+        });
+
+        return json({
+          success: true,
+          message: "Admin created",
+          admin: {
+            id,
+            email,
+            role: "ADMIN",
+            manager_id: staff.id,
+            status: "active",
+            created_at: now
+          }
+        }, 201);
+      } catch (error) {
+        console.error("Admin creation failed:", error);
+
+        if (String(error.message || "").includes("UNIQUE")) {
+          return json({
+            success: false,
+            message: "This email is already registered"
+          }, 409);
+        }
+
+        return json({ success: false, message: "Could not create admin" }, 500);
+      }
+    }
+
+    // Manager-only: activate or block one of their own admins
+    if (
+      path.startsWith("/api/manager/admins/") &&
+      request.method === "PATCH"
+    ) {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      try {
+        const staff = await staffAuth(request, env);
+
+        if (!staff || staff.role !== "MANAGER") {
+          return json({ success: false, message: "Manager access required" }, 403);
+        }
+
+        const adminId = path.slice("/api/manager/admins/".length);
+
+        if (!adminId || adminId.includes("/")) {
+          return json({ success: false, message: "Invalid admin ID" }, 400);
+        }
+
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+        const status = body.status;
+
+        if (status !== "active" && status !== "blocked") {
+          return json({
+            success: false,
+            message: "Status must be active or blocked"
+          }, 400);
+        }
+
+        const admin = await env.DB.prepare(`
+          SELECT id, email, role, status
+          FROM staff_accounts
+          WHERE id = ?
+            AND role = 'ADMIN'
+            AND manager_id = ?
+        `).bind(adminId, staff.id).first();
+
+        if (!admin) {
+          return json({
+            success: false,
+            message: "Admin not found under your management"
+          }, 404);
+        }
+
+        const now = Math.floor(Date.now() / 1000);
+
+        await env.DB.prepare(`
+          UPDATE staff_accounts
+          SET status = ?, updated_at = ?
+          WHERE id = ? AND manager_id = ? AND role = 'ADMIN'
+        `).bind(status, now, adminId, staff.id).run();
+
+        if (status === "blocked") {
+          await env.DB.prepare(`
+            UPDATE staff_sessions
+            SET revoked = 1
+            WHERE staff_id = ?
+          `).bind(adminId).run();
+        }
+
+        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_STATUS_CHANGED", {
+          staffId: adminId,
+          email: admin.email,
+          oldStatus: admin.status,
+          newStatus: status
+        });
+
+        return json({
+          success: true,
+          message: "Admin status updated",
+          admin: {
+            id: adminId,
+            email: admin.email,
+            role: "ADMIN",
+            status
+          }
+        });
+      } catch (error) {
+        console.error("Manager admin status update failed:", error);
+        return json({
+          success: false,
+          message: "Could not update admin status"
+        }, 500);
+      }
     }
 
     // All following owner APIs require owner authentication
@@ -702,42 +1029,27 @@ export default {
         });
       } catch (error) {
         console.error("Owner staff list failed:", error);
-        return json({
-          success: false,
-          message: "Could not load staff"
-        }, 500);
+        return json({ success: false, message: "Could not load staff" }, 500);
       }
     }
 
     // Owner creates a manager
     if (path === "/api/owner/managers" && request.method === "POST") {
       if (!sameOrigin(request)) {
-        return json({
-          success: false,
-          message: "Origin check failed"
-        }, 403);
+        return json({ success: false, message: "Origin check failed" }, 403);
       }
 
       const body = await readJson(request);
-
-      if (!body) {
-        return json({
-          success: false,
-          message: "Invalid JSON"
-        }, 400);
-      }
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
 
       if (!validEmail(email)) {
-        return json({
-          success: false,
-          message: "Invalid email address"
-        }, 400);
+        return json({ success: false, message: "Invalid email address" }, 400);
       }
 
-      if (password.length < 12 || password.length > 128) {
+      if (!validPassword(password)) {
         return json({
           success: false,
           message: "Password must be 12 to 128 characters"
@@ -782,10 +1094,7 @@ export default {
           }, 409);
         }
 
-        return json({
-          success: false,
-          message: "Could not create manager"
-        }, 500);
+        return json({ success: false, message: "Could not create manager" }, 500);
       }
     }
 
@@ -795,29 +1104,17 @@ export default {
       request.method === "PATCH"
     ) {
       if (!sameOrigin(request)) {
-        return json({
-          success: false,
-          message: "Origin check failed"
-        }, 403);
+        return json({ success: false, message: "Origin check failed" }, 403);
       }
 
       const staffId = path.slice("/api/owner/staff/".length);
 
       if (!staffId || staffId.includes("/")) {
-        return json({
-          success: false,
-          message: "Invalid staff ID"
-        }, 400);
+        return json({ success: false, message: "Invalid staff ID" }, 400);
       }
 
       const body = await readJson(request);
-
-      if (!body) {
-        return json({
-          success: false,
-          message: "Invalid JSON"
-        }, 400);
-      }
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
       const status = body.status;
 
@@ -836,10 +1133,7 @@ export default {
         `).bind(staffId).first();
 
         if (!staff) {
-          return json({
-            success: false,
-            message: "Staff account not found"
-          }, 404);
+          return json({ success: false, message: "Staff account not found" }, 404);
         }
 
         const now = Math.floor(Date.now() / 1000);
@@ -851,11 +1145,22 @@ export default {
         `).bind(status, now, staffId).run();
 
         if (status === "blocked") {
-          await env.DB.prepare(`
-            UPDATE staff_sessions
-            SET revoked = 1
-            WHERE staff_id = ?
-          `).bind(staffId).run();
+          if (staff.role === "MANAGER") {
+            await env.DB.prepare(`
+              UPDATE staff_sessions
+              SET revoked = 1
+              WHERE staff_id = ?
+                 OR staff_id IN (
+                   SELECT id FROM staff_accounts WHERE manager_id = ?
+                 )
+            `).bind(staffId, staffId).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE staff_sessions
+              SET revoked = 1
+              WHERE staff_id = ?
+            `).bind(staffId).run();
+          }
         }
 
         await writeAudit(env, "OWNER", "STAFF_STATUS_CHANGED", {
@@ -901,20 +1206,14 @@ export default {
         });
       } catch (error) {
         console.error("Owner audit failed:", error);
-        return json({
-          success: false,
-          message: "Could not load audit logs"
-        }, 500);
+        return json({ success: false, message: "Could not load audit logs" }, 500);
       }
     }
 
     // Owner-only plan management
     if (path === "/api/owner/plans") {
       if (request.method !== "GET") {
-        return json({
-          success: false,
-          message: "Method not allowed"
-        }, 405);
+        return json({ success: false, message: "Method not allowed" }, 405);
       }
 
       try {
@@ -932,10 +1231,7 @@ export default {
         });
       } catch (error) {
         console.error("Owner plans failed:", error);
-        return json({
-          success: false,
-          message: "Could not load plans"
-        }, 500);
+        return json({ success: false, message: "Could not load plans" }, 500);
       }
     }
 
@@ -945,53 +1241,29 @@ export default {
       request.method === "PATCH"
     ) {
       if (!sameOrigin(request)) {
-        return json({
-          success: false,
-          message: "Origin check failed"
-        }, 403);
+        return json({ success: false, message: "Origin check failed" }, 403);
       }
 
       let planId;
 
       try {
-        planId = decodeURIComponent(
-          path.slice("/api/owner/plans/".length)
-        );
+        planId = decodeURIComponent(path.slice("/api/owner/plans/".length));
       } catch {
-        return json({
-          success: false,
-          message: "Invalid plan ID"
-        }, 400);
+        return json({ success: false, message: "Invalid plan ID" }, 400);
       }
 
       if (!planId || planId.includes("/")) {
-        return json({
-          success: false,
-          message: "Invalid plan ID"
-        }, 400);
+        return json({ success: false, message: "Invalid plan ID" }, 400);
       }
 
       const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
-      if (!body) {
-        return json({
-          success: false,
-          message: "Invalid JSON"
-        }, 400);
-      }
-
-      const hasPrice = Object.prototype.hasOwnProperty.call(
-        body, "price_minor"
-      );
-      const hasActive = Object.prototype.hasOwnProperty.call(
-        body, "is_active"
-      );
+      const hasPrice = Object.prototype.hasOwnProperty.call(body, "price_minor");
+      const hasActive = Object.prototype.hasOwnProperty.call(body, "is_active");
 
       if (!hasPrice && !hasActive) {
-        return json({
-          success: false,
-          message: "No changes supplied"
-        }, 400);
+        return json({ success: false, message: "No changes supplied" }, 400);
       }
 
       let price = null;
@@ -1004,27 +1276,26 @@ export default {
           price < 0 ||
           price > 1000000000
         ) {
-          return json({
-            success: false,
-            message: "Invalid plan price"
-          }, 400);
+          return json({ success: false, message: "Invalid plan price" }, 400);
         }
       }
 
       let isActive = null;
 
       if (hasActive) {
-        if (body.is_active !== 0 && body.is_active !== 1 &&
-            body.is_active !== true && body.is_active !== false) {
+        if (
+          body.is_active !== 0 &&
+          body.is_active !== 1 &&
+          body.is_active !== true &&
+          body.is_active !== false
+        ) {
           return json({
             success: false,
             message: "is_active must be true or false"
           }, 400);
         }
 
-        isActive = body.is_active === true || body.is_active === 1
-          ? 1
-          : 0;
+        isActive = body.is_active === true || body.is_active === 1 ? 1 : 0;
       }
 
       try {
@@ -1035,10 +1306,7 @@ export default {
         `).bind(planId).first();
 
         if (!existing) {
-          return json({
-            success: false,
-            message: "Plan not found"
-          }, 404);
+          return json({ success: false, message: "Plan not found" }, 404);
         }
 
         const newPrice = hasPrice ? price : existing.price_minor;
@@ -1075,19 +1343,13 @@ export default {
         });
       } catch (error) {
         console.error("Plan update failed:", error);
-        return json({
-          success: false,
-          message: "Plan update failed"
-        }, 500);
+        return json({ success: false, message: "Plan update failed" }, 500);
       }
     }
 
     // Unknown API routes
     if (path.startsWith("/api/")) {
-      return json({
-        success: false,
-        message: "API endpoint not found"
-      }, 404);
+      return json({ success: false, message: "API endpoint not found" }, 404);
     }
 
     // Website assets
