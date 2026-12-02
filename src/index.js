@@ -1,4 +1,3 @@
-
 const encoder = new TextEncoder();
 
 function json(data, status = 200, headers = {}) {
@@ -154,15 +153,30 @@ export default {
 
     // One-time owner setup
     if (path === "/api/owner/setup" && request.method === "POST") {
-      if (!env.OWNER_SETUP_SECRET) {
-        return json({ success: false, message: "Setup secret is not configured" }, 500);
+      if (typeof env.OWNER_SETUP_SECRET !== "string" ||
+          !env.OWNER_SETUP_SECRET.trim()) {
+        return json({
+          success: false,
+          message: "Setup secret is not configured"
+        }, 500);
       }
 
       const body = await readJson(request);
-      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+      if (!body) {
+        return json({ success: false, message: "Invalid JSON" }, 400);
+      }
 
-      if (!constantTimeEqual(body.setupSecret, env.OWNER_SETUP_SECRET)) {
-        return json({ success: false, message: "Invalid setup secret" }, 403);
+      const setupSecret = typeof body.setupSecret === "string"
+        ? body.setupSecret.trim()
+        : "";
+
+      const expectedSecret = env.OWNER_SETUP_SECRET.trim();
+
+      if (!constantTimeEqual(setupSecret, expectedSecret)) {
+        return json({
+          success: false,
+          message: "Invalid setup secret"
+        }, 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
@@ -173,7 +187,10 @@ export default {
       }
 
       if (password.length < 12 || password.length > 128) {
-        return json({ success: false, message: "Password must be 12 to 128 characters" }, 400);
+        return json({
+          success: false,
+          message: "Password must be 12 to 128 characters"
+        }, 400);
       }
 
       try {
@@ -182,7 +199,10 @@ export default {
         ).first();
 
         if (existing) {
-          return json({ success: false, message: "Owner already exists; setup locked" }, 409);
+          return json({
+            success: false,
+            message: "Owner already exists; setup locked"
+          }, 409);
         }
 
         const hash = await passwordHash(password);
@@ -194,9 +214,15 @@ export default {
           VALUES (1, ?, ?, ?, ?)
         `).bind(email, hash, now, now).run();
 
-        return json({ success: true, message: "Owner created; setup locked" });
+        return json({
+          success: true,
+          message: "Owner created; setup locked"
+        });
       } catch {
-        return json({ success: false, message: "Owner setup failed" }, 500);
+        return json({
+          success: false,
+          message: "Owner setup failed"
+        }, 500);
       }
     }
 
@@ -224,7 +250,10 @@ export default {
         ).bind(keyHash).first();
 
         if (limit && now - limit.window_start < windowSeconds && limit.attempts >= 5) {
-          return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
+          return json({
+            success: false,
+            message: "Too many attempts. Try again in 15 minutes."
+          }, 429);
         }
 
         const account = await env.DB.prepare(`
@@ -308,7 +337,9 @@ export default {
     // Owner-only plan management
     if (path === "/api/owner/plans") {
       const session = await ownerAuth(request, env);
-      if (!session) return json({ success: false, message: "Owner login required" }, 401);
+      if (!session) {
+        return json({ success: false, message: "Owner login required" }, 401);
+      }
 
       if (request.method !== "GET") {
         return json({ success: false, message: "Method not allowed" }, 405);
@@ -336,7 +367,9 @@ export default {
       }
 
       const session = await ownerAuth(request, env);
-      if (!session) return json({ success: false, message: "Owner login required" }, 401);
+      if (!session) {
+        return json({ success: false, message: "Owner login required" }, 401);
+      }
 
       let planId;
       try {
