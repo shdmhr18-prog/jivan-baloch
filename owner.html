@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080a12">
+<title>JIVAN BALOCH | Owner Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080a12;color:#edf5ff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+main{width:min(920px,92%);margin:45px auto}
+.card{background:#111827;border:1px solid #263449;border-radius:20px;padding:24px;margin-bottom:18px;box-shadow:0 15px 50px #0005}
+h1{color:#00e5ff;font-size:25px}
+h2{font-size:19px}
+p{color:#9eafc5;line-height:2}
+input{width:100%;padding:15px;margin:9px 0;background:#080f1c;border:1px solid #34445c;border-radius:10px;color:white;font-size:15px}
+button{border:0;border-radius:10px;padding:14px 20px;background:#00cfe8;color:#00121b;font-weight:bold;font-size:15px;cursor:pointer}
+button.secondary{background:#263449;color:white}
+button.danger{background:#b8324b;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.tile{padding:18px;background:#0b1422;border:1px solid #263449;border-radius:13px}
+.hidden{display:none}
+#message{padding:12px;border-radius:9px;margin-top:12px;line-height:1.8}
+.good{background:#103b2e;color:#8cffc6}
+.bad{background:#481d2a;color:#ffb5c3}
+small{color:#8193aa}
+</style>
+</head>
+<body>
+<main>
+<section id="login" class="card">
+<h1>JIVAN BALOCH</h1>
+<h2>ورود اختصاصی مالک</h2>
+<p>برای ورود به مدیریت اصلی شبکه، ایمیل و رمز عبور مالک را وارد کن.</p>
+<form id="loginForm">
+<input id="email" type="email" placeholder="ایمیل مالک" required autocomplete="username">
+<input id="password" type="password" placeholder="رمز عبور مالک" required autocomplete="current-password">
+<button type="submit">ورود به داشبورد</button>
+</form>
+<div id="loginMessage"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h1>پنل مدیریت مالک 👑</h1>
+<p>به مرکز کنترل JIVAN BALOCH خوش آمدی.</p>
+<div class="grid">
+<div class="tile"><h2>مدیریت قیمت‌ها</h2><p>مشاهده و تغییر قیمت پلن‌ها</p></div>
+<div class="tile"><h2>مدیرها</h2><p>مدیریت حساب مدیران شبکه</p></div>
+<div class="tile"><h2>ادمین‌ها</h2><p>نظارت بر ادمین‌های زیرمجموعه</p></div>
+<div class="tile"><h2>گزارش‌ها</h2><p>گزارش فروش و سفارش‌ها</p></div>
+</div>
+<p id="ownerStatus"></p>
+<button class="danger" id="logout">خروج امن از حساب</button>
+</div>
+<div class="card">
+<h2>وضعیت اتصال</h2>
+<p id="connection">در حال بررسی...</p>
+</div>
+</section>
+</main>
+
+<script>
+const API = "https://jivan-baloch.shdmhr18.workers.dev/api";
+
+const loginBox = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const loginMessage = document.getElementById("loginMessage");
+
+function showMessage(message, good=false) {
+  loginMessage.className = good ? "good" : "bad";
+  loginMessage.textContent = message;
+}
+
+async function checkOwner() {
+  try {
+    const response = await fetch(API + "/owner/me", {
+      credentials: "include"
+    });
+    const data = await response.json();
+
+    if (response.ok && data.owner) {
+      loginBox.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+      document.getElementById("ownerStatus").textContent =
+        "وضعیت حساب: مالک وارد شده است.";
+      document.getElementById("connection").textContent =
+        "اتصال به سرور و احراز هویت مالک برقرار است.";
+    }
+  } catch {
+    document.getElementById("connection").textContent =
+      "بررسی اتصال انجام نشد.";
+  }
+}
+
+document.getElementById("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  showMessage("در حال بررسی اطلاعات ورود...", true);
+
+  try {
+    const response = await fetch(API + "/owner/login", {
+      method: "POST",
+      credentials: "include",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({email,password})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      showMessage(data.message || "ورود ناموفق بود.");
+      return;
+    }
+
+    document.getElementById("password").value = "";
+    showMessage("ورود موفق بود.", true);
+    await checkOwner();
+  } catch {
+    showMessage("ارتباط با سرور برقرار نشد.");
+  }
+});
+
+document.getElementById("logout").addEventListener("click", async () => {
+  try {
+    await fetch(API + "/owner/logout", {
+      method: "POST",
+      credentials: "include"
+    });
+  } finally {
+    dashboard.classList.add("hidden");
+    loginBox.classList.remove("hidden");
+    document.getElementById("password").value = "";
+    showMessage("از حساب خارج شدی.", true);
+  }
+});
+
+checkOwner();
+</script>
+</body>
+</html>
