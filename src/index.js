@@ -1,611 +1,1282 @@
 
-    // ==========================================
-    // MANAGER OPERATIONS API
-    // Manager-only: operational dashboard
-    // ==========================================
+const encoder = new TextEncoder();
+const PBKDF2_ITERATIONS = 100000;
 
-    async function requireManager(request, env) {
-      const staff = await staffAuth(request, env);
-      if (!staff || staff.role !== "MANAGER") return null;
-      return staff;
-    }
+function json(data, status = 200, headers = {}) {
+  return Response.json(data, { status, headers });
+}
 
-    function managerDenied() {
-      return json({
-        success: false,
-        message: "Manager access required"
-      }, 403);
-    }
+function now() {
+  return Math.floor(Date.now() / 1000);
+}
 
-    function pageParams(url) {
-      const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
-      const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 20));
-      return {
-        page,
-        limit,
-        offset: (page - 1) * limit
-      };
-    }
+function randomHex(bytes = 32) {
+  return [...crypto.getRandomValues(new Uint8Array(bytes))]
+    .map(b => b.toString(16).padStart(2, "0")).join("");
+}
 
-    // Manager dashboard summary
-    if (path === "/api/manager/overview" && request.method === "GET") {
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function toBase64(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function passwordHash(password, saltHex, iterations = PBKDF2_ITERATIONS) {
+  const salt = saltHex
+    ? Uint8Array.from(saltHex.match(/.{2}/g).map(x => parseInt(x, 16)))
+    : crypto.getRandomValues(new Uint8Array(16));
+
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]
+  );
+
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt,
+    iterations,
+    hash: "SHA-256"
+  }, key, 256);
+
+  const saltString = [...salt]
+    .map(b => b.toString(16).padStart(2, "0")).join("");
+
+  return `pbkdf2$${iterations}$${saltString}$${toBase64(new Uint8Array(bits))}`;
+}
+
+async function verifyPassword(password, stored) {
+  if (typeof stored !== "string") return false;
+  const parts = stored.split("$");
+
+  if (
+    parts.length !== 4 ||
+    parts[0] !== "pbkdf2" ||
+    Number(parts[1]) !== PBKDF2_ITERATIONS ||
+    !/^[0-9a-f]{32}$/i.test(parts[2])
+  ) return false;
+
+  return constantTimeEqual(await passwordHash(password, parts[2]), stored);
+}
+
+async function tokenHash(token) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(token));
+  return toBase64(new Uint8Array(digest));
+}
+
+function getCookie(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  const match = cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
+  return match ? match[1] : null;
+}
+
+function ownerCookie(token, maxAge) {
+  return `jb_owner=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+
+function clearOwnerCookie() {
+  return "jb_owner=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+}
+
+function staffCookie(token, maxAge) {
+  return `jb_staff=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+
+function clearStaffCookie() {
+  return "jb_staff=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+}
+
+function sameOrigin(request) {
+  return request.headers.get("Origin") === new URL(request.url).origin;
+}
+
+async function ownerAuth(request, env) {
+  const token = getCookie(request, "jb_owner");
+  if (!token) return null;
+
+  const hash = await tokenHash(token);
+  return env.DB.prepare(`
+    SELECT id FROM owner_sessions
+    WHERE token_hash = ? AND expires_at > ?
+  `).bind(hash, now()).first();
+}
+
+async function staffAuth(request, env) {
+  const token = getCookie(request, "jb_staff");
+  if (!token) return null;
+
+  const hash = await tokenHash(token);
+
+  return env.DB.prepare(`
+    SELECT
+      s.staff_id AS id,
+      a.email,
+      a.role,
+      a.manager_id,
+      a.status,
+      a.created_at,
+      a.updated_at
+    FROM staff_sessions s
+    JOIN staff_accounts a ON a.id = s.staff_id
+    LEFT JOIN staff_accounts m ON m.id = a.manager_id
+    WHERE s.token_hash = ?
+      AND s.expires_at > ?
+      AND s.revoked = 0
+      AND a.status = 'active'
+      AND (
+        a.role = 'MANAGER'
+        OR (
+          a.role = 'ADMIN'
+          AND m.id IS NOT NULL
+          AND m.role = 'MANAGER'
+          AND m.status = 'active'
+        )
+      )
+  `).bind(hash, now()).first();
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+async function ensureLoginTable(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_login_limits (
+      key_hash TEXT PRIMARY KEY,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      window_start INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  `).run();
+}
+
+async function loginLimitKey(request, email, type = "OWNER") {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  return tokenHash(`${type}|${ip}|${email}`);
+}
+
+async function writeAudit(env, actor, action, detail = {}) {
+  await env.DB.prepare(`
+    INSERT INTO audit (ts, actor, action, detail)
+    VALUES (?, ?, ?, ?)
+  `).bind(now(), actor, action, JSON.stringify(detail)).run();
+}
+
+function validEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validPassword(password) {
+  return typeof password === "string" &&
+    password.length >= 12 &&
+    password.length <= 128;
+}
+
+function managerDenied() {
+  return json({ success: false, message: "Manager access required" }, 403);
+}
+
+function pageParams(url) {
+  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
+  const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 20));
+  return { page, limit, offset: (page - 1) * limit };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+
+    // HEALTH
+    if (path === "/api/health") {
       try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
-
-        const [
-          orders,
-          customers,
-          subscriptions,
-          tickets,
-          admins,
-          revenue
-        ] = await Promise.all([
-          env.DB.prepare(`
-            SELECT
-              COUNT(*) AS total,
-              SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
-              SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid,
-              SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
-            FROM orders
-          `).first(),
-
-          env.DB.prepare(`
-            SELECT COUNT(*) AS total,
-                   SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active
-            FROM customers
-          `).first(),
-
-          env.DB.prepare(`
-            SELECT COUNT(*) AS total,
-                   SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
-                   SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending
-            FROM subscriptions
-          `).first(),
-
-          env.DB.prepare(`
-            SELECT COUNT(*) AS total,
-                   SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS open
-            FROM support_tickets
-          `).first(),
-
-          env.DB.prepare(`
-            SELECT COUNT(*) AS total,
-                   SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active
-            FROM staff_accounts
-            WHERE role = 'ADMIN' AND manager_id = ?
-          `).bind(staff.id).first(),
-
-          env.DB.prepare(`
-            SELECT
-              COALESCE(SUM(amount_minor), 0) AS total,
-              COUNT(*) AS count
-            FROM orders
-            WHERE status = 'paid' AND paid_at IS NOT NULL
-          `).first()
-        ]);
-
+        const result = await env.DB.prepare("SELECT 1 AS connected").first();
         return json({
           success: true,
-          currency: "TOMAN",
-          orders: orders || {},
-          customers: customers || {},
-          subscriptions: subscriptions || {},
-          tickets: tickets || {},
-          admins: admins || {},
-          revenue: revenue || {}
+          worker: "JIVAN BALOCH",
+          database: result?.connected === 1 ? "connected" : "error"
         });
       } catch (error) {
-        console.error("Manager overview failed:", error);
-        return json({ success: false, message: "Could not load manager overview" }, 500);
+        console.error("Health check:", error);
+        return json({ success: false, database: "error" }, 500);
       }
     }
 
-    // Manager: list and search orders (read-only)
-    if (path === "/api/manager/orders" && request.method === "GET") {
+    // PUBLIC PLANS
+    if (path === "/api/plans" && method === "GET") {
       try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
+        const result = await env.DB.prepare(`
+          SELECT id, title, description, duration_days,
+            quota_bytes, device_limit, price_minor, currency, sort_order
+          FROM plans
+          WHERE is_active = 1
+          ORDER BY sort_order ASC, price_minor ASC
+        `).all();
 
-        const { page, limit, offset } = pageParams(url);
-        const search = (url.searchParams.get("q") || "").trim().slice(0, 100);
-        const status = (url.searchParams.get("status") || "").trim();
+        return json({ success: true, plans: result.results || [] });
+      } catch (error) {
+        console.error("Public plans:", error);
+        return json({ success: false, message: "Could not load plans" }, 500);
+      }
+    }
 
-        const allowedStatuses = ["pending", "paid", "cancelled", "refunded", "failed"];
-        if (status && !allowedStatuses.includes(status)) {
-          return json({ success: false, message: "Invalid order status" }, 400);
+    // OWNER SETUP - ONE TIME ONLY
+    if (path === "/api/owner/setup" && method === "POST") {
+      if (!env.OWNER_SETUP_SECRET) {
+        return json({ success: false, message: "Setup secret is not configured" }, 500);
+      }
+
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
+      if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
+        return json({ success: false, message: "Invalid setup secret" }, 403);
+      }
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+
+      if (!validEmail(email)) return json({ success: false, message: "Invalid email" }, 400);
+      if (!validPassword(password)) {
+        return json({ success: false, message: "Password must be 12 to 128 characters" }, 400);
+      }
+
+      try {
+        const existing = await env.DB.prepare(
+          "SELECT singleton_id FROM owner_account WHERE singleton_id = 1"
+        ).first();
+
+        if (existing) {
+          return json({ success: false, message: "Owner already exists; setup locked" }, 409);
         }
 
-        const searchLike = `%${search}%`;
+        const hash = await passwordHash(password);
+        const timestamp = now();
 
-        const result = await env.DB.prepare(`
-          SELECT
-            o.id,
-            o.customer_id,
-            o.plan_id,
-            o.amount_minor,
-            o.currency,
-            o.status,
-            o.created_at,
-            o.paid_at,
-            c.display_name AS customer_name,
-            c.phone AS customer_phone,
-            c.email AS customer_email,
-            p.title AS plan_title,
-            (
-              SELECT pe.status
-              FROM payment_events pe
-              WHERE pe.order_id = o.id
-              ORDER BY pe.received_at DESC
-              LIMIT 1
-            ) AS latest_payment_status,
-            (
-              SELECT pe.verified_at
-              FROM payment_events pe
-              WHERE pe.order_id = o.id
-              ORDER BY pe.received_at DESC
-              LIMIT 1
-            ) AS payment_verified_at
-          FROM orders o
-          LEFT JOIN customers c ON c.id = o.customer_id
-          LEFT JOIN plans p ON p.id = o.plan_id
-          WHERE
-            (? = '' OR o.id LIKE ? OR c.phone LIKE ?
-             OR c.display_name LIKE ? OR c.email LIKE ?)
-            AND (? = '' OR o.status = ?)
-          ORDER BY o.created_at DESC
-          LIMIT ? OFFSET ?
-        `).bind(
-          search, searchLike, searchLike, searchLike, searchLike,
-          status, status, limit, offset
-        ).all();
+        await env.DB.prepare(`
+          INSERT INTO owner_account
+            (singleton_id, email, password_hash, created_at, updated_at)
+          VALUES (1, ?, ?, ?, ?)
+        `).bind(email, hash, timestamp, timestamp).run();
 
-        const count = await env.DB.prepare(`
-          SELECT COUNT(*) AS total
-          FROM orders o
-          LEFT JOIN customers c ON c.id = o.customer_id
-          WHERE
-            (? = '' OR o.id LIKE ? OR c.phone LIKE ?
-             OR c.display_name LIKE ? OR c.email LIKE ?)
-            AND (? = '' OR o.status = ?)
-        `).bind(
-          search, searchLike, searchLike, searchLike, searchLike,
-          status, status
-        ).first();
+        return json({ success: true, message: "Owner created; setup locked" });
+      } catch (error) {
+        console.error("Owner setup:", error);
+        return json({ success: false, message: "Owner setup failed" }, 500);
+      }
+    }
+
+    // OWNER RECOVERY
+    if (path === "/api/owner/recover" && method === "POST") {
+      if (!env.OWNER_SETUP_SECRET) {
+        return json({ success: false, message: "Recovery is not configured" }, 500);
+      }
+
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
+      if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
+        return json({ success: false, message: "Invalid recovery secret" }, 403);
+      }
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.newPassword || "");
+
+      if (!validEmail(email) || !validPassword(password)) {
+        return json({ success: false, message: "Invalid email or password" }, 400);
+      }
+
+      try {
+        const account = await env.DB.prepare(`
+          SELECT email FROM owner_account WHERE singleton_id = 1
+        `).first();
+
+        if (!account || account.email !== email) {
+          return json({ success: false, message: "Owner account not found" }, 404);
+        }
+
+        await env.DB.prepare(`
+          UPDATE owner_account SET password_hash = ?, updated_at = ?
+          WHERE singleton_id = 1
+        `).bind(await passwordHash(password), now()).run();
+
+        await env.DB.prepare("DELETE FROM owner_sessions").run();
+        await ensureLoginTable(env);
+        await env.DB.prepare("DELETE FROM owner_login_limits").run();
+
+        return json({ success: true, message: "Password updated; old sessions revoked" });
+      } catch (error) {
+        console.error("Owner recovery:", error);
+        return json({ success: false, message: "Password recovery failed" }, 500);
+      }
+    }
+
+    // OWNER LOGIN
+    if (path === "/api/owner/login" && method === "POST") {
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+
+      if (!email || password.length > 128) {
+        return json({ success: false, message: "Invalid login" }, 401);
+      }
+
+      try {
+        await ensureLoginTable(env);
+        const key = await loginLimitKey(request, email, "OWNER");
+        const timestamp = now();
+        const limit = await env.DB.prepare(`
+          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
+        `).bind(key).first();
+
+        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+          return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
+        }
+
+        const account = await env.DB.prepare(`
+          SELECT email, password_hash FROM owner_account WHERE singleton_id = 1
+        `).first();
+
+        const valid = account && account.email === email &&
+          await verifyPassword(password, account.password_hash);
+
+        if (!valid) {
+          if (!limit || timestamp - limit.window_start >= 900) {
+            await env.DB.prepare(`
+              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
+              VALUES (?, 1, ?, ?)
+              ON CONFLICT(key_hash) DO UPDATE SET
+                attempts = 1, window_start = excluded.window_start,
+                updated_at = excluded.updated_at
+            `).bind(key, timestamp, timestamp).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
+              WHERE key_hash = ?
+            `).bind(timestamp, key).run();
+          }
+          return json({ success: false, message: "Invalid login" }, 401);
+        }
+
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+
+        const token = randomHex();
+        const expires = timestamp + 86400;
+
+        await env.DB.prepare(`
+          INSERT INTO owner_sessions (id, token_hash, expires_at, created_at)
+          VALUES (?, ?, ?, ?)
+        `).bind(crypto.randomUUID(), await tokenHash(token), expires, timestamp).run();
+
+        return json({ success: true, expiresAt: expires }, 200, {
+          "Set-Cookie": ownerCookie(token, 86400)
+        });
+      } catch (error) {
+        console.error("Owner login:", error);
+        return json({ success: false, message: "Login failed" }, 500);
+      }
+    }
+
+    if (path === "/api/owner/me" && method === "GET") {
+      try {
+        const session = await ownerAuth(request, env);
+        return session
+          ? json({ success: true, owner: true })
+          : json({ success: false, owner: false }, 401);
+      } catch (error) {
+        console.error("Owner session:", error);
+        return json({ success: false, owner: false }, 500);
+      }
+    }
+
+    if (path === "/api/owner/logout" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+
+      const token = getCookie(request, "jb_owner");
+      if (token) {
+        await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash = ?")
+          .bind(await tokenHash(token)).run();
+      }
+
+      return json({ success: true }, 200, { "Set-Cookie": clearOwnerCookie() });
+    }
+
+    // STAFF LOGIN
+    if (path === "/api/staff/login" && method === "POST") {
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!email || password.length > 128) {
+        return json({ success: false, message: "Invalid login" }, 401);
+      }
+
+      try {
+        await ensureLoginTable(env);
+        const key = await loginLimitKey(request, email, "STAFF");
+        const timestamp = now();
+        const limit = await env.DB.prepare(`
+          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
+        `).bind(key).first();
+
+        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+          return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
+        }
+
+        const account = await env.DB.prepare(`
+          SELECT a.id, a.email, a.password_hash, a.role, a.manager_id, a.status
+          FROM staff_accounts a
+          LEFT JOIN staff_accounts m ON m.id = a.manager_id
+          WHERE a.email = ? AND a.status = 'active'
+            AND (
+              a.role = 'MANAGER'
+              OR (a.role = 'ADMIN' AND m.id IS NOT NULL
+                AND m.role = 'MANAGER' AND m.status = 'active')
+            )
+        `).bind(email).first();
+
+        const valid = account && await verifyPassword(password, account.password_hash);
+
+        if (!valid) {
+          if (!limit || timestamp - limit.window_start >= 900) {
+            await env.DB.prepare(`
+              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
+              VALUES (?, 1, ?, ?)
+              ON CONFLICT(key_hash) DO UPDATE SET
+                attempts = 1, window_start = excluded.window_start,
+                updated_at = excluded.updated_at
+            `).bind(key, timestamp, timestamp).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
+              WHERE key_hash = ?
+            `).bind(timestamp, key).run();
+          }
+          return json({ success: false, message: "Invalid login" }, 401);
+        }
+
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+
+        const token = randomHex();
+        const expires = timestamp + 86400;
+
+        await env.DB.prepare(`
+          INSERT INTO staff_sessions (token_hash, staff_id, created_at, expires_at, revoked)
+          VALUES (?, ?, ?, ?, 0)
+        `).bind(await tokenHash(token), account.id, timestamp, expires).run();
 
         return json({
           success: true,
-          orders: result.results || [],
-          pagination: {
-            page,
-            limit,
-            total: count?.total || 0
+          expiresAt: expires,
+          staff: {
+            id: account.id,
+            email: account.email,
+            role: account.role,
+            manager_id: account.manager_id
+          }
+        }, 200, { "Set-Cookie": staffCookie(token, 86400) });
+      } catch (error) {
+        console.error("Staff login:", error);
+        return json({ success: false, message: "Staff login failed" }, 500);
+      }
+    }
+
+    if (path === "/api/staff/me" && method === "GET") {
+      try {
+        const staff = await staffAuth(request, env);
+        if (!staff) return json({ success: false, staff: false }, 401);
+        return json({
+          success: true,
+          staff: {
+            id: staff.id,
+            email: staff.email,
+            role: staff.role,
+            manager_id: staff.manager_id,
+            status: staff.status
           }
         });
       } catch (error) {
-        console.error("Manager orders failed:", error);
-        return json({ success: false, message: "Could not load orders" }, 500);
+        console.error("Staff session:", error);
+        return json({ success: false, staff: false }, 500);
       }
     }
 
-    // Manager: list customers (read-only)
-    if (path === "/api/manager/customers" && request.method === "GET") {
-      try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
+    if (path === "/api/staff/logout" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
-        const { page, limit, offset } = pageParams(url);
-        const search = (url.searchParams.get("q") || "").trim().slice(0, 100);
-        const like = `%${search}%`;
+      const token = getCookie(request, "jb_staff");
+      if (token) {
+        await env.DB.prepare("UPDATE staff_sessions SET revoked = 1 WHERE token_hash = ?")
+          .bind(await tokenHash(token)).run();
+      }
+
+      return json({ success: true }, 200, { "Set-Cookie": clearStaffCookie() });
+    }
+
+    // MANAGER ADMIN MANAGEMENT
+    if (path === "/api/manager/admins" && method === "GET") {
+      try {
+        const staff = await staffAuth(request, env);
+        if (!staff || staff.role !== "MANAGER") return managerDenied();
 
         const result = await env.DB.prepare(`
-          SELECT
-            c.id,
-            c.phone,
-            c.display_name,
-            c.email,
-            c.status,
-            c.created_at,
-            c.updated_at,
-            (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count,
-            (SELECT COUNT(*) FROM subscriptions s WHERE s.customer_id = c.id) AS subscription_count
-          FROM customers c
-          WHERE
-            (? = '' OR c.phone LIKE ? OR c.display_name LIKE ?
-             OR c.email LIKE ? OR c.id LIKE ?)
-          ORDER BY c.created_at DESC
-          LIMIT ? OFFSET ?
-        `).bind(search, like, like, like, like, limit, offset).all();
+          SELECT id, email, role, manager_id, status, created_at, updated_at
+          FROM staff_accounts WHERE role = 'ADMIN' AND manager_id = ?
+          ORDER BY created_at DESC
+        `).bind(staff.id).all();
 
-        const count = await env.DB.prepare(`
-          SELECT COUNT(*) AS total
-          FROM customers c
-          WHERE
-            (? = '' OR c.phone LIKE ? OR c.display_name LIKE ?
-             OR c.email LIKE ? OR c.id LIKE ?)
-        `).bind(search, like, like, like, like).first();
-
-        return json({
-          success: true,
-          customers: result.results || [],
-          pagination: { page, limit, total: count?.total || 0 }
-        });
+        return json({ success: true, admins: result.results || [] });
       } catch (error) {
-        console.error("Manager customers failed:", error);
-        return json({ success: false, message: "Could not load customers" }, 500);
+        console.error("Manager admins:", error);
+        return json({ success: false, message: "Could not load admins" }, 500);
       }
     }
 
-    // Manager: list subscriptions (read-only)
-    if (path === "/api/manager/subscriptions" && request.method === "GET") {
-      try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
-
-        const { page, limit, offset } = pageParams(url);
-
-        const result = await env.DB.prepare(`
-          SELECT
-            s.id,
-            s.customer_id,
-            s.order_id,
-            s.plan_id,
-            s.server_id,
-            s.status,
-            s.starts_at,
-            s.expires_at,
-            s.quota_bytes,
-            s.usage_bytes,
-            s.created_at,
-            s.updated_at,
-            c.display_name AS customer_name,
-            c.phone AS customer_phone,
-            p.title AS plan_title
-          FROM subscriptions s
-          LEFT JOIN customers c ON c.id = s.customer_id
-          LEFT JOIN plans p ON p.id = s.plan_id
-          ORDER BY s.created_at DESC
-          LIMIT ? OFFSET ?
-        `).bind(limit, offset).all();
-
-        const count = await env.DB.prepare(`
-          SELECT COUNT(*) AS total FROM subscriptions
-        `).first();
-
-        return json({
-          success: true,
-          subscriptions: result.results || [],
-          pagination: { page, limit, total: count?.total || 0 }
-        });
-      } catch (error) {
-        console.error("Manager subscriptions failed:", error);
-        return json({ success: false, message: "Could not load subscriptions" }, 500);
-      }
-    }
-
-    // Manager: list support tickets
-    if (path === "/api/manager/tickets" && request.method === "GET") {
-      try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
-
-        const { page, limit, offset } = pageParams(url);
-        const status = (url.searchParams.get("status") || "").trim();
-        const search = (url.searchParams.get("q") || "").trim().slice(0, 100);
-
-        if (status && !["open", "closed"].includes(status)) {
-          return json({ success: false, message: "Invalid ticket status" }, 400);
-        }
-
-        const like = `%${search}%`;
-
-        const result = await env.DB.prepare(`
-          SELECT
-            t.id,
-            t.customer_id,
-            t.subject,
-            t.category,
-            t.status,
-            t.created_at,
-            t.updated_at,
-            c.display_name AS customer_name,
-            c.phone AS customer_phone,
-            (
-              SELECT COUNT(*)
-              FROM support_messages m
-              WHERE m.ticket_id = t.id
-            ) AS message_count,
-            (
-              SELECT MAX(m.created_at)
-              FROM support_messages m
-              WHERE m.ticket_id = t.id
-            ) AS last_message_at
-          FROM support_tickets t
-          LEFT JOIN customers c ON c.id = t.customer_id
-          WHERE
-            (? = '' OR t.status = ?)
-            AND (? = '' OR t.subject LIKE ? OR c.phone LIKE ?
-                 OR c.display_name LIKE ? OR t.id LIKE ?)
-          ORDER BY
-            CASE WHEN t.status = 'open' THEN 0 ELSE 1 END,
-            t.updated_at DESC
-          LIMIT ? OFFSET ?
-        `).bind(
-          status, status,
-          search, like, like, like, like,
-          limit, offset
-        ).all();
-
-        const count = await env.DB.prepare(`
-          SELECT COUNT(*) AS total
-          FROM support_tickets t
-          LEFT JOIN customers c ON c.id = t.customer_id
-          WHERE
-            (? = '' OR t.status = ?)
-            AND (? = '' OR t.subject LIKE ? OR c.phone LIKE ?
-                 OR c.display_name LIKE ? OR t.id LIKE ?)
-        `).bind(
-          status, status,
-          search, like, like, like, like
-        ).first();
-
-        return json({
-          success: true,
-          tickets: result.results || [],
-          pagination: { page, limit, total: count?.total || 0 }
-        });
-      } catch (error) {
-        console.error("Manager tickets failed:", error);
-        return json({ success: false, message: "Could not load tickets" }, 500);
-      }
-    }
-
-    // Manager: read one ticket and its messages
-    if (
-      path.startsWith("/api/manager/tickets/") &&
-      !path.endsWith("/messages") &&
-      request.method === "GET"
-    ) {
-      try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
-
-        const ticketId = decodeURIComponent(
-          path.slice("/api/manager/tickets/".length)
-        );
-
-        if (!ticketId || ticketId.includes("/")) {
-          return json({ success: false, message: "Invalid ticket ID" }, 400);
-        }
-
-        const ticket = await env.DB.prepare(`
-          SELECT
-            t.id, t.customer_id, t.subject, t.category, t.status,
-            t.created_at, t.updated_at,
-            c.display_name AS customer_name,
-            c.phone AS customer_phone,
-            c.email AS customer_email
-          FROM support_tickets t
-          LEFT JOIN customers c ON c.id = t.customer_id
-          WHERE t.id = ?
-        `).bind(ticketId).first();
-
-        if (!ticket) {
-          return json({ success: false, message: "Ticket not found" }, 404);
-        }
-
-        const messages = await env.DB.prepare(`
-          SELECT id, ticket_id, sender_type, sender_id, body, created_at
-          FROM support_messages
-          WHERE ticket_id = ?
-          ORDER BY created_at ASC
-          LIMIT 200
-        `).bind(ticketId).all();
-
-        return json({
-          success: true,
-          ticket,
-          messages: messages.results || []
-        });
-      } catch (error) {
-        console.error("Manager ticket detail failed:", error);
-        return json({ success: false, message: "Could not load ticket" }, 500);
-      }
-    }
-
-    // Manager: reply to a support ticket
-    if (
-      path.startsWith("/api/manager/tickets/") &&
-      path.endsWith("/messages") &&
-      request.method === "POST"
-    ) {
-      if (!sameOrigin(request)) {
-        return json({ success: false, message: "Origin check failed" }, 403);
-      }
+    if (path === "/api/manager/admins" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
       try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
-
-        const ticketId = decodeURIComponent(
-          path.slice("/api/manager/tickets/".length, -"/messages".length)
-        );
-
-        if (!ticketId || ticketId.includes("/")) {
-          return json({ success: false, message: "Invalid ticket ID" }, 400);
-        }
+        const staff = await staffAuth(request, env);
+        if (!staff || staff.role !== "MANAGER") return managerDenied();
 
         const body = await readJson(request);
         if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
-        const message = typeof body.message === "string"
-          ? body.message.trim()
-          : "";
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
 
-        if (!message || message.length > 5000) {
-          return json({
-            success: false,
-            message: "Message must be between 1 and 5000 characters"
-          }, 400);
-        }
+        if (!validEmail(email)) return json({ success: false, message: "Invalid email" }, 400);
+        if (!validPassword(password)) return json({ success: false, message: "Password must be 12 to 128 characters" }, 400);
 
-        const ticket = await env.DB.prepare(`
-          SELECT id, status FROM support_tickets WHERE id = ?
-        `).bind(ticketId).first();
-
-        if (!ticket) {
-          return json({ success: false, message: "Ticket not found" }, 404);
-        }
-
-        if (ticket.status !== "open") {
-          return json({ success: false, message: "Ticket is closed" }, 409);
-        }
-
-        const now = Math.floor(Date.now() / 1000);
-        const messageId = crypto.randomUUID();
+        const id = crypto.randomUUID();
+        const timestamp = now();
 
         await env.DB.prepare(`
-          INSERT INTO support_messages
-            (id, ticket_id, sender_type, sender_id, body, created_at)
-          VALUES (?, ?, 'STAFF', ?, ?, ?)
-        `).bind(messageId, ticketId, staff.id, message, now).run();
+          INSERT INTO staff_accounts
+            (id, email, password_hash, role, manager_id, status, created_at, updated_at)
+          VALUES (?, ?, ?, 'ADMIN', ?, 'active', ?, ?)
+        `).bind(id, email, await passwordHash(password), staff.id, timestamp, timestamp).run();
 
-        await env.DB.prepare(`
-          UPDATE support_tickets SET updated_at = ? WHERE id = ?
-        `).bind(now, ticketId).run();
-
-        await writeAudit(env, `MANAGER:${staff.id}`, "SUPPORT_REPLY_SENT", {
-          ticketId,
-          messageId
-        });
+        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_CREATED", { staffId: id, email });
 
         return json({
           success: true,
-          message: "Reply sent",
-          messageId,
-          createdAt: now
+          admin: { id, email, role: "ADMIN", manager_id: staff.id, status: "active", created_at: timestamp }
         }, 201);
       } catch (error) {
-        console.error("Manager support reply failed:", error);
-        return json({ success: false, message: "Could not send reply" }, 500);
+        console.error("Admin creation:", error);
+        if (String(error.message || "").includes("UNIQUE")) {
+          return json({ success: false, message: "This email is already registered" }, 409);
+        }
+        return json({ success: false, message: "Could not create admin" }, 500);
       }
     }
 
-    // Manager: close or reopen a ticket
-    if (
-      path.startsWith("/api/manager/tickets/") &&
-      request.method === "PATCH"
-    ) {
-      if (!sameOrigin(request)) {
-        return json({ success: false, message: "Origin check failed" }, 403);
-      }
+    if (path.startsWith("/api/manager/admins/") && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
       try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
+        const staff = await staffAuth(request, env);
+        if (!staff || staff.role !== "MANAGER") return managerDenied();
 
-        const ticketId = decodeURIComponent(
-          path.slice("/api/manager/tickets/".length)
-        );
-
-        if (!ticketId || ticketId.includes("/")) {
-          return json({ success: false, message: "Invalid ticket ID" }, 400);
-        }
+        const adminId = path.slice("/api/manager/admins/".length);
+        if (!adminId || adminId.includes("/")) return json({ success: false, message: "Invalid admin ID" }, 400);
 
         const body = await readJson(request);
-        if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
-
-        if (!["open", "closed"].includes(body.status)) {
-          return json({ success: false, message: "Status must be open or closed" }, 400);
+        if (!body || !["active", "blocked"].includes(body.status)) {
+          return json({ success: false, message: "Invalid status" }, 400);
         }
 
-        const existing = await env.DB.prepare(`
-          SELECT id, status FROM support_tickets WHERE id = ?
-        `).bind(ticketId).first();
+        const admin = await env.DB.prepare(`
+          SELECT id, email, status FROM staff_accounts
+          WHERE id = ? AND role = 'ADMIN' AND manager_id = ?
+        `).bind(adminId, staff.id).first();
 
-        if (!existing) {
-          return json({ success: false, message: "Ticket not found" }, 404);
-        }
-
-        const now = Math.floor(Date.now() / 1000);
+        if (!admin) return json({ success: false, message: "Admin not found" }, 404);
 
         await env.DB.prepare(`
-          UPDATE support_tickets
-          SET status = ?, updated_at = ?
-          WHERE id = ?
-        `).bind(body.status, now, ticketId).run();
+          UPDATE staff_accounts SET status = ?, updated_at = ?
+          WHERE id = ? AND role = 'ADMIN' AND manager_id = ?
+        `).bind(body.status, now(), adminId, staff.id).run();
 
-        await writeAudit(env, `MANAGER:${staff.id}`, "SUPPORT_TICKET_STATUS_CHANGED", {
-          ticketId,
-          oldStatus: existing.status,
-          newStatus: body.status
+        if (body.status === "blocked") {
+          await env.DB.prepare("UPDATE staff_sessions SET revoked = 1 WHERE staff_id = ?")
+            .bind(adminId).run();
+        }
+
+        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_STATUS_CHANGED", {
+          staffId: adminId, oldStatus: admin.status, newStatus: body.status
         });
 
-        return json({
-          success: true,
-          ticket: { id: ticketId, status: body.status }
-        });
+        return json({ success: true, admin: { id: adminId, email: admin.email, status: body.status } });
       } catch (error) {
-        console.error("Manager ticket status failed:", error);
-        return json({ success: false, message: "Could not update ticket" }, 500);
+        console.error("Admin status:", error);
+        return json({ success: false, message: "Could not update admin" }, 500);
       }
     }
 
-    // Manager: reports - real recorded data only
-    if (path === "/api/manager/reports" && request.method === "GET") {
+    // MANAGER OPERATIONAL DASHBOARD
+    if (path.startsWith("/api/manager/")) {
       try {
-        const staff = await requireManager(request, env);
-        if (!staff) return managerDenied();
+        const staff = await staffAuth(request, env);
+        if (!staff || staff.role !== "MANAGER") return managerDenied();
 
-        const [daily, monthly, orderStatus, support] = await Promise.all([
-          env.DB.prepare(`
-            SELECT
-              date(paid_at, 'unixepoch') AS day,
-              COUNT(*) AS orders,
-              COALESCE(SUM(amount_minor), 0) AS revenue
-            FROM orders
-            WHERE status = 'paid'
-              AND paid_at IS NOT NULL
-              AND paid_at >= unixepoch('now', '-30 days')
-            GROUP BY date(paid_at, 'unixepoch')
-            ORDER BY day DESC
-          `).all(),
+        // Overview
+        if (path === "/api/manager/overview" && method === "GET") {
+          const [orders, customers, subscriptions, tickets, admins, revenue] = await Promise.all([
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending,
+                SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) paid
+              FROM orders
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
+              FROM customers
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
+                SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending
+              FROM subscriptions
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) open
+              FROM support_tickets
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
+              FROM staff_accounts
+              WHERE role='ADMIN' AND manager_id=?
+            `).bind(staff.id).first(),
+            env.DB.prepare(`
+              SELECT COALESCE(SUM(amount_minor),0) total
+              FROM orders
+              WHERE status='paid' AND paid_at IS NOT NULL
+            `).first()
+          ]);
 
-          env.DB.prepare(`
-            SELECT
-              strftime('%Y-%m', paid_at, 'unixepoch') AS month,
-              COUNT(*) AS orders,
-              COALESCE(SUM(amount_minor), 0) AS revenue
-            FROM orders
-            WHERE status = 'paid' AND paid_at IS NOT NULL
-            GROUP BY strftime('%Y-%m', paid_at, 'unixepoch')
-            ORDER BY month DESC
-            LIMIT 12
-          `).all(),
+          return json({
+            success: true,
+            currency: "TOMAN",
+            orders: orders || {},
+            customers: customers || {},
+            subscriptions: subscriptions || {},
+            tickets: tickets || {},
+            admins: admins || {},
+            paidRevenue: revenue?.total || 0
+          });
+        }
 
-          env.DB.prepare(`
-            SELECT status, COUNT(*) AS total
-            FROM orders
-            GROUP BY status
-          `).all(),
+        // Orders list
+        if (path === "/api/manager/orders" && method === "GET") {
+          const { page, limit, offset } = pageParams(url);
+          const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+          const status = url.searchParams.get("status") || "";
+          const allowed = ["pending", "paid", "cancelled", "refunded", "failed"];
 
-          env.DB.prepare(`
-            SELECT status, COUNT(*) AS total
-            FROM support_tickets
-            GROUP BY status
-          `).all()
-        ]);
+          let where = "WHERE 1=1";
+          const values = [];
+
+          if (allowed.includes(status)) {
+            where += " AND o.status = ?";
+            values.push(status);
+          }
+          if (q) {
+            where += " AND (o.id LIKE ? OR c.phone LIKE ? OR c.display_name LIKE ?)";
+            values.push(`%${q}%`, `%${q}%`, `%${q}%`);
+          }
+
+          const result = await env.DB.prepare(`
+            SELECT o.id, o.customer_id, o.plan_id, o.amount_minor,
+              o.currency, o.status, o.created_at, o.paid_at,
+              c.phone, c.display_name, p.title AS plan_title
+            FROM orders o
+            LEFT JOIN customers c ON c.id = o.customer_id
+            LEFT JOIN plans p ON p.id = o.plan_id
+            ${where}
+            ORDER BY o.created_at DESC
+            LIMIT ? OFFSET ?
+          `).bind(...values, limit, offset).all();
+
+          const count = await env.DB.prepare(`
+            SELECT COUNT(*) total
+            FROM orders o
+            LEFT JOIN customers c ON c.id = o.customer_id
+            ${where}
+          `).bind(...values).first();
+
+          return json({
+            success: true,
+            orders: result.results || [],
+            pagination: { page, limit, total: count?.total || 0 }
+          });
+        }
+
+        // Customers list - never expose password_hash or phone_hash
+        if (path === "/api/manager/customers" && method === "GET") {
+          const { page, limit, offset } = pageParams(url);
+          const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+          const where = q
+            ? "WHERE phone LIKE ? OR display_name LIKE ? OR email LIKE ?"
+            : "";
+          const values = q ? [`%${q}%`, `%${q}%`, `%${q}%`] : [];
+
+          const result = await env.DB.prepare(`
+            SELECT c.id, c.phone, c.display_name, c.email, c.status,
+              c.created_at, c.updated_at,
+              (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) order_count,
+              (SELECT COUNT(*) FROM subscriptions s WHERE s.customer_id=c.id) subscription_count
+            FROM customers c ${where}
+            ORDER BY c.created_at DESC
+            LIMIT ? OFFSET ?
+          `).bind(...values, limit, offset).all();
+
+          const count = await env.DB.prepare(`
+            SELECT COUNT(*) total FROM customers ${where}
+          `).bind(...values).first();
+
+          return json({
+            success: true,
+            customers: result.results || [],
+            pagination: { page, limit, total: count?.total || 0 }
+          });
+        }
+
+        // Subscriptions
+        if (path === "/api/manager/subscriptions" && method === "GET") {
+          const { page, limit, offset } = pageParams(url);
+          const result = await env.DB.prepare(`
+            SELECT s.id, s.customer_id, s.order_id, s.plan_id, s.server_id,
+              s.status, s.starts_at, s.expires_at, s.quota_bytes,
+              s.usage_bytes, s.created_at, s.updated_at,
+              c.phone, c.display_name, p.title AS plan_title
+            FROM subscriptions s
+            LEFT JOIN customers c ON c.id=s.customer_id
+            LEFT JOIN plans p ON p.id=s.plan_id
+            ORDER BY s.created_at DESC
+            LIMIT ? OFFSET ?
+          `).bind(limit, offset).all();
+
+          const count = await env.DB.prepare("SELECT COUNT(*) total FROM subscriptions").first();
+
+          return json({
+            success: true,
+            subscriptions: result.results || [],
+            pagination: { page, limit, total: count?.total || 0 }
+          });
+        }
+
+        // Support ticket list
+        if (path === "/api/manager/tickets" && method === "GET") {
+          const { page, limit, offset } = pageParams(url);
+          const status = url.searchParams.get("status");
+          const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+
+          let where = "WHERE 1=1";
+          const values = [];
+
+          if (status === "open" || status === "closed") {
+            where += " AND t.status=?";
+            values.push(status);
+          }
+          if (q) {
+            where += " AND (t.subject LIKE ? OR c.phone LIKE ? OR t.id LIKE ?)";
+            values.push(`%${q}%`, `%${q}%`, `%${q}%`);
+          }
+
+          const result = await env.DB.prepare(`
+            SELECT t.id, t.customer_id, t.subject, t.category, t.status,
+              t.created_at, t.updated_at, c.phone,
+              (SELECT COUNT(*) FROM support_messages m WHERE m.ticket_id=t.id) message_count,
+              (SELECT MAX(created_at) FROM support_messages m WHERE m.ticket_id=t.id) last_message_at
+            FROM support_tickets t
+            LEFT JOIN customers c ON c.id=t.customer_id
+            ${where}
+            ORDER BY t.updated_at DESC
+            LIMIT ? OFFSET ?
+          `).bind(...values, limit, offset).all();
+
+          const count = await env.DB.prepare(`
+            SELECT COUNT(*) total FROM support_tickets t
+            LEFT JOIN customers c ON c.id=t.customer_id
+            ${where}
+          `).bind(...values).first();
+
+          return json({
+            success: true,
+            tickets: result.results || [],
+            pagination: { page, limit, total: count?.total || 0 }
+          });
+        }
+
+        // Ticket detail
+        if (path.startsWith("/api/manager/tickets/") &&
+            !path.endsWith("/messages") && method === "GET") {
+          const id = decodeURIComponent(path.slice("/api/manager/tickets/".length));
+          if (!id || id.includes("/")) return json({ success: false, message: "Invalid ticket ID" }, 400);
+
+          const ticket = await env.DB.prepare(`
+            SELECT t.*, c.phone, c.display_name
+            FROM support_tickets t
+            LEFT JOIN customers c ON c.id=t.customer_id
+            WHERE t.id=?
+          `).bind(id).first();
+
+          if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
+
+          const messages = await env.DB.prepare(`
+            SELECT id, ticket_id, sender_type, sender_id, body, created_at
+            FROM support_messages
+            WHERE ticket_id=?
+            ORDER BY created_at ASC
+          `).bind(id).all();
+
+          return json({ success: true, ticket, messages: messages.results || [] });
+        }
+
+        // Manager replies to ticket
+        if (path.startsWith("/api/manager/tickets/") &&
+            path.endsWith("/messages") && method === "POST") {
+          if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+
+          const id = decodeURIComponent(
+            path.slice("/api/manager/tickets/".length, -"/messages".length)
+          );
+
+          if (!id || id.includes("/")) return json({ success: false, message: "Invalid ticket ID" }, 400);
+
+          const body = await readJson(request);
+          const message = typeof body?.body === "string" ? body.body.trim() : "";
+
+          if (!message || message.length > 5000) {
+            return json({ success: false, message: "Message must be 1 to 5000 characters" }, 400);
+          }
+
+          const ticket = await env.DB.prepare(`
+            SELECT id, status FROM support_tickets WHERE id=?
+          `).bind(id).first();
+
+          if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
+          if (ticket.status !== "open") return json({ success: false, message: "Ticket is closed" }, 409);
+
+          await env.DB.prepare(`
+            INSERT INTO support_messages
+              (id, ticket_id, sender_type, sender_id, body, created_at)
+            VALUES (?, ?, 'STAFF', ?, ?, ?)
+          `).bind(crypto.randomUUID(), id, staff.id, message, now()).run();
+
+          await env.DB.prepare(`
+            UPDATE support_tickets SET updated_at=? WHERE id=?
+          `).bind(now(), id).run();
+
+          await writeAudit(env, `MANAGER:${staff.id}`, "TICKET_REPLY", { ticketId: id });
+
+          return json({ success: true, message: "Reply sent" }, 201);
+        }
+
+        // Close or reopen ticket
+        if (path.startsWith("/api/manager/tickets/") && method === "PATCH") {
+          if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+
+          const id = decodeURIComponent(path.slice("/api/manager/tickets/".length));
+          if (!id || id.includes("/")) return json({ success: false, message: "Invalid ticket ID" }, 400);
+
+          const body = await readJson(request);
+          if (!body || !["open", "closed"].includes(body.status)) {
+            return json({ success: false, message: "Status must be open or closed" }, 400);
+          }
+
+          const result = await env.DB.prepare(`
+            UPDATE support_tickets SET status=?, updated_at=? WHERE id=?
+          `).bind(body.status, now(), id).run();
+
+          if (!result.meta?.changes) return json({ success: false, message: "Ticket not found" }, 404);
+
+          await writeAudit(env, `MANAGER:${staff.id}`, "TICKET_STATUS_CHANGED", {
+            ticketId: id, status: body.status
+          });
+
+          return json({ success: true, message: "Ticket updated" });
+        }
+
+        // Reports
+        if (path === "/api/manager/reports" && method === "GET") {
+          const [daily, monthly, orderStatus, support] = await Promise.all([
+            env.DB.prepare(`
+              SELECT date(paid_at,'unixepoch') day,
+                SUM(amount_minor) revenue, COUNT(*) orders
+              FROM orders
+              WHERE status='paid' AND paid_at IS NOT NULL
+                AND paid_at >= unixepoch('now','-30 days')
+              GROUP BY date(paid_at,'unixepoch')
+              ORDER BY day ASC
+            `).all(),
+            env.DB.prepare(`
+              SELECT strftime('%Y-%m',paid_at,'unixepoch') month,
+                SUM(amount_minor) revenue, COUNT(*) orders
+              FROM orders
+              WHERE status='paid' AND paid_at IS NOT NULL
+                AND paid_at >= unixepoch('now','-12 months')
+              GROUP BY strftime('%Y-%m',paid_at,'unixepoch')
+              ORDER BY month ASC
+            `).all(),
+            env.DB.prepare(`
+              SELECT status, COUNT(*) total
+              FROM orders GROUP BY status
+            `).all(),
+            env.DB.prepare(`
+              SELECT status, COUNT(*) total
+              FROM support_tickets GROUP BY status
+            `).all()
+          ]);
+
+          return json({
+            success: true,
+            currency: "TOMAN",
+            daily: daily.results || [],
+            monthly: monthly.results || [],
+            orderStatus: orderStatus.results || [],
+            supportStatus: support.results || []
+          });
+        }
+
+        return json({ success: false, message: "Manager endpoint not found" }, 404);
+      } catch (error) {
+        console.error("Manager API error:", error);
+        return json({ success: false, message: "Manager operation failed" }, 500);
+      }
+    }
+
+    // OWNER-ONLY ROUTES
+    const ownerRoutes = [
+      "/api/owner/overview",
+      "/api/owner/staff",
+      "/api/owner/managers",
+      "/api/owner/audit",
+      "/api/owner/plans"
+    ];
+
+    const isOwnerRoute =
+      ownerRoutes.includes(path) ||
+      path.startsWith("/api/owner/staff/") ||
+      path.startsWith("/api/owner/plans/");
+
+    if (isOwnerRoute) {
+      const session = await ownerAuth(request, env);
+      if (!session) return json({ success: false, message: "Owner login required" }, 401);
+    }
+
+    // OWNER OVERVIEW
+    if (path === "/api/owner/overview" && method === "GET") {
+      try {
+        const [today, month, year, totalRevenue, customers, orderStats, plans, staff] =
+          await Promise.all([
+            env.DB.prepare(`
+              SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
+              FROM orders WHERE status='paid' AND paid_at IS NOT NULL
+                AND date(paid_at,'unixepoch')=date('now')
+            `).first(),
+            env.DB.prepare(`
+              SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
+              FROM orders WHERE status='paid' AND paid_at IS NOT NULL
+                AND strftime('%Y-%m',paid_at,'unixepoch')=strftime('%Y-%m','now')
+            `).first(),
+            env.DB.prepare(`
+              SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
+              FROM orders WHERE status='paid' AND paid_at IS NOT NULL
+                AND strftime('%Y',paid_at,'unixepoch')=strftime('%Y','now')
+            `).first(),
+            env.DB.prepare(`
+              SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
+              FROM orders WHERE status='paid' AND paid_at IS NOT NULL
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
+                SUM(CASE WHEN status='blocked' THEN 1 ELSE 0 END) blocked
+              FROM customers
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending,
+                SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) paid,
+                SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) cancelled,
+                SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END) refunded,
+                SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) failed
+              FROM orders
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN is_active=1 THEN 1 ELSE 0 END) active
+              FROM plans
+            `).first(),
+            env.DB.prepare(`
+              SELECT
+                SUM(CASE WHEN role='MANAGER' THEN 1 ELSE 0 END) managers,
+                SUM(CASE WHEN role='ADMIN' THEN 1 ELSE 0 END) admins,
+                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
+                SUM(CASE WHEN status='blocked' THEN 1 ELSE 0 END) blocked
+              FROM staff_accounts
+            `).first()
+          ]);
 
         return json({
           success: true,
+          generatedAt: now(),
           currency: "TOMAN",
-          daily: daily.results || [],
-          monthly: monthly.results || [],
-          orderStatus: orderStatus.results || [],
-          supportStatus: support.results || []
+          customers: customers || {},
+          orders: orderStats || {},
+          revenue: {
+            today: today?.revenue || 0,
+            todayOrders: today?.orders || 0,
+            month: month?.revenue || 0,
+            monthOrders: month?.orders || 0,
+            year: year?.revenue || 0,
+            yearOrders: year?.orders || 0,
+            total: totalRevenue?.revenue || 0,
+            totalOrders: totalRevenue?.orders || 0
+          },
+          plans: plans || {},
+          staff: staff || {}
         });
       } catch (error) {
-        console.error("Manager reports failed:", error);
-        return json({ success: false, message: "Could not load reports" }, 500);
+        console.error("Owner overview:", error);
+        return json({ success: false, message: "Could not load dashboard overview" }, 500);
       }
     }
+
+    // OWNER STAFF LIST
+    if (path === "/api/owner/staff" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT id, email, role, manager_id, status, created_at, updated_at
+          FROM staff_accounts
+          ORDER BY CASE role WHEN 'MANAGER' THEN 1 ELSE 2 END, created_at DESC
+        `).all();
+
+        return json({ success: true, staff: result.results || [] });
+      } catch (error) {
+        console.error("Owner staff:", error);
+        return json({ success: false, message: "Could not load staff" }, 500);
+      }
+    }
+
+    // OWNER CREATES MANAGER
+    if (path === "/api/owner/managers" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+
+      if (!validEmail(email)) return json({ success: false, message: "Invalid email" }, 400);
+      if (!validPassword(password)) return json({ success: false, message: "Password must be 12 to 128 characters" }, 400);
+
+      try {
+        const id = crypto.randomUUID();
+        const timestamp = now();
+
+        await env.DB.prepare(`
+          INSERT INTO staff_accounts
+            (id, email, password_hash, role, manager_id, status, created_at, updated_at)
+          VALUES (?, ?, ?, 'MANAGER', NULL, 'active', ?, ?)
+        `).bind(id, email, await passwordHash(password), timestamp, timestamp).run();
+
+        await writeAudit(env, "OWNER", "MANAGER_CREATED", { staffId: id, email });
+
+        return json({
+          success: true,
+          manager: { id, email, role: "MANAGER", status: "active", created_at: timestamp }
+        }, 201);
+      } catch (error) {
+        console.error("Manager creation:", error);
+        if (String(error.message || "").includes("UNIQUE")) {
+          return json({ success: false, message: "This email is already registered" }, 409);
+        }
+        return json({ success: false, message: "Could not create manager" }, 500);
+      }
+    }
+
+    // OWNER BLOCKS OR ACTIVATES STAFF
+    if (path.startsWith("/api/owner/staff/") && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+
+      const staffId = path.slice("/api/owner/staff/".length);
+      if (!staffId || staffId.includes("/")) return json({ success: false, message: "Invalid staff ID" }, 400);
+
+      const body = await readJson(request);
+      if (!body || !["active", "blocked"].includes(body.status)) {
+        return json({ success: false, message: "Status must be active or blocked" }, 400);
+      }
+
+      try {
+        const staff = await env.DB.prepare(`
+          SELECT id, email, role, status FROM staff_accounts WHERE id=?
+        `).bind(staffId).first();
+
+        if (!staff) return json({ success: false, message: "Staff account not found" }, 404);
+
+        await env.DB.prepare(`
+          UPDATE staff_accounts SET status=?, updated_at=? WHERE id=?
+        `).bind(body.status, now(), staffId).run();
+
+        if (body.status === "blocked") {
+          if (staff.role === "MANAGER") {
+            await env.DB.prepare(`
+              UPDATE staff_sessions SET revoked=1
+              WHERE staff_id=? OR staff_id IN (
+                SELECT id FROM staff_accounts WHERE manager_id=?
+              )
+            `).bind(staffId, staffId).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE staff_sessions SET revoked=1 WHERE staff_id=?
+            `).bind(staffId).run();
+          }
+        }
+
+        await writeAudit(env, "OWNER", "STAFF_STATUS_CHANGED", {
+          staffId, email: staff.email, role: staff.role,
+          oldStatus: staff.status, newStatus: body.status
+        });
+
+        return json({
+          success: true,
+          staff: { id: staffId, email: staff.email, role: staff.role, status: body.status }
+        });
+      } catch (error) {
+        console.error("Staff status:", error);
+        return json({ success: false, message: "Could not update staff status" }, 500);
+      }
+    }
+
+    // OWNER AUDIT
+    if (path === "/api/owner/audit" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT id, ts, actor, action, detail
+          FROM audit ORDER BY ts DESC, id DESC LIMIT 100
+        `).all();
+
+        return json({ success: true, logs: result.results || [] });
+      } catch (error) {
+        console.error("Owner audit:", error);
+        return json({ success: false, message: "Could not load audit logs" }, 500);
+      }
+    }
+
+    // OWNER PLANS
+    if (path === "/api/owner/plans" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT id, title, description, duration_days, quota_bytes,
+            device_limit, price_minor, currency, is_active, sort_order
+          FROM plans ORDER BY sort_order ASC, duration_days ASC
+        `).all();
+
+        return json({ success: true, plans: result.results || [] });
+      } catch (error) {
+        console.error("Owner plans:", error);
+        return json({ success: false, message: "Could not load plans" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/plans/") && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+
+      let planId;
+      try {
+        planId = decodeURIComponent(path.slice("/api/owner/plans/".length));
+      } catch {
+        return json({ success: false, message: "Invalid plan ID" }, 400);
+      }
+
+      if (!planId || planId.includes("/")) return json({ success: false, message: "Invalid plan ID" }, 400);
+
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const hasPrice = Object.prototype.hasOwnProperty.call(body, "price_minor");
+      const hasActive = Object.prototype.hasOwnProperty.call(body, "is_active");
+
+      if (!hasPrice && !hasActive) return json({ success: false, message: "No changes supplied" }, 400);
+
+      let price = null;
+      if (hasPrice) {
+        price = Number(body.price_minor);
+        if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000) {
+          return json({ success: false, message: "Invalid plan price" }, 400);
+        }
+      }
+
+      let active = null;
+      if (hasActive) {
+        if (![0, 1, true, false].includes(body.is_active)) {
+          return json({ success: false, message: "Invalid active value" }, 400);
+        }
+        active = body.is_active === true || body.is_active === 1 ? 1 : 0;
+      }
+
+      try {
+        const existing = await env.DB.prepare(`
+          SELECT id, title, price_minor, is_active FROM plans WHERE id=?
+        `).bind(planId).first();
+
+        if (!existing) return json({ success: false, message: "Plan not found" }, 404);
+
+        const newPrice = hasPrice ? price : existing.price_minor;
+        const newActive = hasActive ? active : existing.is_active;
+
+        await env.DB.prepare(`
+          UPDATE plans SET price_minor=?, is_active=?, currency='TOMAN', updated_at=?
+          WHERE id=?
+        `).bind(newPrice, newActive, now(), planId).run();
+
+        await writeAudit(env, "OWNER", "PLAN_UPDATED", {
+          planId, title: existing.title,
+          oldPrice: existing.price_minor, newPrice,
+          oldActive: existing.is_active, newActive
+        });
+
+        return json({
+          success: true,
+          plan: { id: planId, price_minor: newPrice, currency: "TOMAN", is_active: newActive }
+        });
+      } catch (error) {
+        console.error("Plan update:", error);
+        return json({ success: false, message: "Plan update failed" }, 500);
+      }
+    }
+
+    // UNKNOWN API
+    if (path.startsWith("/api/")) {
+      return json({ success: false, message: "API endpoint not found" }, 404);
+    }
+
+    // WEBSITE FILES
+    return env.ASSETS.fetch(request);
+  }
+};
