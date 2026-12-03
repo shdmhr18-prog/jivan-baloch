@@ -1,1 +1,335 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100609">
+<title>پنل مشتری | JIVAN BALOCH</title>
+<style>
+:root{
+  --bg:#090507;
+  --panel:#16090e;
+  --panel2:#200b12;
+  --red:#e50935;
+  --bright:#ff1744;
+  --darkred:#650b20;
+  --text:#fff1f4;
+  --muted:#a98c95;
+  --line:rgba(255,35,75,.19);
+  --shadow:0 18px 45px rgba(0,0,0,.55),0 0 25px rgba(170,0,40,.12);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--text);
+  background:
+   radial-gradient(ellipse at 85% 5%,rgba(160,0,40,.22),transparent 35%),
+   radial-gradient(ellipse at 5% 50%,rgba(90,0,25,.18),transparent 40%),
+   linear-gradient(145deg,#090507,#10070b 55%,#080406);
+  font-family:Tahoma,Arial,sans-serif;
+  overflow-x:hidden;
+}
+body:before{
+ content:"";
+ position:fixed;inset:0;pointer-events:none;opacity:.16;
+ background-image:radial-gradient(#ff234d 1px,transparent 1px);
+ background-size:38px 38px;
+ mask-image:linear-gradient(to bottom,black,transparent 85%);
+}
+button,a{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.shell{width:min(1180px,94%);margin:auto;position:relative}
+.topbar{
+ display:flex;align-items:center;justify-content:space-between;gap:15px;
+ padding:22px 0;border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+ width:45px;height:45px;border-radius:14px;display:grid;place-items:center;
+ background:linear-gradient(145deg,#ff3158,#70051f);
+ box-shadow:inset 2px 2px 5px #ff8a9e,inset -4px -5px 9px #39000e,0 0 25px #c9003d66;
+ font-size:23px;font-weight:900;
+}
+.brand strong{font-size:15px;letter-spacing:1px}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.top-actions{display:flex;gap:9px;align-items:center}
+.btn{
+ border:1px solid var(--line);border-radius:12px;padding:11px 15px;
+ color:white;background:linear-gradient(145deg,#35101b,#17070d);
+ box-shadow:0 7px 18px #0008,inset 1px 1px 2px #ffffff12;
+ transition:.2s;
+}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 25px #000a,0 0 18px #ed123b44}
+.btn.red{
+ background:linear-gradient(145deg,#ff3158,#a5002c 60%,#610018);
+ border-color:#ff4265;
+ box-shadow:inset 1px 1px 3px #ffb0bf55,inset -2px -3px 5px #4c0015,0 8px 22px #b0003555;
+}
+.hero{padding:36px 0 22px}
+.eyebrow{color:#ff5475;font-size:12px;letter-spacing:2px}
+.hero h1{font-size:clamp(25px,5vw,43px);margin:12px 0 10px;line-height:1.5}
+.hero h1 span{color:var(--bright);text-shadow:0 0 22px #ff174477}
+.hero p{color:var(--muted);font-size:13px;line-height:2;margin:0}
+.status{
+ display:inline-flex;align-items:center;gap:8px;margin-top:17px;
+ padding:8px 13px;border:1px solid #23c77a44;border-radius:30px;
+ background:#0b241a;color:#7bf0b3;font-size:11px;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:#34e88b;box-shadow:0 0 10px #34e88b}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:17px;margin:20px 0 30px}
+.card{
+ position:relative;overflow:hidden;border:1px solid var(--line);border-radius:19px;
+ padding:21px;background:linear-gradient(145deg,rgba(43,13,23,.96),rgba(17,7,12,.98));
+ box-shadow:var(--shadow),inset 1px 1px 1px #ffffff0b;
+ transform:perspective(900px) translateZ(0);
+ transition:transform .25s,border-color .25s,box-shadow .25s;
+}
+.card:hover{transform:perspective(900px) translateY(-5px) rotateX(1deg);border-color:#ff315866;box-shadow:0 25px 55px #000b,0 0 25px #d0003c22}
+.card:before{
+ content:"";position:absolute;inset:0 0 auto;height:1px;
+ background:linear-gradient(90deg,transparent,#ff466b88,transparent);
+}
+.profile{grid-column:span 7}
+.quick{grid-column:span 5}
+.wide{grid-column:span 12}
+.half{grid-column:span 6}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:17px}
+.card h2{font-size:16px;margin:0}
+.card-icon{
+ width:39px;height:39px;border-radius:12px;display:grid;place-items:center;
+ color:#ff496d;background:linear-gradient(145deg,#501323,#210912);
+ box-shadow:inset 2px 2px 4px #ff819322,inset -3px -3px 6px #080205,0 5px 13px #0008;
+ font-size:18px;
+}
+.profile-main{display:flex;align-items:center;gap:15px}
+.avatar{
+ width:62px;height:62px;flex-shrink:0;border-radius:18px;
+ display:grid;place-items:center;font-size:28px;font-weight:bold;
+ background:linear-gradient(145deg,#ff3158,#69001d);
+ box-shadow:inset 3px 3px 7px #ff9aab55,inset -5px -5px 9px #39000f,0 8px 20px #b0003655;
+}
+.profile-name{font-size:19px;font-weight:bold;overflow-wrap:anywhere}
+.profile-email{font-size:12px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+.info-row{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #ffffff0c;font-size:12px}
+.info-row:last-child{border:0}
+.info-row span:first-child{color:var(--muted)}
+.info-row strong{overflow-wrap:anywhere;text-align:left}
+.stat-number{font-size:25px;font-weight:bold;color:#ff496d;text-shadow:0 0 17px #ff174455}
+.muted{color:var(--muted);font-size:12px;line-height:2}
+.coming{
+ border:1px dashed #a92a4a55;border-radius:13px;padding:15px;
+ background:linear-gradient(120deg,#260b14aa,#10070baa);
+ color:#c7a6b0;font-size:12px;line-height:2;
+}
+.coming b{color:#ff6683}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}
+.plan{
+ border:1px solid #7d1a3555;border-radius:15px;padding:17px;
+ background:linear-gradient(145deg,#2a0d17,#12070c);
+ box-shadow:inset 1px 1px 2px #ffffff0b,0 9px 20px #0006;
+}
+.plan h3{margin:0 0 8px;font-size:15px}
+.plan p{font-size:11px;color:var(--muted);line-height:1.9}
+.price{font-size:20px;font-weight:bold;color:#ff5475;margin-top:13px}
+.price small{font-size:11px;color:#c7a6b0}
+.plan-tag{font-size:10px;color:#ff9caf;border:1px solid #a62a4a66;padding:5px 8px;border-radius:20px}
+.empty{color:var(--muted);font-size:12px;padding:18px;text-align:center}
+.footer{text-align:center;padding:25px 0 35px;color:#765c65;font-size:10px}
+.loader{color:#ff8199;font-size:12px}
+.notice{
+ display:none;margin:15px 0;padding:13px;border-radius:12px;
+ background:#390d1a;border:1px solid #b5294d;color:#ffc1cf;font-size:12px;line-height:2;
+}
+@media(max-width:700px){
+ .topbar{align-items:flex-start}.brand strong{font-size:12px}
+ .top-actions{flex-direction:column;align-items:stretch}
+ .top-actions .btn{padding:9px;font-size:11px}
+ .profile,.quick,.wide,.half{grid-column:span 12}
+ .hero{padding-top:27px}
+ .card{padding:17px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+ <header class="topbar">
+  <div class="brand">
+   <div class="logo">J</div>
+   <div><strong>JIVAN BALOCH</strong><small>GAMING NETWORK · CUSTOMER ZONE</small></div>
+  </div>
+  <div class="top-actions">
+   <a class="btn" href="/">صفحه اصلی</a>
+   <button class="btn red" id="logoutBtn">خروج از حساب</button>
+  </div>
+ </header>
 
+ <section class="hero">
+  <div class="eyebrow">WELCOME TO THE DARK SIDE</div>
+  <h1>پنل اختصاصی <span>مشتریان</span></h1>
+  <p>مدیریت حساب و مشاهده پلن‌های شبکه گیمینگ JIVAN BALOCH</p>
+  <div class="status"><i class="dot"></i><span id="statusText">در حال بررسی حساب...</span></div>
+ </section>
+
+ <div class="notice" id="notice"></div>
+
+ <main class="grid">
+  <section class="card profile">
+   <div class="card-head"><h2>پروفایل من</h2><div class="card-icon">♟</div></div>
+   <div class="profile-main">
+    <div class="avatar" id="avatar">J</div>
+    <div>
+     <div class="profile-name" id="customerName">در حال بارگذاری...</div>
+     <div class="profile-email" id="customerEmail">...</div>
+    </div>
+   </div>
+   <div style="margin-top:20px">
+    <div class="info-row"><span>وضعیت حساب</span><strong id="customerStatus">...</strong></div>
+    <div class="info-row"><span>شناسه مشتری</span><strong id="customerId">...</strong></div>
+   </div>
+  </section>
+
+  <section class="card quick">
+   <div class="card-head"><h2>مرکز حساب</h2><div class="card-icon">◆</div></div>
+   <div class="stat-number">JIVAN</div>
+   <p class="muted">حساب مشتری شما به سامانه متصل است. از این بخش می‌توانید پلن‌های فعال را مشاهده کنید.</p>
+   <div class="coming">امنیت حساب با نشست ورود اختصاصی و کوکی امن مدیریت می‌شود.</div>
+  </section>
+
+  <section class="card half">
+   <div class="card-head"><h2>اشتراک‌های من</h2><div class="card-icon">◈</div></div>
+   <div class="coming"><b>در حال آماده‌سازی</b><br>نمایش اشتراک‌های خریداری‌شده پس از تکمیل API سفارش‌ها فعال می‌شود.</div>
+  </section>
+
+  <section class="card half">
+   <div class="card-head"><h2>مصرف اینترنت</h2><div class="card-icon">⌁</div></div>
+   <div class="coming"><b>در حال آماده‌سازی</b><br>میزان مصرف و حجم باقی‌مانده فقط پس از اتصال واقعی سرور VPN نمایش داده خواهد شد.</div>
+  </section>
+
+  <section class="card wide">
+   <div class="card-head"><h2>پلن‌های شبکه گیمینگ</h2><div class="card-icon">♜</div></div>
+   <p class="muted">پلن‌های فعال ثبت‌شده در سامانه</p>
+   <div class="plans" id="plans"><div class="empty">در حال دریافت پلن‌ها...</div></div>
+  </section>
+
+  <section class="card half">
+   <div class="card-head"><h2>سفارش‌های من</h2><div class="card-icon">▤</div></div>
+   <div class="coming"><b>به‌زودی</b><br>تاریخچه سفارش‌ها بعد از راه‌اندازی API سفارش مشتری نمایش داده می‌شود.</div>
+  </section>
+
+  <section class="card half">
+   <div class="card-head"><h2>پشتیبانی</h2><div class="card-icon">✉</div></div>
+   <div class="coming"><b>به‌زودی</b><br>بخش ارسال تیکت و گفت‌وگو با پشتیبانی در مرحله آماده‌سازی است.</div>
+  </section>
+ </main>
+
+ <footer class="footer">© JIVAN BALOCH — GAMING NETWORK</footer>
+</div>
+
+<script>
+"use strict";
+const API = "";
+const $ = id => document.getElementById(id);
+
+function showNotice(message){
+ const box=$("notice");
+ box.textContent=message;
+ box.style.display="block";
+}
+function formatToman(value){
+ const n=Number(value);
+ if(!Number.isFinite(n)) return "قیمت نامشخص";
+ return new Intl.NumberFormat("fa-IR").format(n)+" تومان";
+}
+function formatGB(bytes){
+ const n=Number(bytes);
+ if(!Number.isFinite(n)||n<=0) return "";
+ return (n/1024/1024/1024).toLocaleString("fa-IR",{maximumFractionDigits:2})+" گیگابایت";
+}
+async function request(path,options={}){
+ const response=await fetch(API+path,{
+  credentials:"include",
+  ...options,
+  headers:{"Content-Type":"application/json",...(options.headers||{})}
+ });
+ let data={};
+ try{data=await response.json()}catch(e){}
+ if(!response.ok||data.success===false){
+  throw new Error(data.message||data.error||"ارتباط با سرور ناموفق بود");
+ }
+ return data;
+}
+async function loadCustomer(){
+ try{
+  const data=await request("/api/customer/me");
+  const c=data.customer;
+  if(!c) throw new Error("اطلاعات حساب دریافت نشد");
+  const name=c.display_name||"مشتری JIVAN";
+  $("customerName").textContent=name;
+  $("customerEmail").textContent=c.email||"";
+  $("customerStatus").textContent=c.status==="active"?"فعال":(c.status||"نامشخص");
+  $("customerId").textContent=c.id||"ثبت نشده";
+  $("avatar").textContent=(name.trim().charAt(0)||"J").toUpperCase();
+  $("statusText").textContent=c.status==="active"?"حساب شما فعال است":"وضعیت حساب: "+(c.status||"نامشخص");
+ }catch(error){
+  $("statusText").textContent="ورود به حساب لازم است";
+  $("customerName").textContent="مهمان";
+  $("customerEmail").textContent="برای مشاهده پنل وارد شوید";
+  $("customerStatus").textContent="بدون ورود";
+  $("customerId").textContent="—";
+  showNotice("برای ورود به پنل مشتری ابتدا از صفحه اصلی وارد حساب خود شوید. پس از ورود، دوباره این صفحه را باز کنید.");
+  $("logoutBtn").style.display="none";
+ }
+}
+function renderPlans(plans){
+ const root=$("plans");
+ root.replaceChildren();
+ if(!Array.isArray(plans)||plans.length===0){
+  root.textContent="در حال حاضر پلن فعالی برای نمایش وجود ندارد.";
+  return;
+ }
+ plans.forEach(plan=>{
+  const card=document.createElement("article");
+  card.className="plan";
+  const title=document.createElement("h3");
+  title.textContent=plan.title||"پلن شبکه";
+  const tag=document.createElement("span");
+  tag.className="plan-tag";
+  tag.textContent=(plan.duration_days||"—")+" روز";
+  const desc=document.createElement("p");
+  const gb=formatGB(plan.quota_bytes);
+  desc.textContent=[gb,plan.description,plan.device_limit?("تعداد دستگاه: "+plan.device_limit):""].filter(Boolean).join(" · ")||"پلن فعال شبکه گیمینگ";
+  const price=document.createElement("div");
+  price.className="price";
+  price.textContent=formatToman(plan.price_minor);
+  card.append(title,tag,desc,price);
+  root.append(card);
+ });
+}
+async function loadPlans(){
+ try{
+  const data=await request("/api/plans");
+  renderPlans(data.plans||[]);
+ }catch(error){
+  $("plans").textContent="دریافت پلن‌ها ناموفق بود. لطفاً صفحه را دوباره بارگذاری کنید.";
+ }
+}
+$("logoutBtn").addEventListener("click",async()=>{
+ const btn=$("logoutBtn");
+ btn.disabled=true;
+ btn.textContent="در حال خروج...";
+ try{
+  await request("/api/customer/logout",{method:"POST",body:"{}"});
+  location.href="/";
+ }catch(error){
+  btn.disabled=false;
+  btn.textContent="خروج از حساب";
+  showNotice("خروج انجام نشد: "+error.message);
+ }
+});
+loadCustomer();
+loadPlans();
+</script>
+</body>
+</html>
