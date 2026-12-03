@@ -93,6 +93,30 @@ function clearStaffCookie() {
   return "jb_staff=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
 }
 
+function customerCookie(token, maxAge) {
+  return `jb_customer=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+
+function clearCustomerCookie() {
+  return "jb_customer=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+}
+
+async function customerAuth(request, env) {
+  const token = getCookie(request, "jb_customer");
+  if (!token) return null;
+
+  const hash = await tokenHash(token);
+  return env.DB.prepare(`
+    SELECT c.id, c.email, c.display_name, c.status, c.created_at
+    FROM customer_sessions s
+    JOIN customers c ON c.id = s.customer_id
+    WHERE s.token_hash = ?
+      AND s.expires_at > ?
+      AND s.revoked = 0
+      AND c.status = 'active'
+  `).bind(hash, now()).first();
+}
+
 function sameOrigin(request) {
   return request.headers.get("Origin") === new URL(request.url).origin;
 }
@@ -229,6 +253,214 @@ export default {
       } catch (error) {
         console.error("Public plans:", error);
         return json({ success: false, message: "Could not load plans" }, 500);
+      }
+    }
+
+    // CUSTOMER REGISTRATION
+    if (path === "/api/customer/register" && method === "POST") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = typeof body.password === "string" ? body.password : "";
+      const displayName = typeof body.display_name === "string"
+        ? body.display_name.trim().slice(0, 80)
+        : "";
+
+      if (!validEmail(email)) {
+        return json({ success: false, message: "ایمیل معتبر وارد کنید" }, 400);
+      }
+      if (!validPassword(password)) {
+        return json({ success: false, message: "رمز عبور باید حداقل ۱۲ و حداکثر ۱۲۸ کاراکتر باشد" }, 400);
+      }
+
+      try {
+        await ensureLoginTable(env);
+        const key = await loginLimitKey(request, email, "CUSTOMER_REGISTER");
+        const timestamp = now();
+        const limit = await env.DB.prepare(`
+          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
+        `).bind(key).first();
+
+        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+          return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+        }
+
+        const existing = await env.DB.prepare(
+          "SELECT id FROM customers WHERE email = ? LIMIT 1"
+        ).bind(email).first();
+
+        if (existing) {
+          if (!limit || timestamp - limit.window_start >= 900) {
+            await env.DB.prepare(`
+              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
+              VALUES (?, 1, ?, ?)
+              ON CONFLICT(key_hash) DO UPDATE SET
+                attempts = 1, window_start = excluded.window_start,
+                updated_at = excluded.updated_at
+            `).bind(key, timestamp, timestamp).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
+              WHERE key_hash = ?
+            `).bind(timestamp, key).run();
+          }
+          return json({ success: false, message: "این ایمیل قبلاً ثبت‌نام کرده است" }, 409);
+        }
+
+        const customerId = crypto.randomUUID();
+        const hash = await passwordHash(password);
+        await env.DB.prepare(`
+          INSERT INTO customers
+            (id, phone, phone_hash, display_name, email, status, created_at, updated_at, password_hash)
+          VALUES (?, NULL, NULL, ?, ?, 'active', ?, ?, ?)
+        `).bind(customerId, displayName || null, email, timestamp, timestamp, hash).run();
+
+        const token = randomHex();
+        const expires = timestamp + 86400;
+        await env.DB.prepare(`
+          INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
+          VALUES (?, ?, ?, ?, 0)
+        `).bind(await tokenHash(token), customerId, timestamp, expires).run();
+
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+
+        return json({
+          success: true,
+          message: "ثبت‌نام با موفقیت انجام شد",
+          customer: {
+            id: customerId,
+            email,
+            display_name: displayName || null,
+            status: "active",
+            created_at: timestamp
+          },
+          expiresAt: expires
+        }, 201, { "Set-Cookie": customerCookie(token, 86400) });
+      } catch (error) {
+        console.error("Customer registration:", error);
+        if (String(error.message || "").includes("UNIQUE")) {
+          return json({ success: false, message: "این ایمیل قبلاً ثبت‌نام کرده است" }, 409);
+        }
+        return json({ success: false, message: "ثبت‌نام انجام نشد؛ دوباره تلاش کنید" }, 500);
+      }
+    }
+
+    // CUSTOMER LOGIN
+    if (path === "/api/customer/login" && method === "POST") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = typeof body.password === "string" ? body.password : "";
+      if (!validEmail(email) || !password || password.length > 128) {
+        return json({ success: false, message: "ایمیل یا رمز عبور اشتباه است" }, 401);
+      }
+
+      try {
+        await ensureLoginTable(env);
+        const key = await loginLimitKey(request, email, "CUSTOMER");
+        const timestamp = now();
+        const limit = await env.DB.prepare(`
+          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
+        `).bind(key).first();
+
+        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+          return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+        }
+
+        const customer = await env.DB.prepare(`
+          SELECT id, email, display_name, status, created_at, password_hash
+          FROM customers WHERE email = ? LIMIT 1
+        `).bind(email).first();
+
+        const valid = customer && customer.status === "active" &&
+          await verifyPassword(password, customer.password_hash);
+
+        if (!valid) {
+          if (!limit || timestamp - limit.window_start >= 900) {
+            await env.DB.prepare(`
+              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
+              VALUES (?, 1, ?, ?)
+              ON CONFLICT(key_hash) DO UPDATE SET
+                attempts = 1, window_start = excluded.window_start,
+                updated_at = excluded.updated_at
+            `).bind(key, timestamp, timestamp).run();
+          } else {
+            await env.DB.prepare(`
+              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
+              WHERE key_hash = ?
+            `).bind(timestamp, key).run();
+          }
+          return json({ success: false, message: "ایمیل یا رمز عبور اشتباه است" }, 401);
+        }
+
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+        const token = randomHex();
+        const expires = timestamp + 86400;
+        await env.DB.prepare(`
+          INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
+          VALUES (?, ?, ?, ?, 0)
+        `).bind(await tokenHash(token), customer.id, timestamp, expires).run();
+
+        return json({
+          success: true,
+          expiresAt: expires,
+          customer: {
+            id: customer.id,
+            email: customer.email,
+            display_name: customer.display_name,
+            status: customer.status,
+            created_at: customer.created_at
+          }
+        }, 200, { "Set-Cookie": customerCookie(token, 86400) });
+      } catch (error) {
+        console.error("Customer login:", error);
+        return json({ success: false, message: "ورود انجام نشد؛ دوباره تلاش کنید" }, 500);
+      }
+    }
+
+    // CURRENT CUSTOMER SESSION
+    if (path === "/api/customer/me" && method === "GET") {
+      try {
+        const customer = await customerAuth(request, env);
+        if (!customer) {
+          return json({ success: false, customer: false }, 401);
+        }
+        return json({ success: true, customer });
+      } catch (error) {
+        console.error("Customer session:", error);
+        return json({ success: false, customer: false }, 500);
+      }
+    }
+
+    // CUSTOMER LOGOUT
+    if (path === "/api/customer/logout" && method === "POST") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      try {
+        const token = getCookie(request, "jb_customer");
+        if (token) {
+          await env.DB.prepare(`
+            UPDATE customer_sessions SET revoked = 1 WHERE token_hash = ?
+          `).bind(await tokenHash(token)).run();
+        }
+        return json({ success: true, message: "از حساب خارج شدید" }, 200, {
+          "Set-Cookie": clearCustomerCookie()
+        });
+      } catch (error) {
+        console.error("Customer logout:", error);
+        return json({ success: false, message: "خروج انجام نشد" }, 500);
       }
     }
 
