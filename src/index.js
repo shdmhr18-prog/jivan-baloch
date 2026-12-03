@@ -442,6 +442,121 @@ export default {
       }
     }
 
+    // CUSTOMER ORDERS - ONLY THE AUTHENTICATED CUSTOMER
+    if (path === "/api/customer/orders" && method === "GET") {
+      try {
+        const customer = await customerAuth(request, env);
+
+        if (!customer) {
+          return json({ success: false, message: "ابتدا وارد حساب مشتری شوید" }, 401);
+        }
+
+        const { page, limit, offset } = pageParams(url);
+
+        const result = await env.DB.prepare(`
+          SELECT
+            o.id,
+            o.plan_id,
+            o.amount_minor,
+            o.currency,
+            o.status,
+            o.created_at,
+            o.paid_at,
+            p.title AS plan_title,
+            p.duration_days,
+            p.quota_bytes,
+            p.device_limit
+          FROM orders o
+          LEFT JOIN plans p ON p.id = o.plan_id
+          WHERE o.customer_id = ?
+          ORDER BY o.created_at DESC
+          LIMIT ? OFFSET ?
+        `).bind(customer.id, limit, offset).all();
+
+        const count = await env.DB.prepare(`
+          SELECT COUNT(*) AS total
+          FROM orders
+          WHERE customer_id = ?
+        `).bind(customer.id).first();
+
+        return json({
+          success: true,
+          currency: "TOMAN",
+          orders: result.results || [],
+          pagination: {
+            page,
+            limit,
+            total: count?.total || 0
+          }
+        }, 200, { "Cache-Control": "no-store" });
+
+      } catch (error) {
+        console.error("Customer orders:", error);
+        return json({
+          success: false,
+          message: "دریافت سفارش‌ها انجام نشد"
+        }, 500);
+      }
+    }
+
+    // CUSTOMER SUBSCRIPTIONS - ONLY THE AUTHENTICATED CUSTOMER
+    if (path === "/api/customer/subscriptions" && method === "GET") {
+      try {
+        const customer = await customerAuth(request, env);
+
+        if (!customer) {
+          return json({ success: false, message: "ابتدا وارد حساب مشتری شوید" }, 401);
+        }
+
+        const { page, limit, offset } = pageParams(url);
+
+        const result = await env.DB.prepare(`
+          SELECT
+            s.id,
+            s.order_id,
+            s.plan_id,
+            s.status,
+            s.starts_at,
+            s.expires_at,
+            s.quota_bytes,
+            s.usage_bytes,
+            s.created_at,
+            s.updated_at,
+            p.title AS plan_title,
+            p.duration_days,
+            p.device_limit
+          FROM subscriptions s
+          LEFT JOIN plans p ON p.id = s.plan_id
+          WHERE s.customer_id = ?
+          ORDER BY s.created_at DESC
+          LIMIT ? OFFSET ?
+        `).bind(customer.id, limit, offset).all();
+
+        const count = await env.DB.prepare(`
+          SELECT COUNT(*) AS total
+          FROM subscriptions
+          WHERE customer_id = ?
+        `).bind(customer.id).first();
+
+        return json({
+          success: true,
+          subscriptions: result.results || [],
+          pagination: {
+            page,
+            limit,
+            total: count?.total || 0
+          }
+        }, 200, { "Cache-Control": "no-store" });
+
+      } catch (error) {
+        console.error("Customer subscriptions:", error);
+        return json({
+          success: false,
+          message: "دریافت اشتراک‌ها انجام نشد"
+        }, 500);
+      }
+    }
+
     // CUSTOMER LOGOUT
     if (path === "/api/customer/logout" && method === "POST") {
       if (!sameOrigin(request)) {
