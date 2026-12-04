@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -93,7 +94,6 @@ a{color:inherit;text-decoration:none}
 .notice{display:none;margin:15px 0;padding:13px;border-radius:12px;background:#390d1a;border:1px solid #b5294d;color:#ffc1cf;font-size:12px;line-height:2}
 .notice.success{background:#0b241a;border-color:#23c77a66;color:#7bf0b3}
 .good{color:#72edac}.bad{color:#ff8199}.waiting{color:#ffd27a}
-.item .info-row{font-size:11px;padding:9px 0}
 .order-btn{
  width:100%;margin-top:14px;padding:11px;border:1px solid #ff4265;
  border-radius:11px;color:#fff;background:linear-gradient(145deg,#ff3158,#a5002c 60%,#610018);
@@ -101,6 +101,20 @@ a{color:inherit;text-decoration:none}
 }
 .order-btn:hover{box-shadow:0 0 18px #ff174455;transform:translateY(-1px)}
 .order-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.plan.selected{
+ border-color:#ff3158;
+ box-shadow:0 0 0 2px #ff315844,0 0 28px #ff174455,inset 1px 1px 2px #ffffff18;
+ transform:translateY(-2px)
+}
+.selected-plan-note{
+ display:none;margin:0 0 15px;padding:12px 14px;border-radius:12px;
+ border:1px solid #ff315866;background:#390d1a;color:#ffc1cf;
+ font-size:12px;line-height:2
+}
+.selected-label{
+ display:inline-block;margin:0 0 10px;padding:5px 9px;border-radius:20px;
+ background:#5a1026;border:1px solid #ff4265;color:#ffd0da;font-size:10px
+}
 @media(max-width:700px){
  .topbar{align-items:flex-start}.brand strong{font-size:12px}
  .top-actions{flex-direction:column;align-items:stretch}
@@ -216,6 +230,7 @@ a{color:inherit;text-decoration:none}
    <div class="card-icon">♜</div>
   </div>
   <p class="muted">پلن موردنظر خود را انتخاب و سفارش خود را ثبت کنید.</p>
+  <div class="selected-plan-note" id="selectedPlanNote"></div>
   <div class="plans" id="plans">
    <div class="empty">در حال دریافت پلن‌ها...</div>
   </div>
@@ -254,6 +269,12 @@ const $ = id => document.getElementById(id);
 
 let currentCustomer = null;
 let isLoggedIn = false;
+
+const pageParams = new URLSearchParams(location.search);
+let selectedPlanId =
+ pageParams.get("plan") ||
+ sessionStorage.getItem("jivan_selected_plan") ||
+ "";
 
 function showNotice(message, success = false) {
  const box = $("notice");
@@ -403,16 +424,24 @@ async function loadCustomer() {
 
 function renderPlans(plans) {
  const root = $("plans");
+ const note = $("selectedPlanNote");
  root.replaceChildren();
 
  if (!Array.isArray(plans) || plans.length === 0) {
+  note.style.display = "none";
   root.innerHTML = '<div class="empty">در حال حاضر پلن فعالی برای نمایش وجود ندارد.</div>';
   return;
  }
 
+ let selectedPlanFound = false;
+
  plans.forEach(plan => {
   const card = document.createElement("article");
-  card.className = "plan";
+  const isSelected =
+   selectedPlanId !== "" &&
+   String(plan.id) === String(selectedPlanId);
+
+  card.className = isSelected ? "plan selected" : "plan";
 
   const title = document.createElement("h3");
   title.textContent = plan.title || "پلن شبکه";
@@ -437,7 +466,9 @@ function renderPlans(plans) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "order-btn";
-  button.textContent = "ثبت سفارش این پلن";
+  button.textContent = isSelected
+   ? "ثبت سفارش پلن انتخاب‌شده"
+   : "ثبت سفارش این پلن";
   button.disabled = !isLoggedIn;
 
   if (!isLoggedIn) {
@@ -446,9 +477,46 @@ function renderPlans(plans) {
 
   button.addEventListener("click", () => createOrder(plan, button));
 
-  card.append(title, tag, desc, price, button);
+  if (isSelected) {
+   selectedPlanFound = true;
+
+   const selectedLabel = document.createElement("div");
+   selectedLabel.className = "selected-label";
+   selectedLabel.textContent = "انتخاب‌شده از صفحه اصلی";
+
+   card.append(title, selectedLabel, tag, desc, price, button);
+  } else {
+   card.append(title, tag, desc, price, button);
+  }
+
   root.append(card);
  });
+
+ if (selectedPlanFound) {
+  const selectedPlan = plans.find(
+   plan => String(plan.id) === String(selectedPlanId)
+  );
+
+  note.textContent =
+   "پلن انتخاب‌شده از صفحه اصلی: " +
+   (selectedPlan.title || "پلن شبکه") +
+   " — " + formatToman(selectedPlan.price_minor);
+
+  note.style.display = "block";
+
+  setTimeout(() => {
+   const selectedCard = root.querySelector(".plan.selected");
+   if (selectedCard) {
+    selectedCard.scrollIntoView({
+     behavior: "smooth",
+     block: "nearest"
+    });
+   }
+  }, 300);
+
+ } else {
+  note.style.display = "none";
+ }
 }
 
 async function loadPlans() {
@@ -457,6 +525,7 @@ async function loadPlans() {
   renderPlans(data.plans || []);
  } catch (error) {
   $("plans").textContent = "دریافت پلن‌ها ناموفق بود.";
+  $("selectedPlanNote").style.display = "none";
  }
 }
 
@@ -492,6 +561,8 @@ async function createOrder(plan, button) {
    })
   });
 
+  sessionStorage.removeItem("jivan_selected_plan");
+
   showNotice(
    data.message || "سفارش شما ثبت شد و در انتظار پرداخت است.",
    true
@@ -504,7 +575,9 @@ async function createOrder(plan, button) {
  } catch (error) {
   showNotice("ثبت سفارش ناموفق بود: " + error.message);
   button.disabled = false;
-  button.textContent = "ثبت سفارش این پلن";
+  button.textContent = String(plan.id) === String(selectedPlanId)
+   ? "ثبت سفارش پلن انتخاب‌شده"
+   : "ثبت سفارش این پلن";
  }
 }
 
