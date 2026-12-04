@@ -25,7 +25,9 @@ body:before{
  background-image:radial-gradient(#ff234d 1px,transparent 1px);
  background-size:38px 38px;mask-image:linear-gradient(to bottom,black,transparent 85%)
 }
-button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+button,a{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
 .shell{width:min(1180px,94%);margin:auto;position:relative}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:22px 0;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px}
@@ -59,7 +61,7 @@ button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none
  background:linear-gradient(145deg,rgba(43,13,23,.96),rgba(17,7,12,.98));
  box-shadow:var(--shadow),inset 1px 1px 1px #ffffff0b;transition:.25s
 }
-.card:hover{transform:translateY(-3px);border-color:#ff315866}
+.card:hover{border-color:#ff315866}
 .card:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#ff466b88,transparent)}
 .profile{grid-column:span 7}.quick{grid-column:span 5}.wide{grid-column:span 12}.half{grid-column:span 6}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:17px}
@@ -89,8 +91,16 @@ button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none
 .empty{color:var(--muted);font-size:12px;padding:18px;text-align:center;line-height:2}
 .footer{text-align:center;padding:25px 0 35px;color:#765c65;font-size:10px}
 .notice{display:none;margin:15px 0;padding:13px;border-radius:12px;background:#390d1a;border:1px solid #b5294d;color:#ffc1cf;font-size:12px;line-height:2}
+.notice.success{background:#0b241a;border-color:#23c77a66;color:#7bf0b3}
 .good{color:#72edac}.bad{color:#ff8199}.waiting{color:#ffd27a}
 .item .info-row{font-size:11px;padding:9px 0}
+.order-btn{
+ width:100%;margin-top:14px;padding:11px;border:1px solid #ff4265;
+ border-radius:11px;color:#fff;background:linear-gradient(145deg,#ff3158,#a5002c 60%,#610018);
+ font-weight:bold;transition:.2s
+}
+.order-btn:hover{box-shadow:0 0 18px #ff174455;transform:translateY(-1px)}
+.order-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 @media(max-width:700px){
  .topbar{align-items:flex-start}.brand strong{font-size:12px}
  .top-actions{flex-direction:column;align-items:stretch}
@@ -102,10 +112,14 @@ button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none
 </head>
 <body>
 <div class="shell">
+
 <header class="topbar">
  <div class="brand">
   <div class="logo">J</div>
-  <div><strong>JIVAN BALOCH</strong><small>GAMING NETWORK · CUSTOMER ZONE</small></div>
+  <div>
+   <strong>JIVAN BALOCH</strong>
+   <small>GAMING NETWORK · CUSTOMER ZONE</small>
+  </div>
  </div>
  <div class="top-actions">
   <a class="btn" href="/">صفحه اصلی</a>
@@ -117,14 +131,21 @@ button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none
  <div class="eyebrow">WELCOME TO THE DARK SIDE</div>
  <h1>پنل اختصاصی <span>مشتریان</span></h1>
  <p>مدیریت حساب، سفارش‌ها و اشتراک‌های شبکه گیمینگ JIVAN BALOCH</p>
- <div class="status"><i class="dot"></i><span id="statusText">در حال بررسی حساب...</span></div>
+ <div class="status">
+  <i class="dot"></i>
+  <span id="statusText">در حال بررسی حساب...</span>
+ </div>
 </section>
 
-<div class="notice" id="notice"></div>
+<div class="notice" id="notice" role="status"></div>
 
 <main class="grid">
+
  <section class="card profile">
-  <div class="card-head"><h2>پروفایل من</h2><div class="card-icon">♟</div></div>
+  <div class="card-head">
+   <h2>پروفایل من</h2>
+   <div class="card-icon">♟</div>
+  </div>
   <div class="profile-main">
    <div class="avatar" id="avatar">J</div>
    <div>
@@ -133,46 +154,93 @@ button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none
    </div>
   </div>
   <div style="margin-top:20px">
-   <div class="info-row"><span>وضعیت حساب</span><strong id="customerStatus">...</strong></div>
-   <div class="info-row"><span>شناسه مشتری</span><strong id="customerId">...</strong></div>
-   <div class="info-row"><span>تاریخ عضویت</span><strong id="customerCreated">...</strong></div>
+   <div class="info-row">
+    <span>وضعیت حساب</span>
+    <strong id="customerStatus">...</strong>
+   </div>
+   <div class="info-row">
+    <span>شناسه مشتری</span>
+    <strong id="customerId">...</strong>
+   </div>
+   <div class="info-row">
+    <span>تاریخ عضویت</span>
+    <strong id="customerCreated">...</strong>
+   </div>
   </div>
  </section>
 
  <section class="card quick">
-  <div class="card-head"><h2>مرکز حساب</h2><div class="card-icon">◆</div></div>
+  <div class="card-head">
+   <h2>مرکز حساب</h2>
+   <div class="card-icon">◆</div>
+  </div>
   <div class="stat-number">JIVAN</div>
   <p class="muted">وضعیت حساب و اطلاعات سرویس‌های شما از سامانه دریافت می‌شود.</p>
-  <div class="info-row"><span>تعداد سفارش‌ها</span><strong id="orderCount">—</strong></div>
-  <div class="info-row"><span>تعداد اشتراک‌ها</span><strong id="subscriptionCount">—</strong></div>
-  <div class="info-row"><span>واحد پول</span><strong>تومان</strong></div>
+  <div class="info-row">
+   <span>تعداد سفارش‌ها</span>
+   <strong id="orderCount">—</strong>
+  </div>
+  <div class="info-row">
+   <span>تعداد اشتراک‌ها</span>
+   <strong id="subscriptionCount">—</strong>
+  </div>
+  <div class="info-row">
+   <span>واحد پول</span>
+   <strong>تومان</strong>
+  </div>
  </section>
 
  <section class="card wide">
-  <div class="card-head"><h2>اشتراک‌های من</h2><div class="card-icon">◈</div></div>
-  <div class="items" id="subscriptions"><div class="empty">در حال دریافت اشتراک‌ها...</div></div>
+  <div class="card-head">
+   <h2>اشتراک‌های من</h2>
+   <div class="card-icon">◈</div>
+  </div>
+  <div class="items" id="subscriptions">
+   <div class="empty">در حال دریافت اشتراک‌ها...</div>
+  </div>
  </section>
 
  <section class="card wide">
-  <div class="card-head"><h2>سفارش‌های من</h2><div class="card-icon">▤</div></div>
-  <div class="items" id="orders"><div class="empty">در حال دریافت سفارش‌ها...</div></div>
+  <div class="card-head">
+   <h2>سفارش‌های من</h2>
+   <div class="card-icon">▤</div>
+  </div>
+  <div class="items" id="orders">
+   <div class="empty">در حال دریافت سفارش‌ها...</div>
+  </div>
  </section>
 
  <section class="card wide">
-  <div class="card-head"><h2>پلن‌های شبکه گیمینگ</h2><div class="card-icon">♜</div></div>
-  <p class="muted">پلن‌های فعال ثبت‌شده در سامانه</p>
-  <div class="plans" id="plans"><div class="empty">در حال دریافت پلن‌ها...</div></div>
+  <div class="card-head">
+   <h2>پلن‌های شبکه گیمینگ</h2>
+   <div class="card-icon">♜</div>
+  </div>
+  <p class="muted">پلن موردنظر خود را انتخاب و سفارش خود را ثبت کنید.</p>
+  <div class="plans" id="plans">
+   <div class="empty">در حال دریافت پلن‌ها...</div>
+  </div>
  </section>
 
  <section class="card half">
-  <div class="card-head"><h2>مصرف اینترنت</h2><div class="card-icon">⌁</div></div>
-  <div class="empty">اطلاعات مصرف پس از اتصال واقعی سرور VPN نمایش داده خواهد شد.</div>
+  <div class="card-head">
+   <h2>مصرف اینترنت</h2>
+   <div class="card-icon">⌁</div>
+  </div>
+  <div class="empty">
+   اطلاعات مصرف پس از اتصال واقعی سرور VPN نمایش داده خواهد شد.
+  </div>
  </section>
 
  <section class="card half">
-  <div class="card-head"><h2>پشتیبانی</h2><div class="card-icon">✉</div></div>
-  <div class="empty">بخش پشتیبانی و تیکت در مرحله بعد به سامانه متصل می‌شود.</div>
+  <div class="card-head">
+   <h2>پشتیبانی</h2>
+   <div class="card-icon">✉</div>
+  </div>
+  <div class="empty">
+   سامانه تیکت مشتری هنوز به این صفحه متصل نشده است.
+  </div>
  </section>
+
 </main>
 
 <footer class="footer">© JIVAN BALOCH — GAMING NETWORK</footer>
@@ -180,220 +248,408 @@ button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none
 
 <script>
 "use strict";
-const API="";
-const $=id=>document.getElementById(id);
 
-function showNotice(message){
- const box=$("notice");
- box.textContent=message;
- box.style.display="block";
+const API = "";
+const $ = id => document.getElementById(id);
+
+let currentCustomer = null;
+let isLoggedIn = false;
+
+function showNotice(message, success = false) {
+ const box = $("notice");
+ box.textContent = message;
+ box.className = success ? "notice success" : "notice";
+ box.style.display = "block";
+ box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
-function formatToman(value){
- const n=Number(value);
- if(!Number.isFinite(n))return "قیمت نامشخص";
- return new Intl.NumberFormat("fa-IR").format(n)+" تومان";
+
+function hideNotice() {
+ $("notice").style.display = "none";
 }
-function formatDate(value){
- if(!value)return "—";
- const d=new Date(Number(value)*1000);
- if(Number.isNaN(d.getTime()))return "—";
- return d.toLocaleDateString("fa-IR");
+
+function formatToman(value) {
+ const n = Number(value);
+ if (!Number.isFinite(n)) return "قیمت نامشخص";
+ return new Intl.NumberFormat("fa-IR").format(n) + " تومان";
 }
-function formatGB(bytes){
- const n=Number(bytes);
- if(!Number.isFinite(n)||n<=0)return "";
- return (n/1024/1024/1024).toLocaleString("fa-IR",{maximumFractionDigits:2})+" گیگابایت";
+
+function formatDate(value) {
+ if (!value) return "—";
+
+ const numeric = Number(value);
+ const date = Number.isFinite(numeric)
+  ? new Date(numeric * 1000)
+  : new Date(value);
+
+ if (Number.isNaN(date.getTime())) return "—";
+ return date.toLocaleDateString("fa-IR");
 }
-function statusLabel(status){
- const map={
-  active:"فعال",pending:"در انتظار پرداخت",paid:"پرداخت‌شده",
-  cancelled:"لغوشده",refunded:"بازپرداخت‌شده",failed:"ناموفق",
-  expired:"منقضی‌شده",suspended:"معلق"
+
+function formatGB(bytes) {
+ const n = Number(bytes);
+ if (!Number.isFinite(n) || n <= 0) return "";
+
+ return (n / 1024 / 1024 / 1024)
+  .toLocaleString("fa-IR", { maximumFractionDigits: 2 }) + " گیگابایت";
+}
+
+function statusLabel(status) {
+ const map = {
+  active: "فعال",
+  pending: "در انتظار پرداخت",
+  paid: "پرداخت‌شده",
+  cancelled: "لغوشده",
+  refunded: "بازپرداخت‌شده",
+  failed: "ناموفق",
+  expired: "منقضی‌شده",
+  suspended: "معلق",
+  blocked: "مسدود"
  };
- return map[String(status||"").toLowerCase()]||status||"نامشخص";
+
+ return map[String(status || "").toLowerCase()] || status || "نامشخص";
 }
-function statusClass(status){
- const s=String(status||"").toLowerCase();
- if(["active","paid"].includes(s))return "good";
- if(["pending"].includes(s))return "waiting";
+
+function statusClass(status) {
+ const s = String(status || "").toLowerCase();
+
+ if (["active", "paid"].includes(s)) return "good";
+ if (s === "pending") return "waiting";
+
  return "bad";
 }
-async function request(path,options={}){
- const response=await fetch(API+path,{
-  credentials:"include",
+
+async function request(path, options = {}) {
+ const response = await fetch(API + path, {
+  credentials: "include",
   ...options,
-  headers:{"Content-Type":"application/json",...(options.headers||{})}
+  headers: {
+   "Content-Type": "application/json",
+   ...(options.headers || {})
+  }
  });
- let data={};
- try{data=await response.json()}catch(e){}
- if(!response.ok||data.success===false){
-  throw new Error(data.message||data.error||"ارتباط با سرور ناموفق بود");
+
+ let data = {};
+
+ try {
+  data = await response.json();
+ } catch {
+  data = {};
  }
+
+ if (!response.ok || data.success === false) {
+  throw new Error(
+   data.message ||
+   data.error ||
+   "ارتباط با سرور ناموفق بود"
+  );
+ }
+
  return data;
 }
 
-async function loadCustomer(){
- try{
-  const data=await request("/api/customer/me");
-  const c=data.customer;
-  if(!c)throw new Error("اطلاعات حساب دریافت نشد");
-  const name=c.display_name||"مشتری JIVAN";
-  $("customerName").textContent=name;
-  $("customerEmail").textContent=c.email||"";
-  $("customerStatus").textContent=statusLabel(c.status);
-  $("customerId").textContent=c.id||"ثبت نشده";
-  $("customerCreated").textContent=formatDate(c.created_at);
-  $("avatar").textContent=(name.trim().charAt(0)||"J").toUpperCase();
-  $("statusText").textContent=c.status==="active"?"حساب شما فعال است":"وضعیت حساب: "+statusLabel(c.status);
+async function loadCustomer() {
+ try {
+  const data = await request("/api/customer/me");
+  const customer = data.customer;
+
+  if (!customer) {
+   throw new Error("اطلاعات حساب دریافت نشد");
+  }
+
+  currentCustomer = customer;
+  isLoggedIn = true;
+
+  const name = customer.display_name || "مشتری JIVAN";
+
+  $("customerName").textContent = name;
+  $("customerEmail").textContent = customer.email || "";
+  $("customerStatus").textContent = statusLabel(customer.status);
+  $("customerId").textContent = customer.id || "ثبت نشده";
+  $("customerCreated").textContent = formatDate(customer.created_at);
+  $("avatar").textContent = name.trim().charAt(0) || "J";
+
+  $("statusText").textContent =
+   customer.status === "active"
+    ? "حساب شما فعال است"
+    : "وضعیت حساب: " + statusLabel(customer.status);
+
+  $("logoutBtn").style.display = "block";
+
   return true;
- }catch(error){
-  $("statusText").textContent="ورود به حساب لازم است";
-  $("customerName").textContent="مهمان";
-  $("customerEmail").textContent="برای مشاهده پنل وارد شوید";
-  $("customerStatus").textContent="بدون ورود";
-  $("customerId").textContent="—";
-  $("customerCreated").textContent="—";
-  $("logoutBtn").style.display="none";
-  showNotice("برای مشاهده اطلاعات پنل ابتدا از صفحه اصلی وارد حساب مشتری شوید.");
-  $("orders").textContent="برای مشاهده سفارش‌ها وارد حساب شوید.";
-  $("subscriptions").textContent="برای مشاهده اشتراک‌ها وارد حساب شوید.";
-  $("orderCount").textContent="—";
-  $("subscriptionCount").textContent="—";
+
+ } catch (error) {
+  currentCustomer = null;
+  isLoggedIn = false;
+
+  $("statusText").textContent = "ورود به حساب لازم است";
+  $("customerName").textContent = "مهمان";
+  $("customerEmail").textContent = "برای مشاهده پنل وارد شوید";
+  $("customerStatus").textContent = "بدون ورود";
+  $("customerId").textContent = "—";
+  $("customerCreated").textContent = "—";
+  $("avatar").textContent = "J";
+  $("logoutBtn").style.display = "none";
+
+  $("orders").textContent = "برای مشاهده سفارش‌ها وارد حساب شوید.";
+  $("subscriptions").textContent = "برای مشاهده اشتراک‌ها وارد حساب شوید.";
+  $("orderCount").textContent = "—";
+  $("subscriptionCount").textContent = "—";
+
+  showNotice("برای مشاهده اطلاعات و ثبت سفارش، ابتدا از صفحه اصلی وارد حساب مشتری شوید.");
+
   return false;
  }
 }
 
-function renderPlans(plans){
- const root=$("plans");
+function renderPlans(plans) {
+ const root = $("plans");
  root.replaceChildren();
- if(!Array.isArray(plans)||plans.length===0){
-  root.textContent="در حال حاضر پلن فعالی برای نمایش وجود ندارد.";
-  return;
- }
- plans.forEach(plan=>{
-  const card=document.createElement("article");
-  card.className="plan";
-  const title=document.createElement("h3");
-  title.textContent=plan.title||"پلن شبکه";
-  const tag=document.createElement("span");
-  tag.className="plan-tag";
-  tag.textContent=(plan.duration_days||"—")+" روز";
-  const desc=document.createElement("p");
-  const gb=formatGB(plan.quota_bytes);
-  desc.textContent=[gb,plan.description,plan.device_limit?("تعداد دستگاه: "+plan.device_limit):""].filter(Boolean).join(" · ")||"پلن فعال شبکه گیمینگ";
-  const price=document.createElement("div");
-  price.className="price";
-  price.textContent=formatToman(plan.price_minor);
-  card.append(title,tag,desc,price);
-  root.append(card);
- });
-}
-async function loadPlans(){
- try{
-  const data=await request("/api/plans");
-  renderPlans(data.plans||[]);
- }catch(error){
-  $("plans").textContent="دریافت پلن‌ها ناموفق بود.";
- }
-}
 
-function renderOrders(orders){
- const root=$("orders");
- root.replaceChildren();
- $("orderCount").textContent=Number(orders.length).toLocaleString("fa-IR");
- if(!Array.isArray(orders)||orders.length===0){
-  root.innerHTML='<div class="empty">هنوز سفارشی در حساب شما ثبت نشده است.</div>';
+ if (!Array.isArray(plans) || plans.length === 0) {
+  root.innerHTML = '<div class="empty">در حال حاضر پلن فعالی برای نمایش وجود ندارد.</div>';
   return;
  }
- orders.forEach(order=>{
-  const card=document.createElement("article");
-  card.className="item";
-  const title=document.createElement("h3");
-  title.textContent=order.plan_title||"سفارش پلن";
-  const tag=document.createElement("span");
-  tag.className="tag "+statusClass(order.status);
-  tag.textContent=statusLabel(order.status);
-  const date=document.createElement("p");
-  date.textContent="تاریخ سفارش: "+formatDate(order.created_at);
-  const amount=document.createElement("div");
-  amount.className="price";
-  amount.textContent=formatToman(order.amount_minor);
-  const id=document.createElement("p");
-  id.textContent="شناسه: "+(order.id||"—");
-  card.append(title,tag,date,amount,id);
+
+ plans.forEach(plan => {
+  const card = document.createElement("article");
+  card.className = "plan";
+
+  const title = document.createElement("h3");
+  title.textContent = plan.title || "پلن شبکه";
+
+  const tag = document.createElement("span");
+  tag.className = "plan-tag";
+  tag.textContent = Number(plan.duration_days || 0).toLocaleString("fa-IR") + " روز";
+
+  const desc = document.createElement("p");
+  const gb = formatGB(plan.quota_bytes);
+
+  desc.textContent = [
+   gb,
+   plan.description,
+   plan.device_limit ? "تعداد دستگاه: " + plan.device_limit : ""
+  ].filter(Boolean).join(" · ") || "پلن فعال شبکه گیمینگ";
+
+  const price = document.createElement("div");
+  price.className = "price";
+  price.textContent = formatToman(plan.price_minor);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "order-btn";
+  button.textContent = "ثبت سفارش این پلن";
+  button.disabled = !isLoggedIn;
+
+  if (!isLoggedIn) {
+   button.textContent = "ابتدا وارد حساب شوید";
+  }
+
+  button.addEventListener("click", () => createOrder(plan, button));
+
+  card.append(title, tag, desc, price, button);
   root.append(card);
  });
 }
 
-function renderSubscriptions(items){
- const root=$("subscriptions");
- root.replaceChildren();
- $("subscriptionCount").textContent=Number(items.length).toLocaleString("fa-IR");
- if(!Array.isArray(items)||items.length===0){
-  root.innerHTML='<div class="empty">هنوز اشتراک فعالی برای حساب شما ثبت نشده است.</div>';
+async function loadPlans() {
+ try {
+  const data = await request("/api/plans");
+  renderPlans(data.plans || []);
+ } catch (error) {
+  $("plans").textContent = "دریافت پلن‌ها ناموفق بود.";
+ }
+}
+
+async function createOrder(plan, button) {
+ hideNotice();
+
+ if (!isLoggedIn || !currentCustomer) {
+  showNotice("برای ثبت سفارش ابتدا وارد حساب مشتری شوید.");
   return;
  }
- items.forEach(item=>{
-  const card=document.createElement("article");
-  card.className="item";
-  const title=document.createElement("h3");
-  title.textContent=item.plan_title||"اشتراک شبکه";
-  const tag=document.createElement("span");
-  tag.className="tag "+statusClass(item.status);
-  tag.textContent=statusLabel(item.status);
-  const quota=document.createElement("p");
-  const total=formatGB(item.quota_bytes);
-  const used=formatGB(item.usage_bytes);
-  quota.textContent="حجم کل: "+(total||"نامشخص")+" · مصرف‌شده: "+(used||"۰ گیگابایت");
-  const start=document.createElement("p");
-  start.textContent="شروع: "+formatDate(item.starts_at);
-  const end=document.createElement("p");
-  end.textContent="پایان: "+formatDate(item.expires_at);
-  card.append(title,tag,quota,start,end);
+
+ if (!plan || !plan.id) {
+  showNotice("پلن انتخاب‌شده معتبر نیست.");
+  return;
+ }
+
+ const confirmed = confirm(
+  "ثبت سفارش پلن «" + (plan.title || "") +
+  "» با قیمت " + formatToman(plan.price_minor) +
+  " انجام شود؟"
+ );
+
+ if (!confirmed) return;
+
+ button.disabled = true;
+ button.textContent = "در حال ثبت سفارش...";
+
+ try {
+  const data = await request("/api/customer/orders", {
+   method: "POST",
+   body: JSON.stringify({
+    plan_id: plan.id
+   })
+  });
+
+  showNotice(
+   data.message || "سفارش شما ثبت شد و در انتظار پرداخت است.",
+   true
+  );
+
+  await loadOrders();
+
+  button.textContent = "سفارش ثبت شد";
+
+ } catch (error) {
+  showNotice("ثبت سفارش ناموفق بود: " + error.message);
+  button.disabled = false;
+  button.textContent = "ثبت سفارش این پلن";
+ }
+}
+
+function renderOrders(orders) {
+ const root = $("orders");
+ root.replaceChildren();
+
+ if (!Array.isArray(orders)) orders = [];
+
+ $("orderCount").textContent =
+  orders.length.toLocaleString("fa-IR");
+
+ if (orders.length === 0) {
+  root.innerHTML = '<div class="empty">هنوز سفارشی در حساب شما ثبت نشده است.</div>';
+  return;
+ }
+
+ orders.forEach(order => {
+  const card = document.createElement("article");
+  card.className = "item";
+
+  const title = document.createElement("h3");
+  title.textContent = order.plan_title || "سفارش پلن";
+
+  const tag = document.createElement("span");
+  tag.className = "tag " + statusClass(order.status);
+  tag.textContent = statusLabel(order.status);
+
+  const date = document.createElement("p");
+  date.textContent = "تاریخ سفارش: " + formatDate(order.created_at);
+
+  const amount = document.createElement("div");
+  amount.className = "price";
+  amount.textContent = formatToman(order.amount_minor);
+
+  const id = document.createElement("p");
+  id.textContent = "شناسه سفارش: " + (order.id || "—");
+
+  card.append(title, tag, date, amount, id);
   root.append(card);
  });
 }
 
-async function loadOrders(){
- try{
-  const data=await request("/api/customer/orders");
-  renderOrders(data.orders||[]);
- }catch(error){
-  $("orders").textContent=error.message||"دریافت سفارش‌ها انجام نشد.";
-  $("orderCount").textContent="—";
+function renderSubscriptions(items) {
+ const root = $("subscriptions");
+ root.replaceChildren();
+
+ if (!Array.isArray(items)) items = [];
+
+ $("subscriptionCount").textContent =
+  items.length.toLocaleString("fa-IR");
+
+ if (items.length === 0) {
+  root.innerHTML = '<div class="empty">هنوز اشتراکی برای حساب شما ثبت نشده است.</div>';
+  return;
  }
+
+ items.forEach(item => {
+  const card = document.createElement("article");
+  card.className = "item";
+
+  const title = document.createElement("h3");
+  title.textContent = item.plan_title || "اشتراک شبکه";
+
+  const tag = document.createElement("span");
+  tag.className = "tag " + statusClass(item.status);
+  tag.textContent = statusLabel(item.status);
+
+  const quota = document.createElement("p");
+  const total = formatGB(item.quota_bytes);
+  const used = formatGB(item.usage_bytes);
+
+  quota.textContent =
+   "حجم کل: " + (total || "نامشخص") +
+   " · مصرف‌شده: " + (used || "۰ گیگابایت");
+
+  const start = document.createElement("p");
+  start.textContent = "شروع: " + formatDate(item.starts_at);
+
+  const end = document.createElement("p");
+  end.textContent = "پایان: " + formatDate(item.expires_at);
+
+  card.append(title, tag, quota, start, end);
+  root.append(card);
+ });
 }
-async function loadSubscriptions(){
- try{
-  const data=await request("/api/customer/subscriptions");
-  renderSubscriptions(data.subscriptions||[]);
- }catch(error){
-  $("subscriptions").textContent=error.message||"دریافت اشتراک‌ها انجام نشد.";
-  $("subscriptionCount").textContent="—";
+
+async function loadOrders() {
+ try {
+  const data = await request("/api/customer/orders");
+  renderOrders(data.orders || []);
+ } catch (error) {
+  $("orders").textContent =
+   error.message || "دریافت سفارش‌ها انجام نشد.";
+
+  $("orderCount").textContent = "—";
  }
 }
 
-$("logoutBtn").addEventListener("click",async()=>{
- const btn=$("logoutBtn");
- btn.disabled=true;
- btn.textContent="در حال خروج...";
- try{
-  await request("/api/customer/logout",{method:"POST",body:"{}"});
-  location.href="/";
- }catch(error){
-  btn.disabled=false;
-  btn.textContent="خروج از حساب";
-  showNotice("خروج انجام نشد: "+error.message);
+async function loadSubscriptions() {
+ try {
+  const data = await request("/api/customer/subscriptions");
+  renderSubscriptions(data.subscriptions || []);
+ } catch (error) {
+  $("subscriptions").textContent =
+   error.message || "دریافت اشتراک‌ها انجام نشد.";
+
+  $("subscriptionCount").textContent = "—";
+ }
+}
+
+$("logoutBtn").addEventListener("click", async () => {
+ const button = $("logoutBtn");
+
+ button.disabled = true;
+ button.textContent = "در حال خروج...";
+
+ try {
+  await request("/api/customer/logout", {
+   method: "POST",
+   body: "{}"
+  });
+
+  location.href = "/";
+
+ } catch (error) {
+  button.disabled = false;
+  button.textContent = "خروج از حساب";
+  showNotice("خروج انجام نشد: " + error.message);
  }
 });
 
-async function init(){
- const loggedIn=await loadCustomer();
+async function init() {
+ const loggedIn = await loadCustomer();
+
  await loadPlans();
- if(loggedIn){
-  await Promise.all([loadOrders(),loadSubscriptions()]);
+
+ if (loggedIn) {
+  await Promise.all([
+   loadOrders(),
+   loadSubscriptions()
+  ]);
  }
 }
+
 init();
 </script>
 </body>
