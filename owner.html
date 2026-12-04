@@ -3,568 +3,418 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080a12">
-<title>JIVAN BALOCH | مرکز فرماندهی مالک</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>JIVAN PING | مرکز فرماندهی مالک</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+:root{--bg:#080d18;--panel:#101a2b;--panel2:#142238;--line:#263a55;--cyan:#40dcff;--blue:#667cff;--purple:#a17bff;--text:#edf5ff;--muted:#91a4bc;--green:#4de0a1;--amber:#ffd27a;--red:#ff718c}
 *{box-sizing:border-box}
-:root{--bg:#080a12;--panel:#111827;--panel2:#0b1422;--line:#263449;--cyan:#00e5ff;--muted:#9eafc5;--green:#55e6a5;--red:#ff6b83}
-body{margin:0;background:radial-gradient(ellipse at top,#10243a 0,#080a12 48%);color:#edf5ff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
-button,input,select{font:inherit}
-main{width:min(1200px,94%);margin:28px auto 60px}
-.card{background:linear-gradient(145deg,#111c2c,#0d1421);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:17px;box-shadow:0 15px 45px #0005}
-h1{font-size:25px;color:var(--cyan);margin:0 0 10px}
-h2{font-size:18px;margin:0 0 15px}
-h3{font-size:15px;margin:0 0 9px}
-p{color:var(--muted);line-height:1.9}
-small,.muted{color:var(--muted)}
-input,select{width:100%;padding:13px;margin:7px 0;background:#080f1c;border:1px solid #34445c;border-radius:10px;color:white;outline:none}
-input:focus,select:focus{border-color:var(--cyan)}
-button{border:0;border-radius:10px;padding:12px 17px;background:var(--cyan);color:#00121b;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.secondary{background:#263449;color:white}
-button.danger{background:#a72c47;color:white}
-button.success{background:#176c50;color:white}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 0%,#173b5b55,transparent 35%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
+button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+.app{width:min(1500px,100%);margin:auto;padding:16px}
 .hidden{display:none!important}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{font-weight:bold;letter-spacing:1px;color:var(--cyan)}
-.pill{display:inline-block;padding:6px 10px;border-radius:30px;background:#103b2e;color:#8cffc6;font-size:12px}
-.nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
-.nav button{background:#172438;color:#cbd8e8;border:1px solid #2a3b52}
-.nav button.active{background:#00cfe8;color:#00121b;border-color:var(--cyan)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.stat,.tile{padding:17px;background:#0b1422;border:1px solid var(--line);border-radius:13px;min-width:0}
-.stat strong{display:block;font-size:24px;color:var(--cyan);margin-top:12px;overflow-wrap:anywhere}
-.stat span{color:var(--muted);font-size:13px}
-.section{display:none}
-.section.active{display:block}
+.login-wrap{min-height:90vh;display:grid;place-items:center;padding:20px}
+.login{width:min(440px,100%);padding:26px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#13233a,#0c1525);box-shadow:0 25px 80px #0006}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.logo{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(140deg,var(--cyan),var(--blue));color:#061521;font-size:23px;font-weight:900;box-shadow:0 0 25px #39d9ff44}
+.brand strong{font-size:15px;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:9px;margin-top:3px;letter-spacing:1px}
+.login h1{font-size:22px;margin:0 0 8px}.login p{color:var(--muted);font-size:11px;line-height:2;margin:0 0 20px}
+.field-label{display:block;color:#b9d6ec;font-size:10px;margin:12px 0 6px}
+input{width:100%;padding:12px;border:1px solid #344a66;border-radius:10px;background:#0a1423;color:white;outline:none;font-size:12px}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #39d9ff18}
+.btn{padding:10px 15px;border:1px solid #43c9ed;border-radius:10px;background:linear-gradient(120deg,#53dafa,#8290ff);color:#061521;font-size:10px;font-weight:800;transition:.2s}
+.btn:hover{box-shadow:0 0 18px #39d9ff33;transform:translateY(-1px)}
+.btn.secondary{background:#1b2b42;color:#d9eaff;border-color:#344b68}
+.btn.danger{background:#3a1c2b;color:#ffb6c8;border-color:#87445c}
+.btn.success{background:#123a30;color:#9cf3ca;border-color:#327b61}
+.btn.full{width:100%;margin-top:15px;padding:13px}
+.shell{display:grid;grid-template-columns:235px minmax(0,1fr);gap:17px;min-height:calc(100vh - 32px)}
+.sidebar{position:sticky;top:16px;height:calc(100vh - 32px);min-height:560px;padding:17px 13px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(155deg,#111e32f5,#0b1423f7);display:flex;flex-direction:column}
+.sidebar .brand{padding:4px 5px 19px;border-bottom:1px solid #ffffff12;margin-bottom:18px}
+.nav-caption{color:#7188a4;font-size:9px;margin:0 10px 9px}
+.nav{display:grid;gap:5px}
+.nav button{display:flex;align-items:center;gap:10px;text-align:right;width:100%;padding:11px;border:1px solid transparent;border-radius:10px;background:transparent;color:#aebed2;font-size:11px}
+.nav button:hover{background:#172b43;color:white}
+.nav button.active{background:linear-gradient(100deg,#123c53,#172b49);border-color:#287c9d88;color:#e5faff;box-shadow:inset -3px 0 var(--cyan)}
+.nav-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#1a2c43;color:var(--cyan);font-size:14px}
+.side-bottom{margin-top:auto}
+.owner-card{padding:12px;border:1px solid #2b765b66;border-radius:12px;background:#10251f}
+.owner-card b{display:block;color:var(--green);font-size:10px}
+.owner-card small{display:block;color:#93b7a8;font-size:9px;line-height:1.8;margin-top:5px}
+.main{min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px 15px;border-bottom:1px solid var(--line)}
+.top-title{font-size:11px;color:var(--muted)}
+.top-right{display:flex;align-items:center;gap:9px}
+.owner-chip{padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:#101b2c;color:#bcefff;font-size:10px}
+.mobile-brand{display:none;align-items:center;gap:8px}.mobile-brand .logo{width:33px;height:33px;font-size:17px}.mobile-brand strong{font-size:11px}
+.content{padding:20px 2px 35px}
+.tab{display:none;animation:fade .2s ease}.tab.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.heading{margin-bottom:17px}
+.eyebrow{font-size:9px;letter-spacing:1.5px;color:var(--cyan)}
+.heading h1{font-size:25px;margin:6px 0}.heading p{margin:0;color:var(--muted);font-size:10px;line-height:2}
+.hero{padding:21px;border:1px solid #287c9d66;border-radius:17px;background:linear-gradient(115deg,#123b52,#172344 70%,#251d48);margin-bottom:13px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #65dfff22;border-radius:50%;left:-55px;top:-85px;box-shadow:0 0 0 20px #65dfff08,0 0 0 42px #65dfff06}
+.hero h1{position:relative;z-index:1;margin:7px 0;font-size:21px}.hero p{position:relative;z-index:1;margin:0;color:#b5cce0;font-size:10px;line-height:2}
+.panel{padding:16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#121f33f5,#0d1728f5);box-shadow:0 10px 26px #0003;margin-bottom:12px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.panel h2{font-size:12px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:11px}
+.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-12{grid-column:span 12}
+.stat{padding:15px;border:1px solid #293e59;border-radius:13px;background:#0c1728;min-width:0}
+.stat span{font-size:9px;color:var(--muted)}
+.stat strong{display:block;margin-top:9px;font-size:22px;color:var(--cyan);overflow-wrap:anywhere}
+.stat small{display:block;color:#7188a4;font-size:9px;margin-top:5px}
+.notice{display:none;padding:11px 13px;border-radius:10px;margin:10px 0;background:#172438;color:#d7e8f7;font-size:10px;line-height:1.9}
+.notice.good{display:block;background:#103b2e;color:#8cffc6;border:1px solid #287b5b}
+.notice.bad{display:block;background:#481d2a;color:#ffb5c3;border:1px solid #a34a6a}
+.muted{color:var(--muted);font-size:10px;line-height:2}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:600px}
-th,td{text-align:right;padding:12px 10px;border-bottom:1px solid #263449;font-size:13px}
-th{color:var(--cyan);font-weight:bold}
+th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #263449;font-size:10px}
+th{color:var(--cyan);font-weight:700;white-space:nowrap}
 td{color:#dce7f5}
-td input{min-width:110px;margin:0;padding:9px}
-.actions{display:flex;gap:7px;flex-wrap:wrap}
-.actions button{padding:9px 12px;font-size:12px}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.notice{padding:12px;border-radius:10px;margin:12px 0;line-height:1.8;background:#172438;color:#d7e8f7}
-.good{background:#103b2e;color:#8cffc6}
-.bad{background:#481d2a;color:#ffb5c3}
-#toast{position:fixed;bottom:18px;left:18px;right:18px;max-width:500px;margin:auto;padding:13px 16px;border-radius:12px;background:#172438;border:1px solid #3b526e;z-index:10;display:none}
-.empty{padding:20px;text-align:center;color:var(--muted)}
-.login{max-width:480px;margin:9vh auto}
-.login button{width:100%;margin-top:8px}
-footer{text-align:center;color:#71849d;font-size:12px;margin-top:25px}
-.preview-frame{display:block;width:100%;height:75vh;min-height:520px;background:#080a12;border:1px solid #263449;border-radius:14px}
-.preview-toolbar{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:600px){
- main{width:94%;margin-top:14px}
- .card{padding:16px}
- h1{font-size:21px}
- .nav button{flex:1;font-size:12px;padding:11px 8px}
- .preview-frame{height:72vh;min-height:450px}
+td input{min-width:110px;margin:0;padding:8px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions .btn{padding:8px 10px;font-size:9px}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#103b2e;color:#8cffc6;font-size:9px}
+.pill.off{background:#39202b;color:#ffb5c3}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:10px;line-height:2;border:1px dashed #30435b;border-radius:10px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.form-grid input{margin-top:5px}
+.form-actions{margin-top:12px}
+.preview-frame{width:100%;height:72vh;min-height:450px;border:1px solid #263449;border-radius:12px;background:#080a12}
+#toast{position:fixed;bottom:18px;left:18px;right:18px;max-width:460px;margin:auto;padding:12px 15px;border-radius:11px;background:#172438;border:1px solid #3b526e;z-index:40;display:none;font-size:11px}
+footer{text-align:center;color:#71849d;font-size:9px;padding:15px}
+@media(max-width:900px){.span-3{grid-column:span 6}}
+@media(max-width:760px){
+ .app{padding:9px}.shell{grid-template-columns:1fr;gap:8px}
+ .sidebar{position:fixed;z-index:20;top:auto;bottom:0;right:0;left:0;width:100%;height:auto;min-height:0;padding:6px 7px calc(6px + env(safe-area-inset-bottom));border-radius:15px 15px 0 0;border-bottom:0;background:#0c1728f5;backdrop-filter:blur(16px)}
+ .sidebar .brand,.nav-caption,.side-bottom{display:none}
+ .nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .nav button{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 1px;text-align:center;font-size:8px}
+ .nav-icon{width:23px;height:22px;font-size:12px}
+ .nav button.active{box-shadow:inset 0 2px var(--cyan)}
+ .main{padding-bottom:72px}.mobile-brand{display:flex}
+ .top-title{display:none}.topbar{padding:5px 1px 10px}
+ .owner-chip{font-size:9px;padding:6px 8px}
+ .content{padding-top:15px}
+}
+@media(max-width:560px){
+ .span-3,.span-4,.span-6{grid-column:span 12}
+ .grid{gap:9px}.panel{padding:13px}
+ .heading h1{font-size:22px}.hero{padding:17px}
+ .form-grid{grid-template-columns:1fr}
+ .preview-frame{height:65vh;min-height:400px}
 }
 </style>
 </head>
 <body>
-<main>
-
-<section id="login" class="card login">
-  <div class="brand">JIVAN BALOCH · OWNER ACCESS</div>
-  <h1 style="margin-top:20px">مرکز فرماندهی مالک 👑</h1>
-  <p>برای ورود به مدیریت اصلی شبکه، ایمیل و رمز عبور مالک را وارد کن.</p>
+<div class="app">
+<section id="login" class="login-wrap">
+ <div class="login">
+  <div class="brand"><div class="logo">J</div><div><strong>JIVAN PING</strong><small>OWNER COMMAND CENTER</small></div></div>
+  <div class="eyebrow">SECURE OWNER ACCESS</div>
+  <h1>مرکز فرماندهی مالک</h1>
+  <p>برای ورود به مدیریت مرکزی شبکه، اطلاعات حساب مالک را وارد کن.</p>
   <form id="loginForm">
-    <input id="email" type="email" placeholder="ایمیل مالک" required autocomplete="username">
-    <input id="password" type="password" placeholder="رمز عبور مالک" required autocomplete="current-password">
-    <button id="loginButton" type="submit">ورود امن به داشبورد</button>
+   <label class="field-label" for="email">ایمیل مالک</label>
+   <input id="email" type="email" placeholder="ایمیل حساب مالک" required autocomplete="username">
+   <label class="field-label" for="password">رمز عبور</label>
+   <input id="password" type="password" placeholder="رمز عبور مالک" required autocomplete="current-password">
+   <button class="btn full" id="loginButton" type="submit">ورود امن به داشبورد</button>
   </form>
-  <div id="loginMessage"></div>
+  <div id="loginMessage" class="notice"></div>
+ </div>
 </section>
 
-<section id="dashboard" class="hidden">
-  <div class="card">
-    <div class="top">
-      <div>
-        <div class="brand">JIVAN BALOCH · COMMAND CENTER</div>
-        <h1 style="margin-top:12px">مرکز کنترل مالک 👑</h1>
-        <p style="margin:5px 0">مدیریت مرکزی شبکه و سرویس گیمینگ</p>
-      </div>
-      <div>
-        <span class="pill">مالک احراز هویت شده</span>
-        <button class="danger" id="logout" style="display:block;margin-top:12px">خروج امن</button>
-      </div>
+<section id="dashboard" class="shell hidden">
+ <aside class="sidebar">
+  <div class="brand"><div class="logo">J</div><div><strong>JIVAN PING</strong><small>GAMING NETWORK</small></div></div>
+  <div class="nav-caption">مدیریت مرکزی</div>
+  <nav class="nav">
+   <button class="active" data-tab="overview"><span class="nav-icon">⌂</span>نمای کلی</button>
+   <button data-tab="preview"><span class="nav-icon">◉</span>پیش‌نمایش سایت</button>
+   <button data-tab="plans"><span class="nav-icon">◇</span>مدیریت قیمت‌ها</button>
+   <button data-tab="staff"><span class="nav-icon">♟</span>مدیرها و ادمین‌ها</button>
+   <button data-tab="reports"><span class="nav-icon">▤</span>گزارش فعالیت</button>
+  </nav>
+  <div class="side-bottom"><div class="owner-card"><b>● دسترسی مالک فعال</b><small>کنترل اصلی حساب‌ها، پلن‌ها و مدیریت شبکه</small></div></div>
+ </aside>
+
+ <main class="main">
+  <header class="topbar">
+   <div class="mobile-brand"><div class="logo">J</div><strong>JIVAN PING</strong></div>
+   <div class="top-title" id="pageTitle">داشبورد مرکزی مالک</div>
+   <div class="top-right"><span class="owner-chip">👑 مالک اصلی</span><button class="btn danger" id="logout">خروج امن</button></div>
+  </header>
+  <div class="content">
+   <div id="connection" class="notice">در حال بررسی اتصال...</div>
+
+   <section id="tab-overview" class="tab active">
+    <div class="hero"><div class="eyebrow">OWNER COMMAND CENTER</div><h1>خوش آمدی به مرکز کنترل جیوان پینگ</h1><p>وضعیت شبکه، مشتریان، سفارش‌ها و عملکرد مالی را از اینجا زیر نظر داشته باش.</p></div>
+    <div class="panel">
+     <div class="panel-head"><h2>وضعیت کلی سامانه</h2><button class="btn secondary" id="refreshAll">به‌روزرسانی اطلاعات</button></div>
+     <div class="grid">
+      <div class="stat span-3"><span>کل مشتریان</span><strong id="customers">—</strong><small>حساب‌های ثبت‌شده</small></div>
+      <div class="stat span-3"><span>کل سفارش‌ها</span><strong id="orders">—</strong><small>تمام سفارش‌ها</small></div>
+      <div class="stat span-3"><span>سفارش‌های پرداخت‌شده</span><strong id="paidOrders">—</strong><small>پرداخت‌های تأییدشده</small></div>
+      <div class="stat span-3"><span>پلن‌های فعال</span><strong id="activePlans">—</strong><small>پلن‌های قابل خرید</small></div>
+     </div>
     </div>
-    <div id="connection" class="notice">در حال بررسی اتصال...</div>
+    <div class="panel">
+     <div class="panel-head"><h2>گزارش درآمد تأییدشده</h2><span class="pill">واحد: تومان</span></div>
+     <div class="grid">
+      <div class="stat span-3"><span>امروز</span><strong id="revenueToday">—</strong><small>درآمد پرداخت‌شده</small></div>
+      <div class="stat span-3"><span>این ماه</span><strong id="revenueMonth">—</strong><small>درآمد پرداخت‌شده</small></div>
+      <div class="stat span-3"><span>امسال</span><strong id="revenueYear">—</strong><small>درآمد پرداخت‌شده</small></div>
+      <div class="stat span-3"><span>از ابتدا</span><strong id="revenueAll">—</strong><small>درآمد پرداخت‌شده</small></div>
+     </div>
+     <p class="muted">این اعداد فقط سفارش‌هایی را محاسبه می‌کنند که پرداختشان در سیستم تأیید شده باشد. تا اتصال درگاه، درآمد واقعی ثبت نمی‌شود.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>وضعیت کارکنان</h2></div>
+     <div class="grid">
+      <div class="stat span-6"><span>مدیرها</span><strong id="managerCount">—</strong></div>
+      <div class="stat span-6"><span>ادمین‌ها</span><strong id="adminCount">—</strong></div>
+     </div>
+    </div>
+   </section>
+
+   <section id="tab-preview" class="tab">
+    <div class="heading"><div class="eyebrow">LIVE WEBSITE</div><h1>پیش‌نمایش <span style="color:var(--cyan)">سایت اصلی</span></h1><p>نمایش صفحه اصلی سایت از داخل مرکز فرماندهی.</p></div>
+    <div class="panel">
+     <div class="panel-head"><h2>JIVAN PING · صفحه اصلی</h2><div class="actions"><button class="btn secondary" id="refreshSite">تازه‌سازی</button><button class="btn" id="openSite">باز کردن سایت</button></div></div>
+     <iframe id="siteFrame" class="preview-frame" src="/" title="پیش‌نمایش سایت اصلی" loading="lazy"></iframe>
+    </div>
+   </section>
+
+   <section id="tab-plans" class="tab">
+    <div class="heading"><div class="eyebrow">PLAN MANAGEMENT</div><h1>مدیریت <span style="color:var(--cyan)">پلن‌ها و قیمت‌ها</span></h1><p>قیمت‌ها را به تومان تغییر بده؛ تغییرات در صفحه خرید مشتری اعمال می‌شوند.</p></div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست پلن‌ها</h2><button class="btn secondary" id="reloadPlans">بارگذاری مجدد</button></div>
+     <div id="plansArea" class="table-wrap"><div class="empty">در حال دریافت پلن‌ها...</div></div>
+    </div>
+   </section>
+
+   <section id="tab-staff" class="tab">
+    <div class="heading"><div class="eyebrow">TEAM ACCESS</div><h1>مدیریت <span style="color:var(--cyan)">تیم</span></h1><p>مالک می‌تواند مدیر بسازد و دسترسی کارکنان را کنترل کند.</p></div>
+    <div class="panel">
+     <h2>ایجاد مدیر جدید</h2><p class="muted">رمز عبور باید حداقل ۱۲ کاراکتر داشته باشد.</p>
+     <form id="managerForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="managerEmail">ایمیل مدیر</label><input id="managerEmail" type="email" placeholder="manager@example.com" required></div>
+       <div><label class="field-label" for="managerPassword">رمز عبور موقت</label><input id="managerPassword" type="password" placeholder="حداقل ۱۲ کاراکتر" minlength="12" required></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="createManagerButton" type="submit">＋ ایجاد حساب مدیر</button></div>
+     </form>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست مدیرها و ادمین‌ها</h2><button class="btn secondary" id="reloadStaff">به‌روزرسانی</button></div>
+     <div id="staffArea" class="table-wrap"><div class="empty">در حال دریافت کارکنان...</div></div>
+    </div>
+   </section>
+
+   <section id="tab-reports" class="tab">
+    <div class="heading"><div class="eyebrow">AUDIT LOG</div><h1>گزارش <span style="color:var(--cyan)">فعالیت‌ها</span></h1><p>رویدادهای مدیریتی و تغییرات ثبت‌شده در سامانه.</p></div>
+    <div class="panel">
+     <div class="panel-head"><h2>آخرین رویدادهای سیستم</h2><button class="btn secondary" id="reloadAudit">به‌روزرسانی گزارش</button></div>
+     <div id="auditArea" class="table-wrap"><div class="empty">در حال دریافت گزارش‌ها...</div></div>
+    </div>
+   </section>
   </div>
-
-  <div class="nav">
-    <button class="active" data-tab="overview">نمای کلی</button>
-    <button data-tab="preview">پیش‌نمایش سایت</button>
-    <button data-tab="plans">مدیریت قیمت‌ها</button>
-    <button data-tab="staff">مدیرها و ادمین‌ها</button>
-    <button data-tab="reports">گزارش فعالیت</button>
-  </div>
-
-  <section id="tab-overview" class="section active">
-    <div class="card">
-      <div class="top">
-        <h2>خلاصه وضعیت شبکه</h2>
-        <button class="secondary" id="refreshAll">به‌روزرسانی اطلاعات</button>
-      </div>
-      <div class="grid">
-        <div class="stat"><span>کل مشتریان</span><strong id="customers">—</strong></div>
-        <div class="stat"><span>کل سفارش‌ها</span><strong id="orders">—</strong></div>
-        <div class="stat"><span>سفارش‌های پرداخت‌شده</span><strong id="paidOrders">—</strong></div>
-        <div class="stat"><span>پلن‌های فعال</span><strong id="activePlans">—</strong></div>
-      </div>
-    </div>
-    <div class="card">
-      <h2>گزارش درآمد تأییدشده</h2>
-      <p>درآمد فقط از سفارش‌هایی محاسبه می‌شود که وضعیت پرداخت آن‌ها تأیید شده باشد.</p>
-      <div class="grid">
-        <div class="stat"><span>امروز</span><strong id="revenueToday">—</strong></div>
-        <div class="stat"><span>این ماه</span><strong id="revenueMonth">—</strong></div>
-        <div class="stat"><span>امسال</span><strong id="revenueYear">—</strong></div>
-        <div class="stat"><span>از ابتدا</span><strong id="revenueAll">—</strong></div>
-      </div>
-      <div class="notice">واحد مبالغ: تومان. تا زمانی که درگاه پرداخت به سیستم متصل نشده باشد، درآمد واقعی ثبت نخواهد شد.</div>
-    </div>
-    <div class="card">
-      <h2>وضعیت کارکنان</h2>
-      <div class="grid">
-        <div class="stat"><span>تعداد مدیرها</span><strong id="managerCount">—</strong></div>
-        <div class="stat"><span>تعداد ادمین‌ها</span><strong id="adminCount">—</strong></div>
-      </div>
-      <p class="muted">این آمار تعداد حساب‌ها را نشان می‌دهد، نه حضور آنلاین لحظه‌ای.</p>
-    </div>
-  </section>
-
-  <section id="tab-preview" class="section">
-    <div class="card">
-      <div class="top">
-        <div>
-          <h2>پیش‌نمایش سایت اصلی JIVAN BALOCH</h2>
-          <p>اینجا می‌توانی صفحه اصلی سایت را همان‌طور که بازدیدکنندگان می‌بینند بررسی کنی.</p>
-        </div>
-        <div class="preview-toolbar">
-          <button class="secondary" id="refreshSite">تازه‌سازی سایت</button>
-          <button id="openSite">باز کردن در صفحه جدید</button>
-        </div>
-      </div>
-      <div class="notice">این پیش‌نمایش از همان دامنه سایت اصلی بارگذاری می‌شود.</div>
-      <iframe
-        id="siteFrame"
-        class="preview-frame"
-        src="/"
-        title="پیش‌نمایش سایت اصلی JIVAN BALOCH"
-        loading="lazy"
-        referrerpolicy="strict-origin-when-cross-origin">
-      </iframe>
-    </div>
-  </section>
-
-  <section id="tab-plans" class="section">
-    <div class="card">
-      <div class="top">
-        <h2>مدیریت پلن‌ها و قیمت‌ها</h2>
-        <button class="secondary" id="reloadPlans">بارگذاری مجدد</button>
-      </div>
-      <p>قیمت‌ها به تومان هستند. پس از تغییر، دکمه ذخیره همان پلن را بزن.</p>
-      <div id="plansArea" class="table-wrap"><div class="empty">در حال دریافت پلن‌ها...</div></div>
-    </div>
-  </section>
-
-  <section id="tab-staff" class="section">
-    <div class="card">
-      <h2>ایجاد مدیر جدید</h2>
-      <p>فقط مالک می‌تواند مدیر اصلی ایجاد کند. رمز عبور باید حداقل ۱۲ کاراکتر باشد.</p>
-      <form id="managerForm">
-        <div class="form-grid">
-          <input id="managerEmail" type="email" placeholder="ایمیل مدیر جدید" required>
-          <input id="managerPassword" type="password" placeholder="رمز عبور موقت (حداقل ۱۲ کاراکتر)" minlength="12" required>
-        </div>
-        <button id="createManagerButton" type="submit">ایجاد حساب مدیر</button>
-      </form>
-    </div>
-    <div class="card">
-      <div class="top">
-        <h2>فهرست مدیرها و ادمین‌ها</h2>
-        <button class="secondary" id="reloadStaff">به‌روزرسانی</button>
-      </div>
-      <p>از این قسمت می‌توانی حساب کارکنان را فعال یا مسدود کنی.</p>
-      <div id="staffArea" class="table-wrap"><div class="empty">در حال دریافت فهرست کارکنان...</div></div>
-    </div>
-  </section>
-
-  <section id="tab-reports" class="section">
-    <div class="card">
-      <div class="top">
-        <h2>گزارش فعالیت‌های مدیریتی</h2>
-        <button class="secondary" id="reloadAudit">به‌روزرسانی گزارش</button>
-      </div>
-      <p>رویدادهای ثبت‌شده در سیستم، مانند تغییر قیمت و مدیریت حساب کارکنان.</p>
-      <div id="auditArea" class="table-wrap"><div class="empty">در حال دریافت گزارش‌ها...</div></div>
-    </div>
-  </section>
+  <footer>JIVAN PING · GAMING NETWORK · OWNER CONTROL</footer>
+ </main>
 </section>
-
-<footer>JIVAN BALOCH Gaming Network · Owner Control</footer>
-</main>
+</div>
 <div id="toast"></div>
 
 <script>
 "use strict";
+const API="https://jivan-baloch.shdmhr18.workers.dev/api";
+const SITE_URL="https://jivan-baloch.shdmhr18.workers.dev/";
+const $=id=>document.getElementById(id);
+let toastTimer=null;
 
-const API = "https://jivan-baloch.shdmhr18.workers.dev/api";
-const SITE_URL = "https://jivan-baloch.shdmhr18.workers.dev/";
-const $ = id => document.getElementById(id);
-
-function toast(message, good=true) {
-  const box = $("toast");
-  box.textContent = message;
-  box.style.display = "block";
-  box.style.borderColor = good ? "#287b5b" : "#a72c47";
-  box.style.color = good ? "#8cffc6" : "#ffb5c3";
-  setTimeout(() => box.style.display = "none", 4500);
+function toast(message,good=true){
+ const box=$("toast");box.textContent=message;box.style.display="block";
+ box.style.borderColor=good?"#287b5b":"#a72c47";box.style.color=good?"#8cffc6":"#ffb5c3";
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.style.display="none",4200);
 }
-
-function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[char]);
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
-function number(value) {
-  const n = Number(value ?? 0);
-  return Number.isFinite(n) ? n.toLocaleString("fa-IR") : "۰";
+function number(value){
+ const n=Number(value??0);return Number.isFinite(n)?n.toLocaleString("fa-IR"):"۰";
 }
-
-function toman(value) {
-  return number(value) + " تومان";
+function toman(value){return number(value)+" تومان"}
+function firstValue(obj,keys,fallback=0){
+ for(const key of keys)if(obj&&obj[key]!==undefined&&obj[key]!==null)return obj[key];
+ return fallback;
 }
-
-async function api(path, options={}) {
-  const response = await fetch(API + path, {
-    credentials:"include",
-    ...options,
-    headers:{
-      ...(options.body ? {"Content-Type":"application/json"} : {}),
-      ...(options.headers || {})
-    }
-  });
-  let data = {};
-  try { data = await response.json(); } catch {}
-  if (!response.ok || data.success === false) {
-    throw new Error(data.message || data.error || ("خطای سرور: " + response.status));
-  }
-  return data;
+async function api(path,options={}){
+ const response=await fetch(API+path,{
+  credentials:"include",...options,
+  headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}
+ });
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok||data.success===false)throw new Error(data.message||data.error||("خطای سرور: "+response.status));
+ return data;
 }
-
-function firstValue(obj, keys, fallback=0) {
-  for (const key of keys) {
-    if (obj && obj[key] !== undefined && obj[key] !== null) return obj[key];
-  }
-  return fallback;
+function showDashboard(){
+ $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");
+ $("connection").className="notice";$("connection").textContent="ورود مالک تأیید شد؛ در حال دریافت اطلاعات...";
+ refreshAll();
 }
-
-function showDashboard() {
-  $("login").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  $("connection").textContent = "ورود مالک تأیید شد؛ در حال دریافت اطلاعات پنل...";
-  refreshAll();
+async function checkOwner(){
+ try{const data=await api("/owner/me");if(data.owner)showDashboard()}catch{}
 }
-
-async function checkOwner() {
-  try {
-    const data = await api("/owner/me");
-    if (data.owner) showDashboard();
-  } catch {
-    // اگر نشست معتبر نباشد، فرم ورود نمایش داده می‌شود.
-  }
-}
-
-$("loginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = $("loginButton");
-  button.disabled = true;
-  $("loginMessage").textContent = "در حال بررسی اطلاعات ورود...";
-  try {
-    await api("/owner/login", {
-      method:"POST",
-      body:JSON.stringify({
-        email:$("email").value.trim(),
-        password:$("password").value
-      })
-    });
-    $("password").value = "";
-    $("loginMessage").textContent = "";
-    showDashboard();
-  } catch (error) {
-    $("loginMessage").className = "notice bad";
-    $("loginMessage").textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("loginButton");button.disabled=true;
+ $("loginMessage").className="notice";$("loginMessage").style.display="block";$("loginMessage").textContent="در حال بررسی اطلاعات ورود...";
+ try{
+  await api("/owner/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});
+  $("password").value="";$("loginMessage").style.display="none";showDashboard();
+ }catch(error){$("loginMessage").className="notice bad";$("loginMessage").textContent=error.message}
+ finally{button.disabled=false}
+});
+$("logout").addEventListener("click",async()=>{
+ const button=$("logout");button.disabled=true;
+ try{
+  await api("/owner/logout",{method:"POST"});
+  $("dashboard").classList.add("hidden");$("login").classList.remove("hidden");$("password").value="";
+  toast("از حساب مالک خارج شدی.");
+ }catch(error){toast(error.message,false)}
+ finally{button.disabled=false}
 });
 
-$("logout").addEventListener("click", async () => {
-  try {
-    await api("/owner/logout", {method:"POST"});
-    $("dashboard").classList.add("hidden");
-    $("login").classList.remove("hidden");
-    $("password").value = "";
-    toast("از حساب مالک خارج شدی.");
-  } catch (error) {
-    toast(error.message, false);
-  }
+const titles={overview:"داشبورد مرکزی مالک",preview:"پیش‌نمایش سایت",plans:"مدیریت قیمت‌ها",staff:"مدیریت تیم",reports:"گزارش فعالیت"};
+document.querySelectorAll("[data-tab]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  button.classList.add("active");const tab=button.dataset.tab;
+  $("tab-"+tab).classList.add("active");$("pageTitle").textContent=titles[tab];
+  if(tab==="plans")loadPlans();if(tab==="staff")loadStaff();if(tab==="reports")loadAudit();if(tab==="preview")loadSitePreview();
+ });
 });
 
-document.querySelectorAll("[data-tab]").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll("[data-tab]").forEach(item => item.classList.remove("active"));
-    document.querySelectorAll(".section").forEach(item => item.classList.remove("active"));
-    button.classList.add("active");
-    $("tab-" + button.dataset.tab).classList.add("active");
-
-    if (button.dataset.tab === "plans") loadPlans();
-    if (button.dataset.tab === "staff") loadStaff();
-    if (button.dataset.tab === "reports") loadAudit();
-    if (button.dataset.tab === "preview") loadSitePreview();
-  });
+function loadSitePreview(){
+ const frame=$("siteFrame");if(!frame.dataset.loaded){frame.src=SITE_URL;frame.dataset.loaded="1"}
+}
+$("refreshSite").addEventListener("click",()=>{
+ $("siteFrame").src=SITE_URL+"?preview_refresh="+Date.now();$("siteFrame").dataset.loaded="1";toast("درخواست تازه‌سازی ارسال شد.")
 });
+$("openSite").addEventListener("click",()=>window.open(SITE_URL,"_blank","noopener,noreferrer"));
 
-function loadSitePreview() {
-  const frame = $("siteFrame");
-  if (!frame.dataset.loaded) {
-    frame.src = SITE_URL;
-    frame.dataset.loaded = "1";
-  }
+async function loadOverview(){
+ const data=await api("/owner/overview");
+ const customers=data.customers||{},orders=data.orders||{},plans=data.plans||{},revenue=data.revenue||{};
+ $("customers").textContent=number(customers.total);
+ $("orders").textContent=number(orders.total);
+ $("paidOrders").textContent=number(orders.paid);
+ $("activePlans").textContent=number(plans.active);
+ $("revenueToday").textContent=toman(revenue.today);
+ $("revenueMonth").textContent=toman(revenue.month);
+ $("revenueYear").textContent=toman(revenue.year);
+ $("revenueAll").textContent=toman(revenue.total);
+ const staffData=await api("/owner/staff");
+ const list=staffData.staff||[];
+ $("managerCount").textContent=number(list.filter(x=>x.role==="MANAGER").length);
+ $("adminCount").textContent=number(list.filter(x=>x.role==="ADMIN").length);
 }
-
-$("refreshSite").addEventListener("click", () => {
-  const frame = $("siteFrame");
-  frame.src = SITE_URL + "?preview_refresh=" + Date.now();
-  frame.dataset.loaded = "1";
-  toast("درخواست تازه‌سازی سایت ارسال شد.");
+async function refreshAll(){
+ try{
+  await loadOverview();$("connection").className="notice good";
+  $("connection").textContent="اتصال برقرار است؛ اطلاعات داشبورد به‌روزرسانی شد.";
+ }catch(error){
+  $("connection").className="notice bad";$("connection").textContent="دریافت اطلاعات کامل نشد: "+error.message;
+  toast(error.message,false);
+ }
+}
+async function loadPlans(){
+ const area=$("plansArea");area.innerHTML='<div class="empty">در حال دریافت پلن‌ها...</div>';
+ try{
+  const data=await api("/owner/plans");const plans=data.plans||[];
+  if(!plans.length){area.innerHTML='<div class="empty">پلنی برای نمایش پیدا نشد.</div>';return}
+  area.innerHTML=`<table><thead><tr><th>نام پلن</th><th>مدت</th><th>حجم</th><th>قیمت (تومان)</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+  ${plans.map(p=>`<tr>
+   <td>${safe(p.title||p.id)}</td><td>${number(p.duration_days)} روز</td>
+   <td>${(Number(p.quota_bytes||0)/1024/1024/1024).toLocaleString("fa-IR",{maximumFractionDigits:2})} GB</td>
+   <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
+   <td>${Number(p.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
+   <td><div class="actions">
+    <button class="btn" data-save-plan="${safe(p.id)}">ذخیره قیمت</button>
+    <button class="btn ${Number(p.is_active)===1?"danger":"success"}" data-toggle-plan="${safe(p.id)}" data-active="${Number(p.is_active)===1?1:0}">${Number(p.is_active)===1?"غیرفعال‌سازی":"فعال‌سازی"}</button>
+   </div></td>
+  </tr>`).join("")}</tbody></table>`;
+  area.querySelectorAll("[data-save-plan]").forEach(b=>b.addEventListener("click",()=>savePlan(b.dataset.savePlan)));
+  area.querySelectorAll("[data-toggle-plan]").forEach(b=>b.addEventListener("click",()=>togglePlan(b.dataset.togglePlan,b.dataset.active==="1")));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت پلن‌ها: '+safe(error.message)+'</div>'}
+}
+async function savePlan(id){
+ const input=$("price-"+id),price=Number(input.value);
+ if(!Number.isSafeInteger(price)||price<0||price>1000000000){toast("قیمت واردشده معتبر نیست.",false);return}
+ try{
+  await api("/owner/plans/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({price_minor:price})});
+  toast("قیمت پلن ذخیره شد.");await loadPlans();
+ }catch(error){toast(error.message,false)}
+}
+async function togglePlan(id,active){
+ try{
+  await api("/owner/plans/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({is_active:active?0:1})});
+  toast("وضعیت پلن تغییر کرد.");await loadPlans();loadOverview().catch(()=>{});
+ }catch(error){toast(error.message,false)}
+}
+$("managerForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("createManagerButton");
+ const email=$("managerEmail").value.trim(),password=$("managerPassword").value;
+ if(password.length<12){toast("رمز عبور باید حداقل ۱۲ کاراکتر باشد.",false);return}
+ button.disabled=true;
+ try{
+  await api("/owner/managers",{method:"POST",body:JSON.stringify({email,password})});
+  $("managerForm").reset();toast("حساب مدیر ایجاد شد.");loadStaff();loadOverview().catch(()=>{});
+ }catch(error){toast(error.message,false)}
+ finally{button.disabled=false}
 });
-
-$("openSite").addEventListener("click", () => {
-  window.open(SITE_URL, "_blank", "noopener,noreferrer");
-});
-
-async function loadOverview() {
-  const data = await api("/owner/overview");
-  const stats = data.overview || data.stats || data;
-
-  $("customers").textContent = number(firstValue(stats,["customers","total_customers","customer_count"]));
-  $("orders").textContent = number(firstValue(stats,["orders","total_orders","order_count"]));
-  $("paidOrders").textContent = number(firstValue(stats,["paid_orders","orders_paid","total_paid_orders"]));
-  $("activePlans").textContent = number(firstValue(stats,["active_plans","plans_active"]));
-
-  $("revenueToday").textContent = toman(firstValue(stats,["revenue_today","today_revenue","today"]));
-  $("revenueMonth").textContent = toman(firstValue(stats,["revenue_month","month_revenue","month"]));
-  $("revenueYear").textContent = toman(firstValue(stats,["revenue_year","year_revenue","year"]));
-  $("revenueAll").textContent = toman(firstValue(stats,["revenue_all","all_time_revenue","total_revenue","all_time"]));
-
-  const staff = await api("/owner/staff");
-  const list = staff.staff || staff.accounts || staff.users || [];
-  $("managerCount").textContent = number(list.filter(x => x.role === "MANAGER").length);
-  $("adminCount").textContent = number(list.filter(x => x.role === "ADMIN").length);
+async function loadStaff(){
+ const area=$("staffArea");area.innerHTML='<div class="empty">در حال دریافت کارکنان...</div>';
+ try{
+  const data=await api("/owner/staff");const staff=data.staff||[];
+  if(!staff.length){area.innerHTML='<div class="empty">هنوز مدیر یا ادمینی ایجاد نشده است.</div>';return}
+  area.innerHTML=`<table><thead><tr><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead><tbody>
+  ${staff.map(p=>`<tr><td>${safe(p.email)}</td><td>${p.role==="MANAGER"?"مدیر":"ادمین"}</td>
+   <td>${p.status==="active"?'<span class="pill">فعال</span>':'<span class="pill off">مسدود</span>'}</td>
+   <td>${p.created_at?safe(new Date(Number(p.created_at)*1000).toLocaleDateString("fa-IR")):"—"}</td>
+   <td><button class="btn ${p.status==="active"?"danger":"success"}" data-staff-id="${safe(p.id)}" data-status="${safe(p.status)}">${p.status==="active"?"مسدود کردن":"فعال کردن"}</button></td>
+  </tr>`).join("")}</tbody></table>`;
+  area.querySelectorAll("[data-staff-id]").forEach(b=>b.addEventListener("click",()=>changeStaffStatus(b.dataset.staffId,b.dataset.status)));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت کارکنان: '+safe(error.message)+'</div>'}
 }
-
-async function refreshAll() {
-  try {
-    await loadOverview();
-    $("connection").className = "notice good";
-    $("connection").textContent = "اتصال برقرار است؛ اطلاعات داشبورد دریافت شد.";
-  } catch (error) {
-    $("connection").className = "notice bad";
-    $("connection").textContent = "دریافت اطلاعات کامل نشد: " + error.message;
-    toast(error.message, false);
-  }
+async function changeStaffStatus(id,status){
+ const next=status==="active"?"blocked":"active";
+ if(!confirm(next==="blocked"?"این حساب مسدود شود؟":"این حساب دوباره فعال شود؟"))return;
+ try{
+  await api("/owner/staff/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:next})});
+  toast("وضعیت حساب تغییر کرد.");await loadStaff();loadOverview().catch(()=>{});
+ }catch(error){toast(error.message,false)}
 }
-
-async function loadPlans() {
-  const area = $("plansArea");
-  area.innerHTML = '<div class="empty">در حال دریافت پلن‌ها...</div>';
-  try {
-    const data = await api("/owner/plans");
-    const plans = data.plans || data.items || [];
-    if (!plans.length) {
-      area.innerHTML = '<div class="empty">پلنی برای نمایش پیدا نشد.</div>';
-      return;
-    }
-    area.innerHTML = `
-      <table>
-        <thead><tr><th>پلن</th><th>مدت</th><th>قیمت (تومان)</th><th>وضعیت</th><th>عملیات</th></tr></thead>
-        <tbody>
-        ${plans.map(plan => `
-          <tr>
-            <td>${safe(plan.title || plan.id)}</td>
-            <td>${number(plan.duration_days)} روز</td>
-            <td><input type="number" min="0" step="1000" id="price-${safe(plan.id)}" value="${Number(plan.price_minor || 0)}"></td>
-            <td>${Number(plan.is_active) === 1 ? '<span class="pill">فعال</span>' : '<span class="muted">غیرفعال</span>'}</td>
-            <td><div class="actions">
-              <button data-save-plan="${safe(plan.id)}">ذخیره قیمت</button>
-              <button class="${Number(plan.is_active) === 1 ? "danger" : "success"}" data-toggle-plan="${safe(plan.id)}" data-active="${Number(plan.is_active) === 1 ? 1 : 0}">
-                ${Number(plan.is_active) === 1 ? "غیرفعال‌سازی" : "فعال‌سازی"}
-              </button>
-            </div></td>
-          </tr>`).join("")}
-        </tbody>
-      </table>`;
-    area.querySelectorAll("[data-save-plan]").forEach(button => {
-      button.addEventListener("click", () => savePlan(button.dataset.savePlan));
-    });
-    area.querySelectorAll("[data-toggle-plan]").forEach(button => {
-      button.addEventListener("click", () => togglePlan(button.dataset.togglePlan, button.dataset.active === "1"));
-    });
-  } catch (error) {
-    area.innerHTML = '<div class="empty">خطا در دریافت پلن‌ها: ' + safe(error.message) + '</div>';
-  }
+async function loadAudit(){
+ const area=$("auditArea");area.innerHTML='<div class="empty">در حال دریافت گزارش‌ها...</div>';
+ try{
+  const data=await api("/owner/audit");const logs=data.logs||[];
+  if(!logs.length){area.innerHTML='<div class="empty">هنوز گزارشی ثبت نشده است.</div>';return}
+  area.innerHTML=`<table><thead><tr><th>زمان</th><th>عامل</th><th>رویداد</th><th>جزئیات</th></tr></thead><tbody>
+  ${logs.map(log=>`<tr><td>${log.ts?safe(new Date(Number(log.ts)*1000).toLocaleString("fa-IR")):"—"}</td>
+   <td>${safe(log.actor)}</td><td>${safe(log.action)}</td><td>${safe(log.detail||"—")}</td></tr>`).join("")}
+  </tbody></table>`;
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت گزارش‌ها: '+safe(error.message)+'</div>'}
 }
-
-async function savePlan(id) {
-  const input = $("price-" + id);
-  const price = Number(input.value);
-  if (!Number.isSafeInteger(price) || price < 0) {
-    toast("قیمت واردشده معتبر نیست.", false);
-    return;
-  }
-  try {
-    await api("/owner/plans/" + encodeURIComponent(id), {
-      method:"PATCH",
-      body:JSON.stringify({price_minor:price})
-    });
-    toast("قیمت پلن ذخیره شد.");
-    loadPlans();
-  } catch (error) {
-    toast(error.message, false);
-  }
-}
-
-async function togglePlan(id, currentlyActive) {
-  try {
-    await api("/owner/plans/" + encodeURIComponent(id), {
-      method:"PATCH",
-      body:JSON.stringify({is_active:currentlyActive ? 0 : 1})
-    });
-    toast("وضعیت پلن تغییر کرد.");
-    loadPlans();
-    loadOverview().catch(()=>{});
-  } catch (error) {
-    toast(error.message, false);
-  }
-}
-
-$("managerForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = $("createManagerButton");
-  const email = $("managerEmail").value.trim();
-  const password = $("managerPassword").value;
-  if (password.length < 12) {
-    toast("رمز عبور باید حداقل ۱۲ کاراکتر باشد.", false);
-    return;
-  }
-  button.disabled = true;
-  try {
-    await api("/owner/managers", {
-      method:"POST",
-      body:JSON.stringify({email,password})
-    });
-    $("managerForm").reset();
-    toast("حساب مدیر ایجاد شد.");
-    loadStaff();
-    loadOverview().catch(()=>{});
-  } catch (error) {
-    toast(error.message, false);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-async function loadStaff() {
-  const area = $("staffArea");
-  area.innerHTML = '<div class="empty">در حال دریافت کارکنان...</div>';
-  try {
-    const data = await api("/owner/staff");
-    const staff = data.staff || data.accounts || data.users || [];
-    if (!staff.length) {
-      area.innerHTML = '<div class="empty">هنوز مدیر یا ادمینی ایجاد نشده است.</div>';
-      return;
-    }
-    area.innerHTML = `
-      <table>
-        <thead><tr><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead>
-        <tbody>
-        ${staff.map(person => `
-          <tr>
-            <td>${safe(person.email)}</td>
-            <td>${person.role === "MANAGER" ? "مدیر" : "ادمین"}</td>
-            <td>${person.status === "active" ? '<span class="pill">فعال</span>' : '<span class="muted">مسدود</span>'}</td>
-            <td>${person.created_at ? safe(new Date(Number(person.created_at) * 1000).toLocaleDateString("fa-IR")) : "—"}</td>
-            <td><button class="${person.status === "active" ? "danger" : "success"}" data-staff-id="${safe(person.id)}" data-status="${safe(person.status)}">
-              ${person.status === "active" ? "مسدود کردن" : "فعال کردن"}
-            </button></td>
-          </tr>`).join("")}
-        </tbody>
-      </table>`;
-    area.querySelectorAll("[data-staff-id]").forEach(button => {
-      button.addEventListener("click", () => changeStaffStatus(button.dataset.staffId, button.dataset.status));
-    });
-  } catch (error) {
-    area.innerHTML = '<div class="empty">خطا در دریافت کارکنان: ' + safe(error.message) + '</div>';
-  }
-}
-
-async function changeStaffStatus(id, status) {
-  const nextStatus = status === "active" ? "blocked" : "active";
-  try {
-    await api("/owner/staff/" + encodeURIComponent(id), {
-      method:"PATCH",
-      body:JSON.stringify({status:nextStatus})
-    });
-    toast("وضعیت حساب تغییر کرد.");
-    loadStaff();
-    loadOverview().catch(()=>{});
-  } catch (error) {
-    toast(error.message, false);
-  }
-}
-
-async function loadAudit() {
-  const area = $("auditArea");
-  area.innerHTML = '<div class="empty">در حال دریافت گزارش‌ها...</div>';
-  try {
-    const data = await api("/owner/audit");
-    const logs = data.audit || data.logs || data.items || [];
-    if (!logs.length) {
-      area.innerHTML = '<div class="empty">هنوز گزارشی ثبت نشده است.</div>';
-      return;
-    }
-    area.innerHTML = `
-      <table>
-        <thead><tr><th>زمان</th><th>عامل</th><th>رویداد</th><th>جزئیات</th></tr></thead>
-        <tbody>
-        ${logs.map(log => `
-          <tr>
-            <td>${log.ts ? safe(new Date(Number(log.ts) * 1000).toLocaleString("fa-IR")) : "—"}</td>
-            <td>${safe(log.actor)}</td>
-            <td>${safe(log.action)}</td>
-            <td>${safe(log.detail || "—")}</td>
-          </tr>`).join("")}
-        </tbody>
-      </table>`;
-  } catch (error) {
-    area.innerHTML = '<div class="empty">خطا در دریافت گزارش‌ها: ' + safe(error.message) + '</div>';
-  }
-}
-
-$("refreshAll").addEventListener("click", refreshAll);
-$("reloadPlans").addEventListener("click", loadPlans);
-$("reloadStaff").addEventListener("click", loadStaff);
-$("reloadAudit").addEventListener("click", loadAudit);
-
+$("refreshAll").addEventListener("click",refreshAll);
+$("reloadPlans").addEventListener("click",loadPlans);
+$("reloadStaff").addEventListener("click",loadStaff);
+$("reloadAudit").addEventListener("click",loadAudit);
 checkOwner();
 </script>
 </body>
