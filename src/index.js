@@ -434,10 +434,84 @@ export default {
         if (!customer) {
           return json({ success: false, customer: false }, 401);
         }
-        return json({ success: true, customer });
+        return json({ success: true, customer }, 200, {
+          "Cache-Control": "no-store"
+        });
       } catch (error) {
         console.error("Customer session:", error);
         return json({ success: false, customer: false }, 500);
+      }
+    }
+
+    // UPDATE CUSTOMER PROFILE
+    if (path === "/api/customer/me" && method === "PATCH") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      try {
+        const customer = await customerAuth(request, env);
+
+        if (!customer) {
+          return json({
+            success: false,
+            message: "ابتدا وارد حساب مشتری شوید"
+          }, 401);
+        }
+
+        const body = await readJson(request);
+
+        if (!body || typeof body.display_name !== "string") {
+          return json({
+            success: false,
+            message: "نام واردشده معتبر نیست"
+          }, 400);
+        }
+
+        const displayName = body.display_name.trim();
+
+        if (!displayName || displayName.length > 80) {
+          return json({
+            success: false,
+            message: "نام باید بین ۱ تا ۸۰ کاراکتر باشد"
+          }, 400);
+        }
+
+        const timestamp = now();
+
+        await env.DB.prepare(`
+          UPDATE customers
+          SET display_name = ?, updated_at = ?
+          WHERE id = ?
+        `).bind(displayName, timestamp, customer.id).run();
+
+        await writeAudit(
+          env,
+          `CUSTOMER:${customer.id}`,
+          "CUSTOMER_PROFILE_UPDATED",
+          { display_name: displayName }
+        );
+
+        return json({
+          success: true,
+          message: "نام حساب با موفقیت تغییر کرد",
+          customer: {
+            id: customer.id,
+            email: customer.email,
+            display_name: displayName,
+            status: customer.status,
+            created_at: customer.created_at
+          }
+        }, 200, {
+          "Cache-Control": "no-store"
+        });
+
+      } catch (error) {
+        console.error("Customer profile update:", error);
+        return json({
+          success: false,
+          message: "تغییر اطلاعات حساب انجام نشد"
+        }, 500);
       }
     }
 
