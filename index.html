@@ -3,912 +3,231 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080914">
-<meta name="description" content="JIVAN PING | شبکه گیمینگ">
-<title>JIVAN PING | جیوان پینگ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b13">
+<meta name="description" content="JIVAN PING؛ تجربه‌ای متفاوت برای بازی آنلاین با سرویس‌های شبکه گیمینگ.">
+<title>JIVAN PING | فراتر از محدودیت</title>
 <style>
-:root{
- --bg:#080914;--panel:#11172b;--panel2:#171e36;
- --cyan:#00eaff;--blue:#4169ff;--purple:#a855f7;
- --pink:#ff3cac;--green:#00f5a0;
- --text:#f4f7ff;--muted:#929bb7;--line:#ffffff18;
- --glow:0 0 25px #00eaff25,0 0 55px #a855f718;
-}
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap');
+:root{--bg:#080b13;--panel:#101725;--panel2:#141e2e;--line:#253247;--cyan:#37e6e2;--blue:#548cff;--purple:#9b70ff;--text:#f4f7ff;--muted:#91a0b7;--green:#51e1a0}
 *{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:var(--text);
- font-family:Vazirmatn,Tahoma,sans-serif;
- min-height:100vh;overflow-x:hidden;
-}
-body:before{
- content:"";position:fixed;inset:0;z-index:-2;
- background:
- radial-gradient(ellipse at 10% 10%,#a855f71d,transparent 35%),
- radial-gradient(ellipse at 90% 20%,#00eaff15,transparent 34%),
- radial-gradient(ellipse at 50% 90%,#ff3cac10,transparent 40%);
-}
-button,input{font:inherit}
-button{cursor:pointer}
-a{color:inherit;text-decoration:none}
-.rgb-line{
- height:3px;position:fixed;top:0;left:0;right:0;z-index:500;
- background:linear-gradient(90deg,var(--cyan),var(--blue),var(--purple),var(--pink),var(--cyan));
- background-size:300% 100%;animation:rgb 5s linear infinite;
- box-shadow:0 0 18px #00eaff80;
-}
-@keyframes rgb{to{background-position:300% 0}}
-@keyframes float{50%{transform:translateY(-12px)}}
-@keyframes shine{to{background-position:200% 50%}}
-
-.header{
- position:sticky;top:3px;z-index:100;
- background:#080914eF;backdrop-filter:blur(20px);
- border-bottom:1px solid var(--line);
-}
-.nav{
- height:76px;display:flex;align-items:center;
- justify-content:space-between;gap:12px;
- padding:0 25px;
-}
-.brand{display:flex;align-items:center;gap:11px}
-.brand-logo{
- width:44px;height:44px;border-radius:14px;
- display:grid;place-items:center;color:#07101b;
- font-size:25px;font-weight:1000;
- background:linear-gradient(135deg,var(--cyan),var(--blue),var(--purple));
- box-shadow:0 0 22px #00eaff55;
-}
-.brand-name{display:block;direction:ltr;font-weight:900;letter-spacing:2px}
-.brand-sub{display:block;font-size:9px;color:var(--muted);letter-spacing:2px;direction:ltr}
-.nav-right{display:flex;align-items:center;gap:12px}
-.live{
- color:#b9ffe9;font-size:10px;padding:8px 12px;
- border:1px solid #00f5a044;border-radius:30px;background:#00f5a00c;
-}
-.live i{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-left:7px}
-.btn{
- border:1px solid var(--line);border-radius:13px;
- padding:11px 17px;color:white;background:#ffffff08;
- font-size:12px;font-weight:800;transition:.2s;
- display:inline-flex;align-items:center;justify-content:center;gap:8px;
-}
-.btn:hover{border-color:var(--cyan);box-shadow:var(--glow);transform:translateY(-2px)}
-.btn-main{
- color:#06101a;border:0;
- background:linear-gradient(100deg,var(--cyan),#879bff,var(--purple),var(--cyan));
- background-size:220% 100%;animation:shine 5s linear infinite;
- box-shadow:0 8px 28px #00eaff30;
-}
-.mobile-menu-toggle{
- display:none;width:42px;height:42px;border-radius:12px;
- border:1px solid #00eaff55;background:#00eaff10;color:var(--cyan);
- font-size:20px;
-}
-
-/* Sidebar */
-.dashboard-sidebar{
- position:fixed;z-index:300;right:0;top:3px;bottom:0;
- width:250px;padding:24px 16px;
- background:linear-gradient(180deg,#10162bfa,#090d1bf7);
- border-left:1px solid #6b78ff38;
- box-shadow:-15px 0 45px #0005;
- display:flex;flex-direction:column;gap:25px;
- backdrop-filter:blur(20px);
-}
-.sidebar-brand{
- display:flex;align-items:center;gap:11px;
- padding:4px 8px 20px;border-bottom:1px solid var(--line);
-}
-.sidebar-caption{
- font-size:9px;color:#7783a5;letter-spacing:2px;
- margin:2px 10px 12px;direction:ltr;
-}
-.sidebar-menu{display:grid;gap:7px}
-.sidebar-link{
- width:100%;display:flex;align-items:center;gap:12px;
- padding:12px 13px;color:#aab3cf;
- border:1px solid transparent;border-radius:13px;
- background:transparent;text-align:right;font-size:12px;font-weight:700;
- transition:.2s;
-}
-.side-icon{
- width:29px;height:29px;display:grid;place-items:center;
- border-radius:9px;background:#ffffff0b;color:var(--cyan);font-size:17px;
-}
-.sidebar-link:hover,.sidebar-link.active{
- color:white;border-color:#00eaff42;
- background:linear-gradient(100deg,#00eaff16,#a855f710);
- box-shadow:inset -3px 0 var(--cyan),0 0 22px #00eaff0b;
-}
-.sidebar-bottom{
- margin-top:auto;padding:14px;border:1px solid #00eaff2b;
- border-radius:15px;background:#00eaff09;
-}
-.sidebar-bottom strong{display:block;font-size:11px;color:var(--cyan);margin-bottom:5px}
-.sidebar-bottom span{font-size:10px;color:var(--muted);line-height:2}
-.sidebar-overlay{display:none}
-
-/* Main dashboard */
-.dashboard-main{
- margin-right:250px;padding:0 28px;
- min-height:calc(100vh - 76px);
-}
-.dashboard-view{display:none!important}
-.dashboard-view.active-view{display:block!important}
-.view-heading{
- display:flex;justify-content:space-between;align-items:center;
- margin:0 0 22px;
-}
-.view-heading small{color:var(--cyan);font-size:10px;letter-spacing:2px;direction:ltr}
-.view-heading h2{font-size:25px;margin:5px 0}
-.view-heading p{font-size:11px;color:var(--muted);margin:0;line-height:2}
-.hero{padding:30px 0}
-.hero-panel{
- min-height:490px;position:relative;overflow:hidden;
- border-radius:28px;border:1px solid #7d8cff35;
- background:
- radial-gradient(ellipse at 75% 45%,#4c45c72e,transparent 42%),
- linear-gradient(125deg,#11172b,#0c1020 58%,#17102a);
- box-shadow:0 25px 80px #0007,inset 0 0 60px #7c6cff0a;
-}
-.hero-panel:before{
- content:"";position:absolute;width:420px;height:420px;
- border-radius:50%;border:1px solid #00eaff24;
- left:-80px;top:30px;
- box-shadow:0 0 0 35px #00eaff08,0 0 0 75px #a855f708;
- animation:float 7s ease-in-out infinite;
-}
-.hero-content{position:relative;z-index:2;padding:65px 7%;max-width:760px}
-.eyebrow{
- display:inline-flex;padding:9px 14px;border:1px solid #00eaff45;
- border-radius:30px;background:#00eaff0b;color:var(--cyan);
- font-size:10px;letter-spacing:1px;
-}
-.hero h1{font-size:clamp(38px,6vw,70px);line-height:1.4;margin:25px 0 15px;font-weight:1000}
-.gradient-text{
- color:transparent;background:linear-gradient(90deg,var(--cyan),#879bff,var(--pink));
- background-clip:text;-webkit-background-clip:text;
-}
-.hero p{font-size:13px;color:#aab3d0;line-height:2.2;max-width:550px}
-.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}
-.hero-stats{display:flex;gap:30px;flex-wrap:wrap;margin-top:35px}
-.hero-stat strong{display:block;color:var(--cyan);font-size:16px;direction:ltr}
-.hero-stat span{font-size:10px;color:var(--muted)}
-.hero-orb{
- position:absolute;left:8%;top:27%;width:180px;height:180px;
- border-radius:50%;border:1px solid #00eaff66;
- background:radial-gradient(circle at 35% 30%,#00eaff35,transparent 50%),radial-gradient(circle,#262d70,#11172b 65%);
- box-shadow:0 0 45px #00eaff26,inset 0 0 35px #a855f733;
- display:grid;place-items:center;animation:float 6s ease-in-out infinite;
-}
-.orb-core{font-size:50px;font-weight:1000;direction:ltr;text-shadow:0 0 25px var(--cyan)}
-
-.section{padding:30px 0 45px}
-.section-head{margin-bottom:22px}
-.kicker{font-size:10px;letter-spacing:2px;color:var(--cyan);direction:ltr}
-.section h2{font-size:clamp(24px,4vw,36px);margin:8px 0;font-weight:900}
-.section h2 span{color:var(--cyan)}
-.sub{font-size:12px;color:var(--muted);line-height:2;margin:0}
-.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
-.quick-card{
- padding:22px;border-radius:19px;border:1px solid var(--line);
- background:linear-gradient(145deg,#141a30,#0e1222);transition:.25s;
-}
-.quick-card:hover{transform:translateY(-5px);border-color:#00eaff66;box-shadow:var(--glow)}
-.quick-icon{
- width:44px;height:44px;display:grid;place-items:center;
- border-radius:14px;color:var(--cyan);background:#00eaff12;
- border:1px solid #00eaff28;font-size:21px;
-}
-.quick-card h3{font-size:14px;margin:14px 0 5px}
-.quick-card p{font-size:11px;color:var(--muted);line-height:2;margin:0}
-
-/* Shop */
-.shop-panel{
- border:1px solid #5965b755;border-radius:24px;padding:23px;
- background:linear-gradient(145deg,#141a30ed,#0d1122f5);
- box-shadow:0 20px 60px #0005;
-}
-.shop-top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-.shop-label{font-size:10px;color:var(--green)}
-.duration-tabs{
- display:flex;gap:7px;padding:5px;border:1px solid var(--line);
- border-radius:14px;background:#070a16;
-}
-.duration-tabs button{
- border:0;background:transparent;color:var(--muted);
- padding:10px 15px;border-radius:10px;font-size:11px;
-}
-.duration-tabs button.active{
- color:#07101a;font-weight:900;
- background:linear-gradient(120deg,var(--cyan),#9e9dff);
-}
-.plan-status{font-size:11px;color:var(--muted);margin:20px 0}
-.plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.plan-card{
- padding:20px;border-radius:18px;border:1px solid #ffffff19;
- background:linear-gradient(145deg,#1b2240,#111629);transition:.25s;
-}
-.plan-card:hover{transform:translateY(-5px);border-color:#00eaff88;box-shadow:var(--glow)}
-.plan-card.featured{border-color:#a855f788;background:linear-gradient(145deg,#27204a,#111629)}
-.plan-badge{display:inline-block;padding:6px 10px;border-radius:8px;background:#00eaff12;color:var(--cyan);font-size:10px}
-.plan-card h3{font-size:21px;margin:16px 0 3px}
-.plan-meta{font-size:10px;color:var(--muted)}
-.plan-price{font-size:25px;font-weight:900;margin-top:17px}
-.plan-price small{font-size:11px;color:var(--muted);font-weight:400}
-.plan-divider{height:1px;background:var(--line);margin:17px 0}
-.plan-info{display:grid;gap:9px;font-size:11px;color:#b7c0d8}
-.plan-info span:before{content:"✦";color:var(--green);margin-left:8px}
-.plan-buy{width:100%;margin-top:19px}
-.empty{grid-column:1/-1;padding:30px;text-align:center;border:1px dashed var(--line);border-radius:15px;color:var(--muted);font-size:12px}
-.shop-note{margin-top:17px;padding:13px;border:1px solid #a855f733;border-radius:13px;background:#a855f70a;color:#c7c1ed;font-size:11px;line-height:2}
-
-/* Orders and FAQ */
-.promo{
- padding:35px;border-radius:24px;border:1px solid #a855f755;
- background:radial-gradient(ellipse at 85% 50%,#a855f722,transparent 45%),linear-gradient(110deg,#121a34,#17112b);
-}
-.promo h2{font-size:clamp(24px,4vw,37px);margin:10px 0}
-.promo p{font-size:12px;color:var(--muted);line-height:2;max-width:650px}
-.promo .btn{margin-top:12px}
-.faqs{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.faq{border:1px solid var(--line);border-radius:14px;background:#111629;overflow:hidden}
-.faq summary{padding:17px;cursor:pointer;font-size:12px;font-weight:700;list-style:none}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary:after{content:"＋";float:left;color:var(--cyan)}
-.faq[open] summary:after{content:"－"}
-.faq p{padding:0 17px 16px;margin:0;font-size:11px;color:var(--muted);line-height:2}
-
-/* Login */
-.modal{
- display:none;position:fixed;inset:0;z-index:400;background:#02030bdc;
- align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(9px);
-}
-.modal.show{display:flex}
-.modal-box{
- width:min(450px,100%);max-height:92vh;overflow:auto;padding:25px;
- border:1px solid #00eaff66;border-radius:23px;
- background:linear-gradient(145deg,#171d36,#0c1020);
- box-shadow:0 20px 80px #000b,0 0 35px #00eaff1c;
-}
-.modal-head{display:flex;justify-content:space-between;align-items:center}
-.modal-head h3{margin:0;font-size:21px}
-.close{border:0;background:none;color:white;font-size:27px}
-.modal-note{font-size:11px;color:var(--muted);line-height:2}
-.modal-box input{
- width:100%;padding:14px;margin:7px 0;border-radius:12px;
- background:#080c19;border:1px solid var(--line);color:white;outline:none;
-}
-.modal-box input:focus{border-color:var(--cyan)}
-.modal-box .btn{width:100%;margin-top:10px}
-.auth-message{display:none;padding:11px;border-radius:10px;font-size:11px;line-height:2;margin:12px 0}
-.auth-message.show{display:block}
-.auth-message.error{background:#471b2b;color:#ffbdcf}
-.auth-message.info{background:#112b3a;color:#a8e9ff}
-.auth-switch{text-align:center;font-size:11px;color:var(--muted);margin-top:15px}
-.auth-switch button{border:0;background:none;color:var(--cyan);font-weight:800}
-.toast{
- display:none;position:fixed;z-index:600;bottom:25px;left:50%;
- transform:translateX(-50%);padding:12px 18px;
- border:1px solid #00eaff66;border-radius:12px;
- background:#11182d;color:white;font-size:11px;
-}
-.toast.show{display:block}
-
-@media(max-width:1000px){
- .dashboard-main{margin-right:230px;padding:0 18px}
- .dashboard-sidebar{width:230px}
- .hero-orb{width:130px;height:130px;left:4%}
-}
-@media(max-width:800px){
- .dashboard-main{margin-right:0;padding:0 18px}
- .dashboard-sidebar{
-  width:275px;transform:translateX(110%);
-  transition:transform .28s ease;top:3px;
- }
- body.sidebar-open .dashboard-sidebar{transform:translateX(0)}
- .sidebar-overlay{
-  display:block;position:fixed;inset:3px 0 0;z-index:250;
-  background:#02040bc9;opacity:0;visibility:hidden;transition:.2s;
- }
- body.sidebar-open .sidebar-overlay{opacity:1;visibility:visible}
- .mobile-menu-toggle{display:inline-grid;place-items:center}
- .nav{padding:0 15px}
-}
-@media(max-width:600px){
- .nav{height:65px}
- .brand-logo{width:38px;height:38px}
- .brand-name{font-size:12px}
- .live{display:none}
- .nav-right .btn{padding:9px 11px;font-size:10px}
- .hero{padding:18px 0}
- .hero-panel{min-height:540px}
- .hero-content{padding:45px 7%}
- .hero h1{font-size:42px}
- .hero p{font-size:12px}
- .hero-orb{width:90px;height:90px;left:8%;top:auto;bottom:20px;opacity:.65}
- .orb-core{font-size:30px}
- .hero-stats{gap:17px;margin-top:25px}
- .quick-grid,.plan-grid,.faqs{grid-template-columns:1fr}
- .shop-panel{padding:15px}
- .duration-tabs{width:100%;justify-content:space-between}
- .duration-tabs button{flex:1;padding:10px 5px}
- .view-heading h2{font-size:21px}
- .promo{padding:23px}
-}
-@media(prefers-reduced-motion:reduce){
- *,*:before,*:after{animation:none!important;transition:none!important}
-}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Vazirmatn,sans-serif;overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+button{font:inherit;cursor:pointer}
+.container{width:min(1160px,calc(100% - 36px));margin:auto}
+header{height:76px;position:sticky;top:0;z-index:20;background:#080b13eF;border-bottom:1px solid #ffffff12;backdrop-filter:blur(18px)}
+.nav{height:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:1px;font-size:19px}
+.logo-mark{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;color:#07121a;font-size:21px;box-shadow:0 0 25px #37e6e244}
+.logo small{display:block;color:var(--muted);font-size:9px;letter-spacing:3px;font-weight:500}
+.links{display:flex;gap:27px;color:#b5c1d3;font-size:13px}
+.links a:hover{color:var(--cyan)}
+.actions{display:flex;gap:10px;align-items:center}
+.btn{border:1px solid var(--line);border-radius:12px;padding:10px 17px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.25s}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:linear-gradient(110deg,var(--cyan),#70a4ff);color:#07121a;border:0;box-shadow:0 8px 28px #37e6e222}
+.btn-ghost{background:#ffffff08;color:#eaf1ff}
+.menu{display:none;background:none;border:0;color:white;font-size:25px}
+.hero{position:relative;padding:90px 0 70px;overflow:hidden}
+.hero:before{content:"";position:absolute;width:550px;height:550px;left:-180px;top:-150px;background:#416cff20;filter:blur(100px);border-radius:50%;pointer-events:none}
+.hero:after{content:"";position:absolute;width:450px;height:450px;right:-170px;bottom:-180px;background:#24e5d51a;filter:blur(100px);border-radius:50%;pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:50px;position:relative;z-index:1}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #37e6e233;background:#37e6e20c;border-radius:30px;color:var(--cyan);font-size:11px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+h1{font-size:clamp(38px,5.5vw,68px);line-height:1.35;margin:22px 0 16px;font-weight:900;letter-spacing:-2px}
+.gradient{background:linear-gradient(100deg,var(--cyan),#7d9dff 55%,#bd8aff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero p{font-size:15px;line-height:2.2;color:var(--muted);max-width:530px;margin:0 0 27px}
+.hero-buttons{display:flex;gap:12px;flex-wrap:wrap}
+.hero-buttons .btn{padding:14px 22px}
+.trust{display:flex;gap:25px;margin-top:35px;flex-wrap:wrap}
+.trust strong{font-size:18px;display:block}
+.trust span{font-size:10px;color:var(--muted)}
+.visual{min-height:390px;position:relative;display:grid;place-items:center}
+.orbit{width:min(360px,78vw);aspect-ratio:1;border:1px solid #37e6e22b;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 0 90px #456fff12,inset 0 0 70px #37e6e208}
+.orbit:before,.orbit:after{content:"";position:absolute;border:1px solid #7295ff28;border-radius:50%;inset:30px}
+.orbit:after{inset:65px;border-color:#37e6e238}
+.core{width:145px;height:145px;border-radius:40px;transform:rotate(-12deg);background:linear-gradient(145deg,#172e49,#10192a);border:1px solid #6be8e65c;box-shadow:0 0 70px #37e6e233;display:grid;place-items:center}
+.core span{transform:rotate(12deg);font-size:52px;color:var(--cyan);text-shadow:0 0 25px #37e6e2}
+.node{position:absolute;background:#111b2b;border:1px solid #ffffff1b;border-radius:13px;padding:11px 15px;font-size:11px;box-shadow:0 10px 30px #0005}
+.node b{display:block;font-size:12px}
+.node small{color:var(--green)}
+.n1{top:15%;right:0}.n2{bottom:15%;left:0}.n3{top:8%;left:5%}
+.section{padding:76px 0}
+.section-head{text-align:center;margin-bottom:38px}
+.kicker{font-size:11px;color:var(--cyan);letter-spacing:2px}
+.section h2{font-size:clamp(25px,3vw,36px);margin:10px 0;font-weight:900}
+.section-head p{color:var(--muted);font-size:13px;line-height:2;margin:0}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feature{background:linear-gradient(145deg,#121c2b,#0d1420);border:1px solid var(--line);border-radius:19px;padding:25px;transition:.25s}
+.feature:hover{transform:translateY(-5px);border-color:#37e6e266}
+.feature-icon{width:45px;height:45px;border-radius:14px;background:#37e6e216;color:var(--cyan);display:grid;place-items:center;font-size:22px;margin-bottom:18px}
+.feature h3{font-size:15px;margin:0 0 9px}
+.feature p{font-size:12px;line-height:2;color:var(--muted);margin:0}
+.plans-section{background:linear-gradient(180deg,#0b111d,#0a0f19)}
+.plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.plan{position:relative;background:linear-gradient(150deg,#141f30,#0e1623);border:1px solid #2b3a51;border-radius:20px;padding:24px;overflow:hidden}
+.plan.popular{border-color:#37e6e288;box-shadow:0 0 35px #37e6e20d}
+.popular-tag{position:absolute;top:15px;left:15px;background:#37e6e21b;color:var(--cyan);font-size:10px;padding:6px 10px;border-radius:20px}
+.plan h3{font-size:15px;margin:0 0 5px}
+.plan .volume{font-size:35px;font-weight:900;margin:15px 0 0}
+.plan .volume small{font-size:13px;color:var(--muted)}
+.plan .duration{font-size:12px;color:var(--muted);margin:3px 0 20px}
+.plan .price{font-size:24px;font-weight:900;color:var(--cyan);margin:15px 0}
+.plan .price small{font-size:11px;color:var(--muted);font-weight:500}
+.plan ul{padding:0;list-style:none;border-top:1px solid var(--line);margin:18px 0}
+.plan li{font-size:11px;color:#bdc9da;padding:9px 0;border-bottom:1px solid #ffffff0a}
+.plan li:before{content:"✓";color:var(--green);margin-left:8px}
+.plan .btn{width:100%;padding:12px}
+.loading,.empty{grid-column:1/-1;text-align:center;padding:35px;color:var(--muted);background:#ffffff06;border:1px dashed var(--line);border-radius:16px;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:step}
+.step{padding:25px;border-right:1px solid var(--line);position:relative}
+.step:before{counter-increment:step;content:"0" counter(step);font-size:30px;font-weight:900;color:var(--cyan);opacity:.8}
+.step h3{font-size:15px;margin:8px 0}
+.step p{font-size:12px;line-height:2;color:var(--muted)}
+.cta{border:1px solid #37e6e233;border-radius:25px;padding:38px;background:radial-gradient(ellipse at 10% 20%,#3a73ff22,transparent 55%),linear-gradient(120deg,#121f30,#101725);display:flex;justify-content:space-between;align-items:center;gap:20px}
+.cta h2{font-size:25px;margin:0 0 8px}
+.cta p{font-size:12px;color:var(--muted);margin:0}
+footer{border-top:1px solid #ffffff12;padding:30px 0;color:var(--muted);font-size:11px}
+.footer-inner{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.notice{font-size:11px;color:var(--muted);text-align:center;margin-top:20px}
+@media(max-width:850px){.links{display:none;position:absolute;top:76px;right:0;left:0;background:#0c1320;padding:20px;flex-direction:column;border-bottom:1px solid var(--line)}.links.open{display:flex}.menu{display:block}.hero-grid{grid-template-columns:1fr;text-align:center;gap:20px}.hero p{margin-inline:auto}.hero-buttons,.trust{justify-content:center}.visual{min-height:330px}.features,.plan-grid{grid-template-columns:repeat(2,1fr)}.cta{flex-direction:column;text-align:center}}
+@media(max-width:560px){.container{width:calc(100% - 28px)}header{height:66px}.links{top:66px}.logo{font-size:16px}.actions .btn-ghost{display:none}.hero{padding:60px 0 35px}h1{font-size:42px}.hero p{font-size:13px}.visual{min-height:290px}.orbit{width:270px}.core{width:115px;height:115px}.core span{font-size:42px}.node{font-size:9px;padding:8px 10px}.section{padding:55px 0}.features,.plan-grid,.steps{grid-template-columns:1fr}.feature{padding:21px}.plan{padding:21px}.step{border-right:0;border-bottom:1px solid var(--line)}.cta{padding:28px 20px}.trust{gap:17px}.trust strong{font-size:16px}}
 </style>
 </head>
-
 <body>
-<div class="rgb-line"></div>
-
-<!-- منوی اصلی کشویی -->
-<aside class="dashboard-sidebar" id="dashboardSidebar">
- <div class="sidebar-brand">
-  <span class="brand-logo">J</span>
-  <span>
-   <span class="brand-name">JIVAN PING</span>
-   <span class="brand-sub">GAMING DASHBOARD</span>
-  </span>
- </div>
-
- <div>
-  <div class="sidebar-caption">MAIN MENU</div>
-  <nav class="sidebar-menu">
-   <button class="sidebar-link active" data-view="home">
-    <span class="side-icon">⌂</span>داشبورد اصلی
-   </button>
-   <button class="sidebar-link" data-view="shop">
-    <span class="side-icon">✦</span>سفارش جدید
-   </button>
-   <button class="sidebar-link" data-view="orders">
-    <span class="side-icon">▤</span>سفارش‌های من
-   </button>
-   <button class="sidebar-link" data-view="features">
-    <span class="side-icon">◈</span>امکانات سرویس
-   </button>
-   <button class="sidebar-link" data-view="faq">
-    <span class="side-icon">?</span>راهنما و پشتیبانی
-   </button>
-   <button class="sidebar-link" id="sidebarAccount">
-    <span class="side-icon">◉</span>حساب کاربری
-   </button>
-  </nav>
- </div>
-
- <div class="sidebar-bottom">
-  <strong>JIVAN PING NETWORK</strong>
-  <span>مدیریت سرویس و سفارش‌ها در یک محیط یکپارچه.</span>
- </div>
-</aside>
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-<header class="header">
- <div class="nav">
-  <a class="brand" href="#" id="brandHome">
-   <span class="brand-logo">J</span>
-   <span>
-    <span class="brand-name">JIVAN PING</span>
-    <span class="brand-sub">GAMING NETWORK</span>
-   </span>
+<header>
+ <div class="container nav">
+  <a class="logo" href="#">
+   <span class="logo-mark">ϟ</span>
+   <span>JIVAN PING<small>GAMING NETWORK</small></span>
   </a>
-  <div class="nav-right">
-   <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="باز کردن منو">☰</button>
-   <span class="live"><i></i>شبکه جیوان پینگ</span>
-   <button class="btn btn-main" id="accountButton">ورود مشتری</button>
+  <nav class="links" id="navLinks">
+   <a href="#features">امکانات</a>
+   <a href="#plans">پلن‌ها</a>
+   <a href="#how">نحوه خرید</a>
+   <a href="#support">پشتیبانی</a>
+  </nav>
+  <div class="actions">
+   <a class="btn btn-ghost" href="customer.html">ورود مشتری</a>
+   <a class="btn btn-primary" href="#plans">خرید سرویس</a>
+   <button class="menu" id="menuBtn" aria-label="باز کردن منو">☰</button>
   </div>
  </div>
 </header>
 
-<main class="dashboard-main">
-
- <!-- خانه -->
- <section class="dashboard-view active-view" id="home">
-  <div class="hero">
-   <div class="hero-panel">
-    <div class="hero-content">
-     <div class="eyebrow">✦ NEXT LEVEL GAMING EXPERIENCE</div>
-     <h1>بازی کن؛<br><span class="gradient-text">بدون مرز حرکت کن.</span></h1>
-     <p>
-      به دنیای JIVAN PING خوش آمدی؛ تجربه‌ای متفاوت برای گیمرهایی
-      که کیفیت اتصال و انتخاب هوشمندانه برایشان اهمیت دارد.
-     </p>
-     <div class="hero-actions">
-      <button class="btn btn-main" data-go="shop">ساخت سفارش من ✦</button>
-      <button class="btn" data-go="features">کشف امکانات</button>
-     </div>
-     <div class="hero-stats">
-      <div class="hero-stat"><strong>01 — 50 GB</strong><span>محدوده حجم موردنظر</span></div>
-      <div class="hero-stat"><strong>01 — 90 DAYS</strong><span>دوره‌های متنوع</span></div>
-      <div class="hero-stat"><strong>JIVAN PING</strong><span>شبکه گیمینگ</span></div>
-     </div>
-    </div>
-    <div class="hero-orb"><div class="orb-core">JP</div></div>
+<main>
+<section class="hero">
+ <div class="container hero-grid">
+  <div>
+   <div class="eyebrow"><span class="dot"></span> شبکه گیمینگ جیوان پینگ</div>
+   <h1>بازی کن؛<br><span class="gradient">بدون مرز، بدون مکث.</span></h1>
+   <p>تجربه‌ای متفاوت برای اتصال در دنیای بازی‌های آنلاین. سرویس مناسب خودت را انتخاب کن، سفارش بده و وضعیت آن را از پنل اختصاصی مشتری دنبال کن.</p>
+   <div class="hero-buttons">
+    <a class="btn btn-primary" href="#plans">مشاهده پلن‌ها <span>←</span></a>
+    <a class="btn btn-ghost" href="customer.html">ورود به پنل مشتری</a>
+   </div>
+   <div class="trust">
+    <div><strong>۲۴/۷</strong><span>دسترسی آنلاین به پنل</span></div>
+    <div><strong>۱۸+</strong><span>پلن قابل انتخاب</span></div>
+    <div><strong>JIVAN</strong><span>Gaming Network</span></div>
    </div>
   </div>
- </section>
-
- <!-- امکانات -->
- <section class="section dashboard-view" id="features">
-  <div class="view-heading">
-   <div><small>NETWORK FEATURES</small><h2>امکانات جیوان پینگ</h2><p>همه چیز برای انتخاب راحت‌تر و مدیریت بهتر.</p></div>
-  </div>
-  <div class="quick-grid">
-   <article class="quick-card">
-    <div class="quick-icon">⌁</div>
-    <h3>انتخاب منعطف</h3>
-    <p>پلن‌های متنوع با حجم و دوره‌های مختلف برای نیازهای متفاوت.</p>
-   </article>
-   <article class="quick-card">
-    <div class="quick-icon">◈</div>
-    <h3>قیمت شفاف</h3>
-    <p>قیمت هر پلن پیش از انتخاب سفارش به‌صورت واضح نمایش داده می‌شود.</p>
-   </article>
-   <article class="quick-card">
-    <div class="quick-icon">⌘</div>
-    <h3>حساب اختصاصی</h3>
-    <p>ورود مشتری و دسترسی به پنل شخصی.</p>
-   </article>
-  </div>
- </section>
-
- <!-- خرید سرویس -->
- <section class="section dashboard-view" id="shop">
-  <div class="view-heading">
-   <div><small>CREATE NEW ORDER</small><h2>انتخاب سرویس جدید</h2><p>مدت اشتراک را انتخاب کن و پلن‌های فعال را ببین.</p></div>
-  </div>
-  <div class="shop-panel">
-   <div class="shop-top">
-    <div>
-     <div class="shop-label">✦ SELECT YOUR DURATION</div>
-     <strong>مدت اشتراک را انتخاب کن</strong>
-    </div>
-    <div class="duration-tabs" id="durationControls">
-     <button class="active" data-days="30">۳۰ روز</button>
-     <button data-days="60">۶۰ روز</button>
-     <button data-days="90">۹۰ روز</button>
-    </div>
-   </div>
-   <div class="plan-status" id="planStatus">در حال دریافت پلن‌ها از سرور...</div>
-   <div class="plan-grid" id="planGrid"></div>
-   <div class="shop-note">
-    قیمت‌ها و مشخصات پلن‌های قابل سفارش از سرور دریافت می‌شوند.
-    انتخاب پلن، سفارش را خودکار ثبت نمی‌کند؛ ثبت سفارش در پنل مشتری انجام می‌شود.
+  <div class="visual" aria-hidden="true">
+   <div class="orbit">
+    <div class="core"><span>ϟ</span></div>
+    <div class="node n1"><b>JIVAN NETWORK</b><small>● SYSTEM ONLINE</small></div>
+    <div class="node n2"><b>GAMING MODE</b><small>CONNECTED WORLD</small></div>
+    <div class="node n3"><b>SMART ROUTE</b><small>NETWORK EXPERIENCE</small></div>
    </div>
   </div>
- </section>
+ </div>
+</section>
 
- <!-- سفارش‌ها -->
- <section class="section dashboard-view" id="orders">
-  <div class="view-heading">
-   <div><small>ORDER CENTER</small><h2>سفارش‌های من</h2><p>برای مشاهده و پیگیری سفارش‌ها وارد حساب مشتری شو.</p></div>
+<section class="section" id="features">
+ <div class="container">
+  <div class="section-head"><span class="kicker">WHY JIVAN PING</span><h2>تجربه‌ای ساده‌تر برای گیمرها</h2><p>همه‌چیز برای انتخاب سرویس و مدیریت آن، در یک فضای یکپارچه.</p></div>
+  <div class="features">
+   <article class="feature"><div class="feature-icon">⌁</div><h3>انتخاب سرویس متناسب</h3><p>پلن‌ها را بر اساس حجم و مدت اعتبار بررسی کن و متناسب با نیازت سفارش بده.</p></article>
+   <article class="feature"><div class="feature-icon">◈</div><h3>پنل اختصاصی مشتری</h3><p>سفارش‌ها و اشتراک‌های خودت را در یک محیط ساده و مرتب مدیریت کن.</p></article>
+   <article class="feature"><div class="feature-icon">✦</div><h3>مدیریت یکپارچه</h3><p>اطلاعات حساب و وضعیت درخواست‌ها را بدون سردرگمی دنبال کن.</p></article>
   </div>
-  <div class="promo">
-   <div class="kicker">YOUR ACCOUNT. YOUR CONTROL.</div>
-   <h2>همه سفارش‌ها،<br><span class="gradient-text">در یک مرکز اختصاصی.</span></h2>
-   <p>بعد از ورود به حساب مشتری، می‌توانی به پنل اختصاصی خودت بروی.</p>
-   <button class="btn btn-main" id="ordersAccount">ورود به حساب مشتری ←</button>
-  </div>
- </section>
+ </div>
+</section>
 
- <!-- راهنما -->
- <section class="section dashboard-view" id="faq">
-  <div class="view-heading">
-   <div><small>HELP CENTER</small><h2>راهنما و پشتیبانی</h2><p>پاسخ به چند سؤال پیش از خرید.</p></div>
-  </div>
-  <div class="faqs">
-   <details class="faq">
-    <summary>چطور پلن مناسبم را انتخاب کنم؟</summary>
-    <p>از بخش سفارش جدید، مدت موردنظرت را انتخاب کن و پلن‌های فعال را بررسی کن.</p>
-   </details>
-   <details class="faq">
-    <summary>چطور سفارش ثبت کنم؟</summary>
-    <p>پلن را انتخاب کن، وارد حساب مشتری شو و ادامه ثبت سفارش را در پنل مشتری انجام بده.</p>
-   </details>
-   <details class="faq">
-    <summary>قیمت‌ها از کجا دریافت می‌شوند؟</summary>
-    <p>قیمت پلن‌های فعلی از API و دیتابیس سایت دریافت می‌شود.</p>
-   </details>
-   <details class="faq">
-    <summary>آیا اتصال واقعی VPN فعال است؟</summary>
-    <p>اتصال واقعی به راه‌اندازی سرور VPN، صدور کانفیگ و اتصال زیرساخت نیاز دارد.</p>
-   </details>
-  </div>
- </section>
+<section class="section plans-section" id="plans">
+ <div class="container">
+  <div class="section-head"><span class="kicker">CHOOSE YOUR PLAN</span><h2>پلن مناسب خودت را انتخاب کن</h2><p>قیمت‌ها و مشخصات از فهرست پلن‌های فعال سرویس دریافت می‌شوند.</p></div>
+  <div class="plan-grid" id="planGrid"><div class="loading">در حال دریافت پلن‌های فعال...</div></div>
+  <div class="notice" id="planNotice">قیمت‌ها به تومان نمایش داده می‌شوند.</div>
+ </div>
+</section>
 
+<section class="section" id="how">
+ <div class="container">
+  <div class="section-head"><span class="kicker">GET STARTED</span><h2>شروع کار فقط در سه قدم</h2><p>از انتخاب سرویس تا پیگیری سفارش، همه‌چیز در پنل مشتری.</p></div>
+  <div class="steps">
+   <article class="step"><h3>حساب کاربری بساز</h3><p>با ایمیل خودت وارد پنل مشتری شو یا حساب جدید ایجاد کن.</p></article>
+   <article class="step"><h3>پلن را انتخاب کن</h3><p>حجم و مدت اعتبار موردنظرت را انتخاب و سفارش خودت را ثبت کن.</p></article>
+   <article class="step"><h3>سفارشت را پیگیری کن</h3><p>وضعیت سفارش و اشتراک‌ها را از پنل اختصاصی خودت بررسی کن.</p></article>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="support">
+ <div class="container">
+  <div class="cta">
+   <div><h2>همراهت هستیم، از شروع تا ادامه مسیر.</h2><p>برای مدیریت سفارش‌ها و پیگیری درخواست‌ها وارد پنل مشتری شو.</p></div>
+   <a class="btn btn-primary" href="customer.html">ورود به پنل مشتری ←</a>
+  </div>
+ </div>
+</section>
 </main>
 
-<!-- ورود و ثبت‌نام -->
-<div class="modal" id="loginModal" aria-hidden="true">
- <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="modal-head">
-   <h3 id="authTitle">ورود مشتریان</h3>
-   <button class="close" id="closeModal" type="button">×</button>
-  </div>
-  <p class="modal-note" id="authDescription">برای ورود به حساب، ایمیل و رمز عبورت را وارد کن.</p>
-  <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-  <section id="authForm">
-   <div id="nameField" hidden>
-    <input type="text" id="registerName" placeholder="نام نمایشی (اختیاری)" autocomplete="name" maxlength="80">
-   </div>
-   <input type="email" id="loginEmail" placeholder="ایمیل" autocomplete="email" maxlength="254" required>
-   <input type="password" id="loginPassword" placeholder="رمز عبور" autocomplete="current-password" minlength="12" maxlength="128" required>
-   <button class="btn btn-main" id="authSubmit" type="button">ورود به حساب</button>
-   <div class="auth-switch" id="authSwitch"></div>
-  </section>
+<footer>
+ <div class="container footer-inner">
+  <a class="logo" href="#"><span class="logo-mark">ϟ</span><span>JIVAN PING<small>GAMING NETWORK</small></span></a>
+  <span>© JIVAN PING — تمامی حقوق محفوظ است.</span>
+  <a href="customer.html">پنل مشتری</a>
  </div>
-</div>
-
-<div class="toast" id="toast"></div>
+</footer>
 
 <script>
-"use strict";
-
-const API_BASE="https://jivan-baloch.shdmhr18.workers.dev";
-const API={
- plans:API_BASE+"/api/plans",
- register:API_BASE+"/api/customer/register",
- login:API_BASE+"/api/customer/login",
- me:API_BASE+"/api/customer/me",
- logout:API_BASE+"/api/customer/logout"
-};
-const CUSTOMER_PAGE=new URL("customer.html",window.location.href).href;
-const SELECTED_PLAN_KEY="jivan_selected_plan";
-const $=id=>document.getElementById(id);
-
-let selectedDays=30;
-let plans=[];
-let authMode="login";
-let currentCustomer=null;
-let authBusy=false;
-
-function fa(n){return Number(n).toLocaleString("fa-IR")}
-function money(n){return Math.round(Number(n)).toLocaleString("fa-IR")}
-function number(v){const n=Number(v);return Number.isFinite(n)?n:0}
-
-function saveSelectedPlan(id){
- try{if(id)sessionStorage.setItem(SELECTED_PLAN_KEY,String(id))}catch(_){}
-}
-function getSelectedPlanId(){
- try{return sessionStorage.getItem(SELECTED_PLAN_KEY)||""}catch(_){return ""}
-}
-function customerUrl(id){
- const url=new URL(CUSTOMER_PAGE);
- const planId=id||getSelectedPlanId();
- if(planId)url.searchParams.set("plan",planId);
- return url.href;
-}
-
-function readPlan(p){
- const bytes=number(p.quota_bytes);
- const gb=number(p.gb??p.volume??p.capacity??p.gigabytes)||(bytes>0?bytes/1073741824:0);
- return{
-  id:String(p.id||""),
-  gb,
-  days:number(p.duration_days??p.days??p.duration??p.period),
-  price:number(p.price_minor??p.price_toman??p.price??p.amount),
-  title:String(p.title||""),
-  currency:String(p.currency||"TOMAN"),
-  active:p.is_active===undefined?true:(p.is_active===1||p.is_active===true)
- };
-}
-
-function planName(plan,index){
- const names=["NOVA","PULSE","ORBIT","VORTEX","NEBULA","TITAN","PHANTOM","APEX"];
- return names[index%names.length];
-}
-
-function selectPlan(plan){
- if(!plan||!plan.id)return;
- saveSelectedPlan(plan.id);
- if(currentCustomer){
-  window.location.assign(customerUrl(plan.id));
-  return;
- }
- openModal();
- showAuthMessage(
-  "پلن "+fa(plan.gb)+" گیگابایت برای "+fa(plan.days)+" روز انتخاب شد. برای ادامه وارد حساب شو یا حساب جدید بساز.",
-  "info"
- );
-}
-
-function renderPlans(){
- const grid=$("planGrid");
- grid.replaceChildren();
- const current=plans
-  .filter(p=>p.days===selectedDays&&p.active&&p.gb>0&&p.price>=0)
-  .sort((a,b)=>a.gb-b.gb);
-
- if(!current.length){
-  const empty=document.createElement("div");
-  empty.className="empty";
-  empty.textContent="برای این مدت پلن فعالی در دسترس نیست.";
-  grid.append(empty);
-  return;
- }
-
- current.forEach((p,i)=>{
-  const featured=i===Math.floor(current.length/2);
-  const card=document.createElement("article");
-  card.className="plan-card"+(featured?" featured":"");
-
-  const badge=document.createElement("span");
-  badge.className="plan-badge";
-  badge.textContent=featured?"✦ انتخاب پیشنهادی":"GAMING PLAN";
-
-  const h=document.createElement("h3");
-  h.textContent=planName(p,i);
-
-  const meta=document.createElement("div");
-  meta.className="plan-meta";
-  meta.textContent=fa(p.gb)+" گیگابایت · "+fa(p.days)+" روز";
-
-  const price=document.createElement("div");
-  price.className="plan-price";
-  price.textContent=money(p.price)+" ";
-  const currency=document.createElement("small");
-  currency.textContent=p.currency==="TOMAN"?"تومان":p.currency;
-  price.append(currency);
-
-  const divider=document.createElement("div");
-  divider.className="plan-divider";
-
-  const info=document.createElement("div");
-  info.className="plan-info";
-  [
-   "حجم "+fa(p.gb)+" گیگابایت",
-   fa(p.days)+" روز اعتبار",
-   "قیمت نهایی مشخص",
-   "قابل سفارش از پنل مشتری"
-  ].forEach(t=>{
-   const line=document.createElement("span");
-   line.textContent=t;
-   info.append(line);
-  });
-
-  const buy=document.createElement("button");
-  buy.type="button";
-  buy.className="btn plan-buy "+(featured?"btn-main":"");
-  buy.textContent="انتخاب این پلن ←";
-  buy.addEventListener("click",()=>selectPlan(p));
-
-  card.append(badge,h,meta,price,divider,info,buy);
-  grid.append(card);
- });
-}
-
+const money = value => new Intl.NumberFormat('fa-IR').format(Number(value)||0);
+const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function loadPlans(){
- const status=$("planStatus");
+ const grid=document.getElementById('planGrid');
  try{
-  const res=await fetch(API.plans,{
-   headers:{Accept:"application/json"},
-   credentials:"include",
-   cache:"no-store"
-  });
-  if(!res.ok)throw new Error("خطا در دریافت پلن‌ها");
-  const data=await res.json();
-  const rows=Array.isArray(data)?data:(data.plans||data.data||data.results||[]);
-  plans=rows.map(readPlan).filter(p=>p.id&&p.gb>0&&p.days>0&&p.price>=0&&p.active);
-  if(!plans.length)throw new Error("پلن فعالی پیدا نشد");
-  status.textContent="پلن‌های فعال و قیمت‌ها از سرور دریافت شدند.";
+  const response=await fetch('/api/plans',{headers:{'Accept':'application/json'}});
+  if(!response.ok) throw new Error('خطا در دریافت پلن‌ها');
+  const data=await response.json();
+  const plans=Array.isArray(data.plans)?data.plans:[];
+  if(!data.success||!plans.length){
+   grid.innerHTML='<div class="empty">در حال حاضر پلن فعالی برای نمایش وجود ندارد.</div>';
+   return;
+  }
+  grid.innerHTML=plans.map((p,i)=>{
+   const volume=p.volume_gb??p.data_gb??p.volume??'—';
+   const days=p.duration_days??p.days??p.duration??'—';
+   const price=p.price_toman??p.price??0;
+   const name=p.name||`${volume} گیگابایت`;
+   return `<article class="plan ${i===1?'popular':''}">
+    ${i===1?'<span class="popular-tag">پیشنهاد ویژه</span>':''}
+    <h3>${esc(name)}</h3>
+    <div class="volume">${esc(volume)} <small>GB</small></div>
+    <div class="duration">${esc(days)} روز اعتبار</div>
+    <div class="price">${money(price)} <small>تومان</small></div>
+    <ul><li>ثبت سفارش از پنل مشتری</li><li>مدیریت اشتراک در حساب کاربری</li><li>پیگیری وضعیت سفارش</li></ul>
+    <a class="btn ${i===1?'btn-primary':'btn-ghost'}" href="customer.html">انتخاب این پلن</a>
+   </article>`;
+  }).join('');
  }catch(error){
-  plans=[];
-  status.textContent="دریافت پلن‌ها ناموفق بود. لطفاً دوباره تلاش کن.";
- }
- renderPlans();
-}
-
-document.querySelectorAll("#durationControls button").forEach(button=>{
- button.addEventListener("click",()=>{
-  document.querySelectorAll("#durationControls button").forEach(b=>b.classList.remove("active"));
-  button.classList.add("active");
-  selectedDays=Number(button.dataset.days);
-  renderPlans();
- });
-});
-
-function showAuthMessage(message,type="info"){
- $("authMessage").textContent=message;
- $("authMessage").className="auth-message show "+type;
-}
-function clearAuthMessage(){
- $("authMessage").textContent="";
- $("authMessage").className="auth-message";
-}
-function openModal(){
- $("loginModal").classList.add("show");
- $("loginModal").setAttribute("aria-hidden","false");
- switchAuthMode("login");
- setTimeout(()=>$("loginEmail").focus(),50);
-}
-function closeModal(){
- $("loginModal").classList.remove("show");
- $("loginModal").setAttribute("aria-hidden","true");
-}
-function switchAuthMode(mode){
- authMode=mode==="register"?"register":"login";
- clearAuthMessage();
- $("nameField").hidden=authMode!=="register";
- $("authTitle").textContent=authMode==="register"?"ساخت حساب مشتری":"ورود مشتریان";
- $("authDescription").textContent=authMode==="register"
-  ?"برای ساخت حساب، ایمیل و رمز عبور حداقل ۱۲ کاراکتری وارد کن."
-  :"برای ورود به حساب، ایمیل و رمز عبورت را وارد کن.";
- $("authSubmit").textContent=authMode==="register"?"ساخت حساب جدید":"ورود به حساب";
- $("loginPassword").autocomplete=authMode==="register"?"new-password":"current-password";
- $("authSwitch").replaceChildren(document.createTextNode(authMode==="register"?"قبلاً حساب ساخته‌ای؟ ":"حساب نداری؟ "));
- const button=document.createElement("button");
- button.type="button";
- button.textContent=authMode==="register"?"ورود به حساب":"ساخت حساب جدید";
- button.addEventListener("click",()=>switchAuthMode(authMode==="register"?"login":"register"));
- $("authSwitch").append(button);
-}
-
-async function apiRequest(path,options={}){
- const response=await fetch(path,{
-  method:options.method||"GET",
-  credentials:"include",
-  cache:"no-store",
-  headers:{
-   Accept:"application/json",
-   ...(options.body?{"Content-Type":"application/json"}:{}),
-   ...(options.headers||{})
-  },
-  body:options.body?JSON.stringify(options.body):undefined
- });
- let data={};
- try{data=await response.json()}catch(_){}
- if(!response.ok||data.success===false){
-  throw new Error(data.message||data.error||"درخواست انجام نشد. دوباره تلاش کن.");
- }
- return data;
-}
-
-async function hasCustomerSession(){
- try{
-  const data=await apiRequest(API.me);
-  if(data.customer&&data.customer.email){
-   currentCustomer=data.customer;
-   $("accountButton").textContent="حساب من";
-   return true;
-  }
- }catch(_){}
- currentCustomer=null;
- $("accountButton").textContent="ورود مشتری";
- return false;
-}
-
-async function submitAuth(){
- if(authBusy)return;
- const emailInput=$("loginEmail");
- const passwordInput=$("loginPassword");
- const email=emailInput.value.trim().toLowerCase();
- const password=passwordInput.value;
-
- if(!email||!emailInput.checkValidity()){
-  showAuthMessage("لطفاً یک ایمیل معتبر وارد کن.","error");
-  emailInput.focus();
-  return;
- }
- if(password.length<12||password.length>128){
-  showAuthMessage("رمز عبور باید حداقل ۱۲ و حداکثر ۱۲۸ کاراکتر باشد.","error");
-  passwordInput.focus();
-  return;
- }
-
- authBusy=true;
- $("authSubmit").disabled=true;
- $("authSubmit").textContent="در حال بررسی...";
- clearAuthMessage();
-
- try{
-  let data;
-  if(authMode==="register"){
-   const body={email,password};
-   const display_name=$("registerName").value.trim();
-   if(display_name)body.display_name=display_name;
-   data=await apiRequest(API.register,{method:"POST",body});
-  }else{
-   data=await apiRequest(API.login,{method:"POST",body:{email,password}});
-  }
-
-  let customer=data.customer;
-  if(!customer||!customer.email){
-   const me=await apiRequest(API.me);
-   customer=me.customer;
-  }
-  if(!customer||!customer.email)throw new Error("نشست مشتری تأیید نشد. دوباره تلاش کن.");
-
-  currentCustomer=customer;
-  $("accountButton").textContent="حساب من";
-  closeModal();
-  window.location.assign(customerUrl());
- }catch(error){
-  showAuthMessage(error.message||"ارتباط با سرور برقرار نشد.","error");
- }finally{
-  authBusy=false;
-  $("authSubmit").disabled=false;
-  $("authSubmit").textContent=authMode==="register"?"ساخت حساب جدید":"ورود به حساب";
+  grid.innerHTML='<div class="empty">دریافت پلن‌ها با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کن.</div>';
  }
 }
-
-/* Dashboard navigation */
-function switchDashboardView(view){
- const allowed=["home","shop","orders","features","faq"];
- const target=allowed.includes(view)?view:"home";
-
- document.querySelectorAll(".dashboard-view").forEach(section=>{
-  section.classList.toggle("active-view",section.id===target);
- });
- document.querySelectorAll(".sidebar-link[data-view]").forEach(button=>{
-  button.classList.toggle("active",button.dataset.view===target);
- });
-
- document.body.classList.remove("sidebar-open");
- window.scrollTo({top:0,behavior:"smooth"});
-}
-
-document.querySelectorAll(".sidebar-link[data-view]").forEach(button=>{
- button.addEventListener("click",()=>switchDashboardView(button.dataset.view));
-});
-document.querySelectorAll("[data-go]").forEach(button=>{
- button.addEventListener("click",()=>switchDashboardView(button.dataset.go));
-});
-
-$("brandHome").addEventListener("click",event=>{
- event.preventDefault();
- switchDashboardView("home");
-});
-
-$("mobileMenuToggle").addEventListener("click",()=>{
- document.body.classList.toggle("sidebar-open");
-});
-$("sidebarOverlay").addEventListener("click",()=>{
- document.body.classList.remove("sidebar-open");
-});
-
-$("accountButton").addEventListener("click",async()=>{
- if(await hasCustomerSession()){
-  window.location.assign(customerUrl());
- }else{
-  openModal();
- }
-});
-
-$("sidebarAccount").addEventListener("click",()=>{
- document.body.classList.remove("sidebar-open");
- $("accountButton").click();
-});
-$("ordersAccount").addEventListener("click",()=>$("accountButton").click());
-
-$("closeModal").addEventListener("click",closeModal);
-$("loginModal").addEventListener("click",event=>{
- if(event.target===$("loginModal"))closeModal();
-});
-document.addEventListener("keydown",event=>{
- if(event.key==="Escape"){
-  closeModal();
-  document.body.classList.remove("sidebar-open");
- }
-});
-
-$("authSubmit").addEventListener("click",submitAuth);
-$("loginPassword").addEventListener("keydown",event=>{
- if(event.key==="Enter")submitAuth();
-});
-$("loginEmail").addEventListener("keydown",event=>{
- if(event.key==="Enter")$("loginPassword").focus();
-});
-
+document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('navLinks').classList.toggle('open'));
+document.querySelectorAll('#navLinks a').forEach(a=>a.addEventListener('click',()=>document.getElementById('navLinks').classList.remove('open')));
 loadPlans();
-hasCustomerSession();
 </script>
 </body>
 </html>
