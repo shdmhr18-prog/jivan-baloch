@@ -5,776 +5,352 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080a12">
-<title>JIVAN BALOCH | Staff Command Center</title>
+<title>JIVAN PING | Staff Center</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 *{box-sizing:border-box}
-:root{
-  --bg:#080a12;--panel:#101827;--panel2:#0b1421;
-  --line:#26384d;--text:#edf5ff;--muted:#91a7c0;
-  --cyan:#00e5ff;--blue:#397dff;--green:#73edbd;
-  --red:#ff9eaf;--purple:#bd9aff
-}
-body{
-  margin:0;min-height:100vh;color:var(--text);
-  background:
-    radial-gradient(ellipse at 10% 5%,#102b46 0,transparent 38%),
-    radial-gradient(ellipse at 90% 90%,#24113d 0,transparent 38%),var(--bg);
-  font-family:Tahoma,Arial,sans-serif
-}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-.hidden{display:none!important}
-.wrap{width:min(1250px,94%);margin:28px auto 60px}
-.brand{text-align:center;margin-bottom:25px}
-.logo{
-  display:inline-grid;place-items:center;width:58px;height:58px;
-  border:1px solid var(--cyan);border-radius:18px;color:var(--cyan);
-  font-size:22px;font-weight:bold;box-shadow:0 0 30px #00e5ff30
-}
-.brand h1{font-size:22px;letter-spacing:1px;margin:12px 0 6px}
-.brand p{font-size:11px;color:var(--muted);letter-spacing:2px;margin:0}
-.panel{
-  background:#101725ee;border:1px solid var(--line);
-  border-radius:18px;padding:22px;box-shadow:0 18px 55px #0005
-}
-.login{max-width:430px;margin:35px auto}
-h2{font-size:18px;margin:0 0 17px}
-h3{font-size:15px;margin:0}
-.note{font-size:12px;color:var(--muted);line-height:2}
-.field{margin:15px 0}
-label{display:block;font-size:12px;color:#aabbd0;margin-bottom:8px}
-input,select,textarea{
-  width:100%;padding:12px;border-radius:10px;
-  border:1px solid #30445c;background:#080f1b;color:white;outline:none
-}
-input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #00d9ff18}
-textarea{min-height:110px;resize:vertical}
-.btn{
-  border:0;border-radius:10px;padding:12px 16px;
-  background:linear-gradient(100deg,#00cde9,#397dff);
-  color:#04111b;font-weight:bold
-}
-.btn:hover{filter:brightness(1.1)}
-.btn:disabled{opacity:.5;cursor:wait}
-.btn.secondary{background:#26364b;color:#e8f4ff}
-.btn.danger{background:#6e2635;color:white}
-.btn.small{padding:8px 11px;font-size:11px}
-.btn.full{width:100%}
-.message{
-  padding:12px;border-radius:10px;font-size:12px;margin:14px 0;
-  background:#17283b;color:#bdeaff;line-height:1.9
-}
-.message.error{background:#451e2a;color:#ffc5d0}
-.message.success{background:#12352d;color:#a5f5d6}
-.top{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:15px;flex-wrap:wrap;margin-bottom:20px
-}
-.top p{font-size:12px;color:var(--muted);margin:7px 0}
-.role{
-  display:inline-block;padding:7px 12px;border-radius:30px;
-  background:#12374a;color:#63eaff;font-size:11px;margin-left:8px
-}
-.nav{
-  display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 20px;
-  padding:10px;background:#0a1320;border:1px solid var(--line);border-radius:14px
-}
-.nav button{
-  border:1px solid transparent;background:transparent;color:#a9bdd3;
-  border-radius:9px;padding:10px 13px;font-size:12px
-}
-.nav button.active{background:#12374a;border-color:#087d9a;color:#72edff}
-.view{display:none}
-.view.active{display:block}
+:root{--bg:#070c16;--panel:#101a2b;--line:#243a55;--text:#edf5ff;--muted:#91a7c0;--cyan:#45dcff;--blue:#7183ff}
+body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 12% 0%,#123b5a66,transparent 36%),radial-gradient(ellipse at 92% 85%,#39215b44,transparent 38%),var(--bg);font-family:Vazirmatn,Tahoma,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}.hidden{display:none!important}
+.wrap{width:min(1320px,96%);margin:22px auto 55px}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:20px;padding:13px 17px;border:1px solid var(--line);border-radius:18px;background:#101b2cdd}
+.logo{display:grid;place-items:center;width:48px;height:48px;border:1px solid #45dcff88;border-radius:15px;color:var(--cyan);font-size:18px;font-weight:900;background:#45dcff12}
+.brand h1{font-size:17px;margin:0 0 3px}.brand p{font-size:10px;color:var(--muted);margin:0;letter-spacing:1.5px}
+.panel{background:linear-gradient(145deg,#111d30f5,#0d1728f5);border:1px solid var(--line);border-radius:19px;padding:21px;box-shadow:0 18px 55px #0004}
+.login{max-width:440px;margin:55px auto}
+h2{font-size:18px;margin:0 0 15px}h3{font-size:14px;margin:0}.note{font-size:12px;color:var(--muted);line-height:2}
+.field{margin:15px 0}label{display:block;font-size:12px;color:#aabbd0;margin-bottom:8px}
+input,select,textarea{width:100%;padding:12px 13px;border-radius:12px;border:1px solid #30445c;background:#080f1b;color:white;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #00d9ff18}textarea{min-height:110px;resize:vertical}
+.btn{border:0;border-radius:11px;padding:11px 16px;background:linear-gradient(100deg,#45dcff,#7183ff);color:#06111e;font-weight:800;transition:.18s}
+.btn:hover{filter:brightness(1.09);transform:translateY(-1px)}.btn:disabled{opacity:.5;cursor:wait;transform:none}.btn.secondary{background:#1b2b42;color:#e8f4ff;border:1px solid #304761}.btn.danger{background:#6e2635;color:white}.btn.small{padding:8px 11px;font-size:11px}.btn.full{width:100%}
+.message{padding:12px 14px;border-radius:12px;font-size:12px;margin:14px 0;background:#17283b;color:#bdeaff;line-height:1.9;border:1px solid #2d506a}.message.error{background:#451e2a;color:#ffc5d0;border-color:#783449}.message.success{background:#12352d;color:#a5f5d6;border-color:#23664e}
+.top{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:16px}.top p{font-size:12px;color:var(--muted);margin:7px 0}
+.role{display:inline-block;padding:7px 12px;border-radius:30px;background:#12374a;color:#63eaff;font-size:11px;margin-left:8px;border:1px solid #17617a}
+.nav{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 20px;padding:9px;background:#091321;border:1px solid var(--line);border-radius:15px;position:sticky;top:8px;z-index:5;backdrop-filter:blur(14px)}
+.nav button{border:1px solid transparent;background:transparent;color:#a9bdd3;border-radius:10px;padding:10px 13px;font-size:12px}
+.nav button:hover{background:#15263b;color:white}.nav button.active{background:linear-gradient(100deg,#123b50,#202b55);border-color:#087d9a;color:#72edff}
+.view{display:none}.view.active{display:block;animation:fade .22s ease}@keyframes fade{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
-.stat{
-  background:var(--panel2);border:1px solid var(--line);
-  border-radius:14px;padding:17px;min-height:105px
-}
-.stat span{display:block;color:var(--muted);font-size:11px}
-.stat strong{display:block;font-size:24px;margin-top:13px;color:var(--cyan)}
-.stat small{display:block;color:var(--muted);font-size:10px;margin-top:6px}
-.section{margin-top:18px}
-.section-head{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:12px;flex-wrap:wrap;margin-bottom:15px
-}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.tools input,.tools select{width:auto;min-width:150px}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
-th,td{text-align:right;padding:13px 10px;border-bottom:1px solid #26364a;vertical-align:middle}
-th{color:#8fa9c5;font-weight:normal;white-space:nowrap}
-td{color:#e2edfa}
+.stat{background:linear-gradient(145deg,#111f33,#0b1525);border:1px solid var(--line);border-radius:16px;padding:17px;min-height:105px}
+.stat span{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;font-size:24px;margin-top:13px;color:var(--cyan);font-weight:900}.stat small{display:block;color:var(--muted);font-size:10px;margin-top:6px}
+.section{margin-top:18px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tools input,.tools select{width:auto;min-width:150px}
+.table-wrap{overflow-x:auto;border:1px solid #26384d;border-radius:13px;background:#0b1421}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{text-align:right;padding:13px 10px;border-bottom:1px solid #26364a;vertical-align:middle}th{color:#8fa9c5;font-weight:600;white-space:nowrap;background:#111e30}td{color:#e2edfa}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#142238}
 .empty{color:var(--muted);text-align:center;padding:25px;font-size:12px}
-.status{font-size:10px;border-radius:20px;padding:5px 9px;white-space:nowrap}
-.active,.paid,.open{background:#123c30;color:#8ef0c2}
-.blocked,.failed,.closed,.cancelled{background:#49232e;color:#ffb5c3}
-.pending{background:#4a3a1b;color:#ffe0a0}
-.refunded{background:#30254b;color:#d2b7ff}
-.actions{display:flex;gap:6px;flex-wrap:wrap}
-.pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:15px}
-.pagination span{font-size:11px;color:var(--muted)}
-.ticket-detail{
-  background:#0b1421;border:1px solid var(--line);
-  border-radius:13px;padding:16px;margin-top:15px
-}
-.chat-message{
-  padding:12px;border-radius:10px;background:#142237;
-  margin:9px 0;font-size:12px;line-height:2;overflow-wrap:anywhere
-}
+.status{font-size:10px;border-radius:20px;padding:5px 9px;white-space:nowrap;display:inline-block}
+.status.active,.status.paid,.status.open{background:#123c30;color:#8ef0c2}.status.blocked,.status.failed,.status.closed,.status.cancelled{background:#49232e;color:#ffb5c3}.status.pending{background:#4a3a1b;color:#ffe0a0}.status.refunded{background:#30254b;color:#d2b7ff}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:15px}.pagination span{font-size:11px;color:var(--muted)}
+.ticket-detail{background:#0b1421;border:1px solid var(--line);border-radius:15px;padding:16px;margin-top:15px}
+.chat-message{padding:12px;border-radius:12px;background:#142237;margin:9px 0;font-size:12px;line-height:2;overflow-wrap:anywhere;border:1px solid #263b56}
 .chat-message small{display:block;color:var(--muted);margin-bottom:5px}
-.chart-list{display:grid;gap:9px}
-.chart-row{
-  display:flex;justify-content:space-between;gap:12px;
-  padding:12px;background:#0b1421;border:1px solid var(--line);
-  border-radius:10px;font-size:12px
-}
+.chart-list{display:grid;gap:9px}.chart-row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:#0b1421;border:1px solid var(--line);border-radius:11px;font-size:12px}
 .footer{text-align:center;color:#637a95;font-size:10px;margin-top:25px}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){
-  .wrap{margin:18px auto}.panel{padding:15px}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .stat{padding:13px}.stat strong{font-size:20px}
-  .nav{display:grid;grid-template-columns:repeat(2,1fr)}
-  .nav button{width:100%}
-  .tools input,.tools select{width:100%}
-  .tools>*{flex:1}
-}
+@media(max-width:560px){.wrap{width:94%;margin:12px auto 35px}.brand{padding:11px 13px}.brand h1{font-size:15px}.panel{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px;min-height:96px}.stat strong{font-size:20px}.nav{display:grid;grid-template-columns:repeat(2,1fr);top:4px}.nav button{width:100%;padding:9px 5px}.tools input,.tools select{width:100%;min-width:0}.tools>*{flex:1}.login{margin:35px auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="brand">
-    <div class="logo">JB</div>
-    <h1>JIVAN BALOCH</h1>
-    <p>GAMING NETWORK · STAFF COMMAND CENTER</p>
-  </header>
+<header class="brand"><div class="logo">JP</div><div><h1>JIVAN PING</h1><p>GAMING NETWORK · STAFF CONTROL CENTER</p></div></header>
 
-  <section id="loginPanel" class="panel login">
-    <h2>ورود کارکنان</h2>
-    <p class="note">برای ورود، اطلاعات حسابی را وارد کنید که مالک یا مدیر برای شما ساخته است.</p>
-    <form id="loginForm">
-      <div class="field">
-        <label for="email">ایمیل</label>
-        <input id="email" type="email" autocomplete="username" required placeholder="name@example.com">
-      </div>
-      <div class="field">
-        <label for="password">رمز عبور</label>
-        <input id="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128" placeholder="حداقل ۱۲ کاراکتر">
-      </div>
-      <button id="loginButton" class="btn full" type="submit">ورود به پنل</button>
-    </form>
-    <div id="loginMessage" class="message hidden" role="status"></div>
-  </section>
+<section id="loginPanel" class="panel login">
+<h2>ورود کارکنان</h2>
+<p class="note">برای ورود، اطلاعات حسابی را وارد کنید که مالک یا مدیر برای شما ساخته است.</p>
+<form id="loginForm">
+<div class="field"><label for="email">ایمیل</label><input id="email" type="email" autocomplete="username" required placeholder="name@example.com"></div>
+<div class="field"><label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128" placeholder="حداقل ۱۲ کاراکتر"></div>
+<button id="loginButton" class="btn full" type="submit">ورود به پنل</button>
+</form>
+<div id="loginMessage" class="message hidden" role="status"></div>
+</section>
 
-  <section id="dashboard" class="hidden">
-    <div class="panel">
-      <div class="top">
-        <div>
-          <h2 id="welcome">پنل کارکنان</h2>
-          <p id="accountEmail"></p>
-        </div>
-        <div>
-          <span id="roleBadge" class="role"></span>
-          <button id="logoutButton" class="btn secondary small">خروج</button>
-        </div>
-      </div>
+<section id="dashboard" class="hidden">
+<div class="panel">
+<div class="top"><div><h2 id="welcome">پنل کارکنان</h2><p id="accountEmail"></p></div><div><span id="roleBadge" class="role"></span><button id="logoutButton" class="btn secondary small">خروج</button></div></div>
+<div id="dashboardMessage" class="message hidden" role="status"></div>
 
-      <div id="dashboardMessage" class="message hidden" role="status"></div>
+<div id="managerArea" class="hidden">
+<nav class="nav" id="managerNav">
+<button class="active" data-view="overview">نمای کلی</button>
+<button data-view="orders">سفارش‌ها</button>
+<button data-view="customers">مشتریان</button>
+<button data-view="subscriptions">اشتراک‌ها</button>
+<button data-view="tickets">پشتیبانی</button>
+<button data-view="reports">گزارش‌ها</button>
+<button data-view="admins">ادمین‌های من</button>
+</nav>
 
-      <div id="managerArea" class="hidden">
-        <nav class="nav" id="managerNav">
-          <button class="active" data-view="overview">نمای کلی</button>
-          <button data-view="orders">سفارش‌ها</button>
-          <button data-view="customers">مشتریان</button>
-          <button data-view="subscriptions">اشتراک‌ها</button>
-          <button data-view="tickets">پشتیبانی</button>
-          <button data-view="reports">گزارش‌ها</button>
-          <button data-view="admins">ادمین‌های من</button>
-        </nav>
+<section id="view-overview" class="view active">
+<div class="section-head"><h2>داشبورد مدیریتی</h2><button class="btn secondary small" data-refresh="overview">به‌روزرسانی</button></div>
+<div class="grid">
+<div class="stat"><span>کل سفارش‌ها</span><strong id="ovOrders">۰</strong><small id="ovPending">در انتظار: ۰</small></div>
+<div class="stat"><span>مشتریان</span><strong id="ovCustomers">۰</strong><small id="ovActiveCustomers">فعال: ۰</small></div>
+<div class="stat"><span>اشتراک‌ها</span><strong id="ovSubs">۰</strong><small id="ovActiveSubs">فعال: ۰</small></div>
+<div class="stat"><span>تیکت‌های پشتیبانی</span><strong id="ovTickets">۰</strong><small id="ovOpenTickets">باز: ۰</small></div>
+<div class="stat"><span>درآمد سفارش‌های پرداخت‌شده</span><strong id="ovRevenue">۰</strong><small>تومان</small></div>
+<div class="stat"><span>ادمین‌های زیرمجموعه</span><strong id="ovAdmins">۰</strong><small id="ovActiveAdmins">فعال: ۰</small></div>
+</div>
+<div class="panel section"><h3>وضعیت حساب مدیر</h3><p class="note">حساب شما فعال است. مدیریت مالک و قیمت پلن‌ها فقط در اختیار مالک سایت است.</p></div>
+</section>
 
-        <section id="view-overview" class="view active">
-          <div class="section-head">
-            <h2>داشبورد مدیریتی</h2>
-            <button class="btn secondary small" data-refresh="overview">به‌روزرسانی</button>
-          </div>
-          <div class="grid">
-            <div class="stat"><span>کل سفارش‌ها</span><strong id="ovOrders">۰</strong><small id="ovPending">در انتظار: ۰</small></div>
-            <div class="stat"><span>مشتریان</span><strong id="ovCustomers">۰</strong><small id="ovActiveCustomers">فعال: ۰</small></div>
-            <div class="stat"><span>اشتراک‌ها</span><strong id="ovSubs">۰</strong><small id="ovActiveSubs">فعال: ۰</small></div>
-            <div class="stat"><span>تیکت‌های پشتیبانی</span><strong id="ovTickets">۰</strong><small id="ovOpenTickets">باز: ۰</small></div>
-            <div class="stat"><span>درآمد سفارش‌های پرداخت‌شده</span><strong id="ovRevenue">۰</strong><small>تومان</small></div>
-            <div class="stat"><span>ادمین‌های زیرمجموعه</span><strong id="ovAdmins">۰</strong><small id="ovActiveAdmins">فعال: ۰</small></div>
-          </div>
-          <div class="panel section">
-            <h3>وضعیت حساب مدیر</h3>
-            <p class="note">حساب شما فعال است. امکانات این پنل به عملیات روزمره محدود است؛ مدیریت مالک و قیمت پلن‌ها فقط در اختیار مالک سایت است.</p>
-          </div>
-        </section>
+<section id="view-orders" class="view">
+<div class="section-head"><h2>مدیریت سفارش‌ها</h2><button class="btn secondary small" data-refresh="orders">به‌روزرسانی</button></div>
+<div class="tools"><input id="orderSearch" placeholder="جست‌وجو: شناسه، تلفن یا نام"><select id="orderStatus"><option value="">همه وضعیت‌ها</option><option value="pending">در انتظار</option><option value="paid">پرداخت‌شده</option><option value="cancelled">لغوشده</option><option value="refunded">بازپرداخت‌شده</option><option value="failed">ناموفق</option></select><button class="btn small" id="orderSearchButton">جست‌وجو</button></div>
+<div class="table-wrap"><table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+<div id="orderEmpty" class="empty hidden">سفارشی پیدا نشد.</div>
+<div class="pagination"><button class="btn secondary small" id="orderPrev">قبلی</button><span id="orderPage">صفحه ۱</span><button class="btn secondary small" id="orderNext">بعدی</button></div>
+</section>
 
-        <section id="view-orders" class="view">
-          <div class="section-head"><h2>مدیریت سفارش‌ها</h2><button class="btn secondary small" data-refresh="orders">به‌روزرسانی</button></div>
-          <div class="tools">
-            <input id="orderSearch" placeholder="جست‌وجو: شناسه، تلفن یا نام">
-            <select id="orderStatus">
-              <option value="">همه وضعیت‌ها</option>
-              <option value="pending">در انتظار</option>
-              <option value="paid">پرداخت‌شده</option>
-              <option value="cancelled">لغوشده</option>
-              <option value="refunded">بازپرداخت‌شده</option>
-              <option value="failed">ناموفق</option>
-            </select>
-            <button class="btn small" id="orderSearchButton">جست‌وجو</button>
-          </div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
-            <tbody id="orderRows"></tbody>
-          </table></div>
-          <div id="orderEmpty" class="empty hidden">سفارشی پیدا نشد.</div>
-          <div class="pagination"><button class="btn secondary small" id="orderPrev">قبلی</button><span id="orderPage">صفحه ۱</span><button class="btn secondary small" id="orderNext">بعدی</button></div>
-        </section>
+<section id="view-customers" class="view">
+<div class="section-head"><h2>مشتریان</h2><button class="btn secondary small" data-refresh="customers">به‌روزرسانی</button></div>
+<div class="tools"><input id="customerSearch" placeholder="جست‌وجوی تلفن، نام یا ایمیل"><button class="btn small" id="customerSearchButton">جست‌وجو</button></div>
+<div class="table-wrap"><table><thead><tr><th>نام</th><th>تلفن</th><th>ایمیل</th><th>وضعیت</th><th>سفارش‌ها</th><th>اشتراک‌ها</th><th>عضویت</th></tr></thead><tbody id="customerRows"></tbody></table></div>
+<div id="customerEmpty" class="empty hidden">مشتری‌ای پیدا نشد.</div>
+<div class="pagination"><button class="btn secondary small" id="customerPrev">قبلی</button><span id="customerPage">صفحه ۱</span><button class="btn secondary small" id="customerNext">بعدی</button></div>
+</section>
 
-        <section id="view-customers" class="view">
-          <div class="section-head"><h2>مشتریان</h2><button class="btn secondary small" data-refresh="customers">به‌روزرسانی</button></div>
-          <div class="tools">
-            <input id="customerSearch" placeholder="جست‌وجوی تلفن، نام یا ایمیل">
-            <button class="btn small" id="customerSearchButton">جست‌وجو</button>
-          </div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>نام</th><th>تلفن</th><th>ایمیل</th><th>وضعیت</th><th>سفارش‌ها</th><th>اشتراک‌ها</th><th>عضویت</th></tr></thead>
-            <tbody id="customerRows"></tbody>
-          </table></div>
-          <div id="customerEmpty" class="empty hidden">مشتری‌ای پیدا نشد.</div>
-          <div class="pagination"><button class="btn secondary small" id="customerPrev">قبلی</button><span id="customerPage">صفحه ۱</span><button class="btn secondary small" id="customerNext">بعدی</button></div>
-        </section>
+<section id="view-subscriptions" class="view">
+<div class="section-head"><h2>اشتراک‌ها</h2><button class="btn secondary small" data-refresh="subscriptions">به‌روزرسانی</button></div>
+<div class="table-wrap"><table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>وضعیت</th><th>شروع</th><th>انقضا</th><th>مصرف</th></tr></thead><tbody id="subscriptionRows"></tbody></table></div>
+<div id="subscriptionEmpty" class="empty hidden">اشتراکی ثبت نشده است.</div>
+<div class="pagination"><button class="btn secondary small" id="subscriptionPrev">قبلی</button><span id="subscriptionPage">صفحه ۱</span><button class="btn secondary small" id="subscriptionNext">بعدی</button></div>
+</section>
 
-        <section id="view-subscriptions" class="view">
-          <div class="section-head"><h2>اشتراک‌ها</h2><button class="btn secondary small" data-refresh="subscriptions">به‌روزرسانی</button></div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>وضعیت</th><th>شروع</th><th>انقضا</th><th>مصرف</th></tr></thead>
-            <tbody id="subscriptionRows"></tbody>
-          </table></div>
-          <div id="subscriptionEmpty" class="empty hidden">اشتراکی ثبت نشده است.</div>
-          <div class="pagination"><button class="btn secondary small" id="subscriptionPrev">قبلی</button><span id="subscriptionPage">صفحه ۱</span><button class="btn secondary small" id="subscriptionNext">بعدی</button></div>
-        </section>
+<section id="view-tickets" class="view">
+<div class="section-head"><h2>پشتیبانی مشتریان</h2><button class="btn secondary small" data-refresh="tickets">به‌روزرسانی</button></div>
+<div class="tools"><input id="ticketSearch" placeholder="جست‌وجوی موضوع، تلفن یا شناسه"><select id="ticketStatus"><option value="">همه تیکت‌ها</option><option value="open">باز</option><option value="closed">بسته</option></select><button class="btn small" id="ticketSearchButton">جست‌وجو</button></div>
+<div class="table-wrap"><table><thead><tr><th>موضوع</th><th>تلفن مشتری</th><th>دسته‌بندی</th><th>پیام‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="ticketRows"></tbody></table></div>
+<div id="ticketEmpty" class="empty hidden">تیکتی پیدا نشد.</div>
+<div class="pagination"><button class="btn secondary small" id="ticketPrev">قبلی</button><span id="ticketPage">صفحه ۱</span><button class="btn secondary small" id="ticketNext">بعدی</button></div>
+<div id="ticketDetail" class="ticket-detail hidden">
+<div class="section-head"><h3 id="ticketTitle">جزئیات تیکت</h3><button class="btn secondary small" id="closeTicketDetail">بستن جزئیات</button></div>
+<div id="ticketMessages"></div>
+<form id="replyForm"><div class="field"><label for="replyText">پاسخ مدیر</label><textarea id="replyText" maxlength="5000" required placeholder="متن پاسخ را بنویسید..."></textarea></div><button class="btn" id="replyButton" type="submit">ارسال پاسخ</button> <button class="btn secondary small" id="ticketToggleButton" type="button">بستن تیکت</button></form>
+</div>
+</section>
 
-        <section id="view-tickets" class="view">
-          <div class="section-head"><h2>پشتیبانی مشتریان</h2><button class="btn secondary small" data-refresh="tickets">به‌روزرسانی</button></div>
-          <div class="tools">
-            <input id="ticketSearch" placeholder="جست‌وجوی موضوع، تلفن یا شناسه">
-            <select id="ticketStatus">
-              <option value="">همه تیکت‌ها</option>
-              <option value="open">باز</option>
-              <option value="closed">بسته</option>
-            </select>
-            <button class="btn small" id="ticketSearchButton">جست‌وجو</button>
-          </div>
-          <div class="table-wrap"><table>
-            <thead><tr><th>موضوع</th><th>تلفن مشتری</th><th>دسته‌بندی</th><th>پیام‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead>
-            <tbody id="ticketRows"></tbody>
-          </table></div>
-          <div id="ticketEmpty" class="empty hidden">تیکتی پیدا نشد.</div>
-          <div class="pagination"><button class="btn secondary small" id="ticketPrev">قبلی</button><span id="ticketPage">صفحه ۱</span><button class="btn secondary small" id="ticketNext">بعدی</button></div>
+<section id="view-reports" class="view">
+<div class="section-head"><h2>گزارش‌های مدیریتی</h2><button class="btn secondary small" data-refresh="reports">به‌روزرسانی</button></div>
+<div class="panel section"><h3>گزارش درآمد روزانه · ۳۰ روز اخیر</h3><div id="dailyReports" class="chart-list section"><div class="empty">در حال دریافت اطلاعات...</div></div></div>
+<div class="panel section"><h3>گزارش درآمد ماهانه · ۱۲ ماه اخیر</h3><div id="monthlyReports" class="chart-list section"><div class="empty">در حال دریافت اطلاعات...</div></div></div>
+<div class="grid section"><div class="panel"><h3>وضعیت سفارش‌ها</h3><div id="orderStatusReports" class="chart-list section"></div></div><div class="panel"><h3>وضعیت تیکت‌ها</h3><div id="supportStatusReports" class="chart-list section"></div></div></div>
+<p class="note">گزارش‌ها فقط بر اساس پرداخت‌هایی محاسبه می‌شوند که در سیستم با وضعیت پرداخت‌شده ثبت شده‌اند.</p>
+</section>
 
-          <div id="ticketDetail" class="ticket-detail hidden">
-            <div class="section-head">
-              <h3 id="ticketTitle">جزئیات تیکت</h3>
-              <button class="btn secondary small" id="closeTicketDetail">بستن جزئیات</button>
-            </div>
-            <div id="ticketMessages"></div>
-            <form id="replyForm">
-              <div class="field"><label for="replyText">پاسخ مدیر</label><textarea id="replyText" maxlength="5000" required placeholder="متن پاسخ را بنویسید..."></textarea></div>
-              <button class="btn" id="replyButton" type="submit">ارسال پاسخ</button>
-              <button class="btn secondary small" id="ticketToggleButton" type="button">بستن تیکت</button>
-            </form>
-          </div>
-        </section>
+<section id="view-admins" class="view">
+<div class="section-head"><h2>مدیریت ادمین‌های زیرمجموعه</h2><button class="btn secondary small" data-refresh="admins">به‌روزرسانی</button></div>
+<div class="grid"><div class="stat"><span>تعداد کل ادمین‌ها</span><strong id="adminCount">۰</strong></div><div class="stat"><span>وضعیت حساب مدیر</span><strong style="font-size:17px">فعال</strong></div></div>
+<div class="panel section"><h3>ساخت ادمین جدید</h3>
+<form id="createAdminForm"><div class="field"><label for="newEmail">ایمیل ادمین</label><input id="newEmail" type="email" required placeholder="admin@example.com"></div><div class="field"><label for="newPassword">رمز عبور اولیه</label><input id="newPassword" type="password" minlength="12" maxlength="128" required placeholder="حداقل ۱۲ کاراکتر"></div><button id="createButton" class="btn" type="submit">ساخت ادمین</button></form>
+</div>
+<div class="panel section"><h3>ادمین‌های زیرمجموعه من</h3><div class="table-wrap section"><table><thead><tr><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="adminRows"></tbody></table></div><div id="emptyAdmins" class="empty hidden">هنوز ادمینی برای شما ساخته نشده است.</div></div>
+</section>
+</div>
 
-        <section id="view-reports" class="view">
-          <div class="section-head"><h2>گزارش‌های مدیریتی</h2><button class="btn secondary small" data-refresh="reports">به‌روزرسانی</button></div>
-          <div class="panel section">
-            <h3>گزارش درآمد روزانه · ۳۰ روز اخیر</h3>
-            <div id="dailyReports" class="chart-list section"><div class="empty">در حال دریافت اطلاعات...</div></div>
-          </div>
-          <div class="panel section">
-            <h3>گزارش درآمد ماهانه · ۱۲ ماه اخیر</h3>
-            <div id="monthlyReports" class="chart-list section"><div class="empty">در حال دریافت اطلاعات...</div></div>
-          </div>
-          <div class="grid section">
-            <div class="panel"><h3>وضعیت سفارش‌ها</h3><div id="orderStatusReports" class="chart-list section"></div></div>
-            <div class="panel"><h3>وضعیت تیکت‌ها</h3><div id="supportStatusReports" class="chart-list section"></div></div>
-          </div>
-          <p class="note">گزارش‌ها فقط بر اساس پرداخت‌هایی محاسبه می‌شوند که در سیستم با وضعیت پرداخت‌شده ثبت شده‌اند.</p>
-        </section>
-
-        <section id="view-admins" class="view">
-          <div class="section-head"><h2>مدیریت ادمین‌های زیرمجموعه</h2><button class="btn secondary small" data-refresh="admins">به‌روزرسانی</button></div>
-          <div class="grid">
-            <div class="stat"><span>تعداد کل ادمین‌ها</span><strong id="adminCount">۰</strong></div>
-            <div class="stat"><span>وضعیت حساب مدیر</span><strong style="font-size:17px">فعال</strong></div>
-          </div>
-          <div class="panel section">
-            <h3>ساخت ادمین جدید</h3>
-            <form id="createAdminForm">
-              <div class="field"><label for="newEmail">ایمیل ادمین</label><input id="newEmail" type="email" required placeholder="admin@example.com"></div>
-              <div class="field"><label for="newPassword">رمز عبور اولیه</label><input id="newPassword" type="password" minlength="12" maxlength="128" required placeholder="حداقل ۱۲ کاراکتر"></div>
-              <button id="createButton" class="btn" type="submit">ساخت ادمین</button>
-            </form>
-          </div>
-          <div class="panel section">
-            <h3>ادمین‌های زیرمجموعه من</h3>
-            <div class="table-wrap section"><table>
-              <thead><tr><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead>
-              <tbody id="adminRows"></tbody>
-            </table></div>
-            <div id="emptyAdmins" class="empty hidden">هنوز ادمینی برای شما ساخته نشده است.</div>
-          </div>
-        </section>
-      </div>
-
-      <div id="adminArea" class="hidden">
-        <div class="panel">
-          <h2>پنل ادمین</h2>
-          <p class="note">حساب شما با نقش ادمین فعال است. ادمین زیرمجموعه مدیر خود است و اجازه ساخت مدیر یا ادمین دیگر، تغییر قیمت پلن‌ها یا دسترسی به تنظیمات مالک را ندارد. امکانات عملیاتی مخصوص ادمین هنوز در بک‌اند تعریف نشده‌اند.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-  <div class="footer">JIVAN BALOCH · GAMING NETWORK</div>
+<div id="adminArea" class="hidden"><div class="panel"><h2>پنل ادمین</h2><p class="note">حساب شما با نقش ادمین فعال است. ادمین اجازه ساخت مدیر یا ادمین دیگر، تغییر قیمت پلن‌ها یا دسترسی به تنظیمات مالک را ندارد. امکانات عملیاتی مخصوص ادمین هنوز در بک‌اند تعریف نشده‌اند.</p></div></div>
+</div>
+</section>
+<div class="footer">JIVAN PING · GAMING NETWORK</div>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-let currentStaff = null;
-let ticketSelected = null;
+const $=id=>document.getElementById(id);
+let currentStaff=null,ticketSelected=null;
+const pages={orders:1,customers:1,subscriptions:1,tickets:1};
+const pageSizes={orders:20,customers:20,subscriptions:20,tickets:20};
 
-const pages = {orders:1,customers:1,subscriptions:1,tickets:1};
-const pageSizes = {orders:20,customers:20,subscriptions:20,tickets:20};
+function fa(v){return Number(v||0).toLocaleString("fa-IR")}
+function safe(v){return v===null||v===undefined||v===""?"—":String(v)}
+function dateValue(v){if(!v)return"—";const n=Number(v);const d=new Date(n<100000000000?n*1000:n);return Number.isNaN(d.getTime())?safe(v):d.toLocaleString("fa-IR")}
+function money(v){return fa(v)+" تومان"}
+function statusText(v){return({active:"فعال",blocked:"مسدود",pending:"در انتظار",paid:"پرداخت‌شده",cancelled:"لغوشده",refunded:"بازپرداخت‌شده",failed:"ناموفق",open:"باز",closed:"بسته"})[v]||safe(v)}
+function statusBadge(v){const s=document.createElement("span");s.className="status "+String(v||"").toLowerCase();s.textContent=statusText(v);return s}
+function cell(v){const td=document.createElement("td");td.textContent=safe(v);return td}
+function rowEmpty(tbody,msg,cols){tbody.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=cols;td.className="empty";td.textContent=msg;tr.append(td);tbody.append(tr)}
+function showMessage(el,msg,type=""){el.textContent=msg;el.className="message"+(type?" "+type:"");el.classList.remove("hidden")}
+function hideMessage(el){el.classList.add("hidden");el.textContent=""}
+function dashboardMessage(msg,type=""){showMessage($("dashboardMessage"),msg,type)}
 
-function fa(value){
-  return Number(value || 0).toLocaleString("fa-IR");
-}
-function safe(value){
-  return value === null || value === undefined || value === "" ? "—" : String(value);
-}
-function dateValue(value){
-  if(!value) return "—";
-  const n = Number(value);
-  const date = new Date(n < 100000000000 ? n*1000 : n);
-  return Number.isNaN(date.getTime()) ? safe(value) : date.toLocaleString("fa-IR");
-}
-function money(value){
-  return fa(value) + " تومان";
-}
-function statusText(value){
-  const map = {
-    active:"فعال",blocked:"مسدود",pending:"در انتظار",
-    paid:"پرداخت‌شده",cancelled:"لغوشده",refunded:"بازپرداخت‌شده",
-    failed:"ناموفق",open:"باز",closed:"بسته"
-  };
-  return map[value] || safe(value);
-}
-function statusBadge(value){
-  const span = document.createElement("span");
-  span.className = "status " + String(value || "").toLowerCase();
-  span.textContent = statusText(value);
-  return span;
-}
-function cell(value){
-  const td = document.createElement("td");
-  td.textContent = safe(value);
-  return td;
-}
-function rowEmpty(tbody,message,columns){
-  tbody.replaceChildren();
-  const tr = document.createElement("tr");
-  const td = document.createElement("td");
-  td.colSpan = columns;
-  td.className = "empty";
-  td.textContent = message;
-  tr.appendChild(td);
-  tbody.appendChild(tr);
-}
-function showMessage(element,message,type=""){
-  element.textContent = message;
-  element.className = "message" + (type ? " " + type : "");
-  element.classList.remove("hidden");
-}
-function hideMessage(element){
-  element.classList.add("hidden");
-  element.textContent = "";
-}
-function dashboardMessage(message,type=""){
-  showMessage($("dashboardMessage"),message,type);
-}
 async function api(path,options={}){
-  const response = await fetch(path,{
-    credentials:"same-origin",
-    ...options,
-    headers:{
-      ...(options.body ? {"Content-Type":"application/json"} : {}),
-      ...(options.headers || {})
-    }
-  });
-  let data;
-  try{data=await response.json()}
-  catch{throw new Error("پاسخ سرور قابل خواندن نیست.")}
-  if(!response.ok || data.success===false){
-    throw new Error(data.message || "درخواست انجام نشد.");
-  }
-  return data;
+ const response=await fetch(path,{credentials:"same-origin",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
+ let data;try{data=await response.json()}catch{throw new Error("پاسخ سرور قابل خواندن نیست.")}
+ if(!response.ok||data.success===false)throw new Error(data.message||"درخواست انجام نشد.");
+ return data;
 }
-function showLogin(){
-  currentStaff=null;
-  $("dashboard").classList.add("hidden");
-  $("loginPanel").classList.remove("hidden");
-}
+function showLogin(){currentStaff=null;$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden")}
 function showDashboard(staff){
-  currentStaff=staff;
-  $("loginPanel").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  $("accountEmail").textContent=staff.email;
-  $("roleBadge").textContent=staff.role==="MANAGER"?"مدیر":"ادمین";
-  $("welcome").textContent=staff.role==="MANAGER"?"مرکز فرماندهی مدیر":"پنل ادمین";
-  $("managerArea").classList.toggle("hidden",staff.role!=="MANAGER");
-  $("adminArea").classList.toggle("hidden",staff.role!=="ADMIN");
-  if(staff.role==="MANAGER") loadOverview();
+ currentStaff=staff;$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
+ $("accountEmail").textContent=staff.email;$("roleBadge").textContent=staff.role==="MANAGER"?"مدیر":"ادمین";
+ $("welcome").textContent=staff.role==="MANAGER"?"مرکز فرماندهی مدیر":"پنل ادمین";
+ $("managerArea").classList.toggle("hidden",staff.role!=="MANAGER");$("adminArea").classList.toggle("hidden",staff.role!=="ADMIN");
+ if(staff.role==="MANAGER")loadOverview();
 }
-
 function activateView(name){
-  document.querySelectorAll("#managerNav button").forEach(b=>{
-    b.classList.toggle("active",b.dataset.view===name);
-  });
-  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
-  $("view-"+name).classList.add("active");
-  const loaders={
-    overview:loadOverview,orders:loadOrders,customers:loadCustomers,
-    subscriptions:loadSubscriptions,tickets:loadTickets,
-    reports:loadReports,admins:loadAdmins
-  };
-  if(loaders[name]) loaders[name]();
+ document.querySelectorAll("#managerNav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ $("view-"+name).classList.add("active");
+ const loaders={overview:loadOverview,orders:loadOrders,customers:loadCustomers,subscriptions:loadSubscriptions,tickets:loadTickets,reports:loadReports,admins:loadAdmins};
+ if(loaders[name])loaders[name]();
 }
+$("managerNav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)activateView(b.dataset.view)});
 
-$("managerNav").addEventListener("click",event=>{
-  const button=event.target.closest("button[data-view]");
-  if(button) activateView(button.dataset.view);
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const b=$("loginButton");hideMessage($("loginMessage"));b.disabled=true;b.textContent="در حال ورود...";
+ try{const d=await api("/api/staff/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});$("password").value="";showDashboard(d.staff)}
+ catch(err){showMessage($("loginMessage"),err.message,"error")}
+ finally{b.disabled=false;b.textContent="ورود به پنل"}
 });
-
-$("loginForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  const button=$("loginButton");
-  hideMessage($("loginMessage"));
-  button.disabled=true;
-  button.textContent="در حال ورود...";
-  try{
-    const data=await api("/api/staff/login",{
-      method:"POST",
-      body:JSON.stringify({
-        email:$("email").value.trim(),
-        password:$("password").value
-      })
-    });
-    $("password").value="";
-    showDashboard(data.staff);
-  }catch(error){
-    showMessage($("loginMessage"),error.message,"error");
-  }finally{
-    button.disabled=false;
-    button.textContent="ورود به پنل";
-  }
-});
-
 $("logoutButton").addEventListener("click",async()=>{
-  const button=$("logoutButton");
-  button.disabled=true;
-  try{
-    await api("/api/staff/logout",{method:"POST"});
-    showLogin();
-  }catch(error){
-    dashboardMessage(error.message,"error");
-  }finally{button.disabled=false}
+ const b=$("logoutButton");b.disabled=true;
+ try{await api("/api/staff/logout",{method:"POST"});showLogin()}
+ catch(e){dashboardMessage(e.message,"error")}
+ finally{b.disabled=false}
 });
 
 async function loadOverview(){
-  try{
-    const d=await api("/api/manager/overview");
-    $("ovOrders").textContent=fa(d.orders.total);
-    $("ovPending").textContent="در انتظار: "+fa(d.orders.pending);
-    $("ovCustomers").textContent=fa(d.customers.total);
-    $("ovActiveCustomers").textContent="فعال: "+fa(d.customers.active);
-    $("ovSubs").textContent=fa(d.subscriptions.total);
-    $("ovActiveSubs").textContent="فعال: "+fa(d.subscriptions.active);
-    $("ovTickets").textContent=fa(d.tickets.total);
-    $("ovOpenTickets").textContent="باز: "+fa(d.tickets.open);
-    $("ovRevenue").textContent=fa(d.paidRevenue);
-    $("ovAdmins").textContent=fa(d.admins.total);
-    $("ovActiveAdmins").textContent="فعال: "+fa(d.admins.active);
-  }catch(error){dashboardMessage(error.message,"error")}
+ try{
+  const d=await api("/api/manager/overview");
+  $("ovOrders").textContent=fa(d.orders.total);$("ovPending").textContent="در انتظار: "+fa(d.orders.pending);
+  $("ovCustomers").textContent=fa(d.customers.total);$("ovActiveCustomers").textContent="فعال: "+fa(d.customers.active);
+  $("ovSubs").textContent=fa(d.subscriptions.total);$("ovActiveSubs").textContent="فعال: "+fa(d.subscriptions.active);
+  $("ovTickets").textContent=fa(d.tickets.total);$("ovOpenTickets").textContent="باز: "+fa(d.tickets.open);
+  $("ovRevenue").textContent=fa(d.paidRevenue);$("ovAdmins").textContent=fa(d.admins.total);
+  $("ovActiveAdmins").textContent="فعال: "+fa(d.admins.active);
+ }catch(e){dashboardMessage(e.message,"error")}
 }
-
 async function loadPaged(kind,query=""){
-  const params=new URLSearchParams({
-    page:String(pages[kind]),limit:String(pageSizes[kind])
-  });
-  if(query) params.set("q",query);
-  if(kind==="orders" && $("orderStatus").value) params.set("status",$("orderStatus").value);
-  if(kind==="tickets" && $("ticketStatus").value) params.set("status",$("ticketStatus").value);
-  const data=await api("/api/manager/"+kind+"?"+params.toString());
-  const listName={orders:"orders",customers:"customers",subscriptions:"subscriptions",tickets:"tickets"}[kind];
-  const items=data[listName] || [];
-  const total=data.pagination?.total || 0;
-  const maxPage=Math.max(1,Math.ceil(total/pageSizes[kind]));
-  const prev=$(kind==="subscriptions"?"subscriptionPrev":kind+"Prev");
-  const next=$(kind==="subscriptions"?"subscriptionNext":kind+"Next");
-  const pageLabel=$(kind==="subscriptions"?"subscriptionPage":kind+"Page");
-  prev.disabled=pages[kind]<=1;
-  next.disabled=pages[kind]>=maxPage;
-  pageLabel.textContent="صفحه "+fa(pages[kind])+" از "+fa(maxPage)+" · "+fa(total)+" مورد";
-  return items;
+ const p=new URLSearchParams({page:String(pages[kind]),limit:String(pageSizes[kind])});
+ if(query)p.set("q",query);
+ if(kind==="orders"&&$("orderStatus").value)p.set("status",$("orderStatus").value);
+ if(kind==="tickets"&&$("ticketStatus").value)p.set("status",$("ticketStatus").value);
+ const d=await api("/api/manager/"+kind+"?"+p.toString());
+ const items=d[kind]||[],total=d.pagination?.total||0,max=Math.max(1,Math.ceil(total/pageSizes[kind]));
+ const prefix=kind==="subscriptions"?"subscription":kind;
+ $(prefix+"Prev").disabled=pages[kind]<=1;$(prefix+"Next").disabled=pages[kind]>=max;
+ $(prefix+"Page").textContent="صفحه "+fa(pages[kind])+" از "+fa(max)+" · "+fa(total)+" مورد";
+ return items;
 }
-
 async function loadOrders(){
-  const tbody=$("orderRows");
-  try{
-    const items=await loadPaged("orders",$("orderSearch").value.trim());
-    tbody.replaceChildren();
-    $("orderEmpty").classList.toggle("hidden",items.length>0);
-    for(const o of items){
-      const tr=document.createElement("tr");
-      tr.append(cell(o.id),cell(o.display_name || o.phone),
-        cell(o.plan_title),cell(money(o.amount_minor)));
-      const st=document.createElement("td");st.append(statusBadge(o.status));
-      tr.append(st,cell(dateValue(o.created_at)));
-      tbody.append(tr);
-    }
-    if(!items.length) rowEmpty(tbody,"سفارشی پیدا نشد.",6);
-  }catch(error){dashboardMessage(error.message,"error")}
+ const tb=$("orderRows");try{
+ const items=await loadPaged("orders",$("orderSearch").value.trim());tb.replaceChildren();
+ $("orderEmpty").classList.toggle("hidden",items.length>0);
+ for(const o of items){const tr=document.createElement("tr");tr.append(cell(o.id),cell(o.display_name||o.phone),cell(o.plan_title),cell(money(o.amount_minor)));const st=document.createElement("td");st.append(statusBadge(o.status));tr.append(st,cell(dateValue(o.created_at)));tb.append(tr)}
+ if(!items.length)rowEmpty(tb,"سفارشی پیدا نشد.",6);
+ }catch(e){dashboardMessage(e.message,"error")}
 }
 async function loadCustomers(){
-  const tbody=$("customerRows");
-  try{
-    const items=await loadPaged("customers",$("customerSearch").value.trim());
-    tbody.replaceChildren();
-    $("customerEmpty").classList.toggle("hidden",items.length>0);
-    for(const c of items){
-      const tr=document.createElement("tr");
-      tr.append(cell(c.display_name),cell(c.phone),cell(c.email));
-      const st=document.createElement("td");st.append(statusBadge(c.status));
-      tr.append(st,cell(fa(c.order_count)),cell(fa(c.subscription_count)),cell(dateValue(c.created_at)));
-      tbody.append(tr);
-    }
-    if(!items.length) rowEmpty(tbody,"مشتری‌ای پیدا نشد.",7);
-  }catch(error){dashboardMessage(error.message,"error")}
+ const tb=$("customerRows");try{
+ const items=await loadPaged("customers",$("customerSearch").value.trim());tb.replaceChildren();
+ $("customerEmpty").classList.toggle("hidden",items.length>0);
+ for(const c of items){const tr=document.createElement("tr");tr.append(cell(c.display_name),cell(c.phone),cell(c.email));const st=document.createElement("td");st.append(statusBadge(c.status));tr.append(st,cell(fa(c.order_count)),cell(fa(c.subscription_count)),cell(dateValue(c.created_at)));tb.append(tr)}
+ if(!items.length)rowEmpty(tb,"مشتری‌ای پیدا نشد.",7);
+ }catch(e){dashboardMessage(e.message,"error")}
 }
-function bytesText(value){
-  const n=Number(value||0);
-  if(n<1024*1024*1024) return (n/(1024*1024)).toFixed(1)+" MB";
-  return (n/(1024*1024*1024)).toFixed(2)+" GB";
-}
+function bytesText(v){const n=Number(v||0);return n<1073741824?(n/1048576).toFixed(1)+" MB":(n/1073741824).toFixed(2)+" GB"}
 async function loadSubscriptions(){
-  const tbody=$("subscriptionRows");
-  try{
-    const items=await loadPaged("subscriptions");
-    tbody.replaceChildren();
-    $("subscriptionEmpty").classList.toggle("hidden",items.length>0);
-    for(const s of items){
-      const tr=document.createElement("tr");
-      tr.append(cell(s.id),cell(s.display_name || s.phone),cell(s.plan_title));
-      const st=document.createElement("td");st.append(statusBadge(s.status));
-      tr.append(st,cell(dateValue(s.starts_at)),cell(dateValue(s.expires_at)),
-        cell(bytesText(s.usage_bytes)+" / "+bytesText(s.quota_bytes)));
-      tbody.append(tr);
-    }
-    if(!items.length) rowEmpty(tbody,"اشتراکی ثبت نشده است.",7);
-  }catch(error){dashboardMessage(error.message,"error")}
+ const tb=$("subscriptionRows");try{
+ const items=await loadPaged("subscriptions");tb.replaceChildren();
+ $("subscriptionEmpty").classList.toggle("hidden",items.length>0);
+ for(const s of items){const tr=document.createElement("tr");tr.append(cell(s.id),cell(s.display_name||s.phone),cell(s.plan_title));const st=document.createElement("td");st.append(statusBadge(s.status));tr.append(st,cell(dateValue(s.starts_at)),cell(dateValue(s.expires_at)),cell(bytesText(s.usage_bytes)+" / "+bytesText(s.quota_bytes)));tb.append(tr)}
+ if(!items.length)rowEmpty(tb,"اشتراکی ثبت نشده است.",7);
+ }catch(e){dashboardMessage(e.message,"error")}
 }
 async function loadTickets(){
-  const tbody=$("ticketRows");
-  try{
-    const items=await loadPaged("tickets",$("ticketSearch").value.trim());
-    tbody.replaceChildren();
-    $("ticketEmpty").classList.toggle("hidden",items.length>0);
-    for(const t of items){
-      const tr=document.createElement("tr");
-      tr.append(cell(t.subject),cell(t.phone),cell(t.category),cell(fa(t.message_count)));
-      const st=document.createElement("td");st.append(statusBadge(t.status));
-      const action=document.createElement("td");
-      const btn=document.createElement("button");
-      btn.className="btn small";btn.textContent="مشاهده و پاسخ";
-      btn.addEventListener("click",()=>openTicket(t.id));
-      action.append(btn);tr.append(st,action);tbody.append(tr);
-    }
-    if(!items.length) rowEmpty(tbody,"تیکتی پیدا نشد.",6);
-  }catch(error){dashboardMessage(error.message,"error")}
+ const tb=$("ticketRows");try{
+ const items=await loadPaged("tickets",$("ticketSearch").value.trim());tb.replaceChildren();
+ $("ticketEmpty").classList.toggle("hidden",items.length>0);
+ for(const t of items){
+ const tr=document.createElement("tr");tr.append(cell(t.subject),cell(t.phone),cell(t.category),cell(fa(t.message_count)));
+ const st=document.createElement("td");st.append(statusBadge(t.status));const td=document.createElement("td"),b=document.createElement("button");
+ b.className="btn small";b.textContent="مشاهده و پاسخ";b.addEventListener("click",()=>openTicket(t.id));td.append(b);tr.append(st,td);tb.append(tr);
+ }
+ if(!items.length)rowEmpty(tb,"تیکتی پیدا نشد.",6);
+ }catch(e){dashboardMessage(e.message,"error")}
 }
 async function openTicket(id){
-  try{
-    const d=await api("/api/manager/tickets/"+encodeURIComponent(id));
-    ticketSelected=d.ticket;
-    $("ticketDetail").classList.remove("hidden");
-    $("ticketTitle").textContent=d.ticket.subject || "جزئیات تیکت";
-    $("ticketMessages").replaceChildren();
-    for(const m of d.messages || []){
-      const box=document.createElement("div");
-      box.className="chat-message";
-      const who=document.createElement("small");
-      who.textContent=(m.sender_type==="STAFF"?"پاسخ کارکنان":"پیام مشتری")+" · "+dateValue(m.created_at);
-      const body=document.createElement("div");
-      body.textContent=m.body;
-      box.append(who,body);
-      $("ticketMessages").append(box);
-    }
-    $("ticketToggleButton").textContent=d.ticket.status==="open"?"بستن تیکت":"باز کردن تیکت";
-    $("replyText").disabled=d.ticket.status!=="open";
-    $("replyButton").disabled=d.ticket.status!=="open";
-    $("ticketDetail").scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(error){dashboardMessage(error.message,"error")}
+ try{
+ const d=await api("/api/manager/tickets/"+encodeURIComponent(id));ticketSelected=d.ticket;
+ $("ticketDetail").classList.remove("hidden");$("ticketTitle").textContent=d.ticket.subject||"جزئیات تیکت";$("ticketMessages").replaceChildren();
+ for(const m of d.messages||[]){
+ const box=document.createElement("div");box.className="chat-message";
+ const who=document.createElement("small");who.textContent=(m.sender_type==="STAFF"?"پاسخ کارکنان":"پیام مشتری")+" · "+dateValue(m.created_at);
+ const body=document.createElement("div");body.textContent=m.body;box.append(who,body);$("ticketMessages").append(box);
+ }
+ $("ticketToggleButton").textContent=d.ticket.status==="open"?"بستن تیکت":"باز کردن تیکت";
+ $("replyText").disabled=d.ticket.status!=="open";$("replyButton").disabled=d.ticket.status!=="open";
+ $("ticketDetail").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(e){dashboardMessage(e.message,"error")}
 }
-$("closeTicketDetail").addEventListener("click",()=>{
-  $("ticketDetail").classList.add("hidden");ticketSelected=null;
-});
-$("replyForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!ticketSelected) return;
-  const button=$("replyButton");
-  button.disabled=true;
-  try{
-    await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id)+"/messages",{
-      method:"POST",body:JSON.stringify({body:$("replyText").value.trim()})
-    });
-    $("replyText").value="";
-    dashboardMessage("پاسخ با موفقیت ارسال شد.","success");
-    await openTicket(ticketSelected.id);
-    await loadTickets();
-  }catch(error){dashboardMessage(error.message,"error")}
-  finally{button.disabled=false}
+$("closeTicketDetail").addEventListener("click",()=>{$("ticketDetail").classList.add("hidden");ticketSelected=null});
+$("replyForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!ticketSelected)return;const b=$("replyButton");b.disabled=true;
+ try{
+ await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id)+"/messages",{method:"POST",body:JSON.stringify({body:$("replyText").value.trim()})});
+ $("replyText").value="";dashboardMessage("پاسخ با موفقیت ارسال شد.","success");await openTicket(ticketSelected.id);await loadTickets();
+ }catch(err){dashboardMessage(err.message,"error")}finally{b.disabled=false}
 });
 $("ticketToggleButton").addEventListener("click",async()=>{
-  if(!ticketSelected) return;
-  const newStatus=ticketSelected.status==="open"?"closed":"open";
-  try{
-    await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id),{
-      method:"PATCH",body:JSON.stringify({status:newStatus})
-    });
-    dashboardMessage(newStatus==="closed"?"تیکت بسته شد.":"تیکت دوباره باز شد.","success");
-    await openTicket(ticketSelected.id);
-    await loadTickets();
-  }catch(error){dashboardMessage(error.message,"error")}
+ if(!ticketSelected)return;const status=ticketSelected.status==="open"?"closed":"open";
+ try{await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id),{method:"PATCH",body:JSON.stringify({status})});dashboardMessage(status==="closed"?"تیکت بسته شد.":"تیکت دوباره باز شد.","success");await openTicket(ticketSelected.id);await loadTickets()}
+ catch(e){dashboardMessage(e.message,"error")}
 });
-
-function reportRows(element,items,labelKey,valueKey,format){
-  const root=$(element);root.replaceChildren();
-  if(!items || !items.length){
-    const empty=document.createElement("div");empty.className="empty";
-    empty.textContent="هنوز داده‌ای ثبت نشده است.";root.append(empty);return;
-  }
-  for(const item of items){
-    const r=document.createElement("div");r.className="chart-row";
-    const left=document.createElement("span");left.textContent=safe(item[labelKey]);
-    const right=document.createElement("strong");right.textContent=format?format(item[valueKey]):fa(item[valueKey]);
-    r.append(left,right);root.append(r);
-  }
+function reportRows(id,items,labelKey,valueKey,format){
+ const root=$(id);root.replaceChildren();
+ if(!items||!items.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="هنوز داده‌ای ثبت نشده است.";root.append(empty);return}
+ for(const item of items){const r=document.createElement("div");r.className="chart-row";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=safe(item[labelKey]);b.textContent=format?format(item[valueKey]):fa(item[valueKey]);r.append(a,b);root.append(r)}
 }
 async function loadReports(){
-  try{
-    const d=await api("/api/manager/reports");
-    reportRows("dailyReports",d.daily,"day","revenue",money);
-    reportRows("monthlyReports",d.monthly,"month","revenue",money);
-    reportRows("orderStatusReports",d.orderStatus,"status","total",fa);
-    $("orderStatusReports").querySelectorAll(".chart-row span").forEach(el=>el.textContent=statusText(el.textContent));
-    reportRows("supportStatusReports",d.supportStatus,"status","total",fa);
-    $("supportStatusReports").querySelectorAll(".chart-row span").forEach(el=>el.textContent=statusText(el.textContent));
-  }catch(error){dashboardMessage(error.message,"error")}
+ try{
+ const d=await api("/api/manager/reports");
+ reportRows("dailyReports",d.daily,"day","revenue",money);reportRows("monthlyReports",d.monthly,"month","revenue",money);
+ reportRows("orderStatusReports",d.orderStatus,"status","total",fa);
+ $("orderStatusReports").querySelectorAll(".chart-row span").forEach(x=>x.textContent=statusText(x.textContent));
+ reportRows("supportStatusReports",d.supportStatus,"status","total",fa);
+ $("supportStatusReports").querySelectorAll(".chart-row span").forEach(x=>x.textContent=statusText(x.textContent));
+ }catch(e){dashboardMessage(e.message,"error")}
 }
-
 async function loadAdmins(){
-  const rows=$("adminRows");
-  rows.replaceChildren();
-  $("emptyAdmins").classList.add("hidden");
-  try{
-    const d=await api("/api/manager/admins");
-    const admins=d.admins||[];
-    $("adminCount").textContent=fa(admins.length);
-    $("ovAdmins").textContent=fa(admins.length);
-    $("ovActiveAdmins").textContent="فعال: "+fa(admins.filter(a=>a.status==="active").length);
-    if(!admins.length){
-      $("emptyAdmins").classList.remove("hidden");
-      return;
-    }
-    for(const admin of admins){
-      const tr=document.createElement("tr");
-      tr.append(cell(admin.email),cell("ادمین"));
-      const st=document.createElement("td");st.append(statusBadge(admin.status));
-      const actions=document.createElement("td");
-      const btn=document.createElement("button");
-      btn.className="btn small "+(admin.status==="active"?"danger":"secondary");
-      btn.textContent=admin.status==="active"?"مسدود کردن":"فعال کردن";
-      btn.addEventListener("click",()=>changeAdminStatus(admin.id,admin.status==="active"?"blocked":"active"));
-      actions.append(btn);tr.append(st,actions);rows.append(tr);
-    }
-  }catch(error){dashboardMessage(error.message,"error")}
+ const tb=$("adminRows");tb.replaceChildren();$("emptyAdmins").classList.add("hidden");
+ try{
+ const d=await api("/api/manager/admins"),admins=d.admins||[];$("adminCount").textContent=fa(admins.length);
+ $("ovAdmins").textContent=fa(admins.length);$("ovActiveAdmins").textContent="فعال: "+fa(admins.filter(a=>a.status==="active").length);
+ if(!admins.length){$("emptyAdmins").classList.remove("hidden");return}
+ for(const a of admins){
+ const tr=document.createElement("tr");tr.append(cell(a.email),cell("ادمین"));const st=document.createElement("td");st.append(statusBadge(a.status));
+ const td=document.createElement("td"),b=document.createElement("button");b.className="btn small "+(a.status==="active"?"danger":"secondary");b.textContent=a.status==="active"?"مسدود کردن":"فعال کردن";
+ b.addEventListener("click",()=>changeAdminStatus(a.id,a.status==="active"?"blocked":"active"));td.append(b);tr.append(st,td);tb.append(tr);
+ }
+ }catch(e){dashboardMessage(e.message,"error")}
 }
-$("createAdminForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  const button=$("createButton");
-  button.disabled=true;
-  try{
-    await api("/api/manager/admins",{
-      method:"POST",
-      body:JSON.stringify({
-        email:$("newEmail").value.trim(),
-        password:$("newPassword").value
-      })
-    });
-    $("createAdminForm").reset();
-    dashboardMessage("ادمین با موفقیت ساخته شد.","success");
-    await loadAdmins();
-    await loadOverview();
-  }catch(error){dashboardMessage(error.message,"error")}
-  finally{button.disabled=false}
+$("createAdminForm").addEventListener("submit",async e=>{
+ e.preventDefault();const b=$("createButton");b.disabled=true;
+ try{
+ await api("/api/manager/admins",{method:"POST",body:JSON.stringify({email:$("newEmail").value.trim(),password:$("newPassword").value})});
+ $("createAdminForm").reset();dashboardMessage("ادمین با موفقیت ساخته شد.","success");await loadAdmins();await loadOverview();
+ }catch(err){dashboardMessage(err.message,"error")}finally{b.disabled=false}
 });
 async function changeAdminStatus(id,status){
-  if(!confirm(status==="blocked"?"ادمین مسدود شود؟":"ادمین دوباره فعال شود؟")) return;
-  try{
-    await api("/api/manager/admins/"+encodeURIComponent(id),{
-      method:"PATCH",body:JSON.stringify({status})
-    });
-    dashboardMessage("وضعیت ادمین تغییر کرد.","success");
-    await loadAdmins();await loadOverview();
-  }catch(error){dashboardMessage(error.message,"error")}
+ if(!confirm(status==="blocked"?"ادمین مسدود شود؟":"ادمین دوباره فعال شود؟"))return;
+ try{await api("/api/manager/admins/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status})});dashboardMessage("وضعیت ادمین تغییر کرد.","success");await loadAdmins();await loadOverview()}
+ catch(e){dashboardMessage(e.message,"error")}
 }
-
 $("orderSearchButton").addEventListener("click",()=>{pages.orders=1;loadOrders()});
 $("customerSearchButton").addEventListener("click",()=>{pages.customers=1;loadCustomers()});
 $("ticketSearchButton").addEventListener("click",()=>{pages.tickets=1;loadTickets()});
 $("orderStatus").addEventListener("change",()=>{pages.orders=1;loadOrders()});
 $("ticketStatus").addEventListener("change",()=>{pages.tickets=1;loadTickets()});
-
 for(const kind of ["orders","customers","subscriptions","tickets"]){
-  const prev=$(kind==="subscriptions"?"subscriptionPrev":kind+"Prev");
-  const next=$(kind==="subscriptions"?"subscriptionNext":kind+"Next");
-  prev.addEventListener("click",()=>{if(pages[kind]>1){pages[kind]--;loadKind(kind)}});
-  next.addEventListener("click",()=>{pages[kind]++;loadKind(kind)});
+ const prefix=kind==="subscriptions"?"subscription":kind;
+ $(prefix+"Prev").addEventListener("click",()=>{if(pages[kind]>1){pages[kind]--;loadKind(kind)}});
+ $(prefix+"Next").addEventListener("click",()=>{pages[kind]++;loadKind(kind)});
 }
-function loadKind(kind){
-  return ({orders:loadOrders,customers:loadCustomers,subscriptions:loadSubscriptions,tickets:loadTickets})[kind]();
-}
-document.querySelectorAll("[data-refresh]").forEach(button=>{
-  button.addEventListener("click",()=>{
-    const name=button.dataset.refresh;
-    const loaders={overview:loadOverview,orders:loadOrders,customers:loadCustomers,
-      subscriptions:loadSubscriptions,tickets:loadTickets,reports:loadReports,admins:loadAdmins};
-    loaders[name]?.();
-  });
+function loadKind(k){return({orders:loadOrders,customers:loadCustomers,subscriptions:loadSubscriptions,tickets:loadTickets})[k]()}
+document.querySelectorAll("[data-refresh]").forEach(b=>{
+ b.addEventListener("click",()=>{const n=b.dataset.refresh;const loaders={overview:loadOverview,orders:loadOrders,customers:loadCustomers,subscriptions:loadSubscriptions,tickets:loadTickets,reports:loadReports,admins:loadAdmins};loaders[n]?.()});
 });
-
-async function checkSession(){
-  try{
-    const d=await api("/api/staff/me");
-    showDashboard(d.staff);
-  }catch{showLogin()}
-}
+async function checkSession(){try{const d=await api("/api/staff/me");showDashboard(d.staff)}catch{showLogin()}}
 checkSession();
 </script>
 </body>
