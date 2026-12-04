@@ -1,4 +1,3 @@
-
 const encoder = new TextEncoder();
 const PBKDF2_ITERATIONS = 100000;
 
@@ -495,6 +494,89 @@ export default {
         return json({
           success: false,
           message: "دریافت سفارش‌ها انجام نشد"
+        }, 500);
+      }
+    }
+
+    // CREATE CUSTOMER ORDER
+    if (path === "/api/customer/orders" && method === "POST") {
+      if (!sameOrigin(request)) {
+        return json({ success: false, message: "Origin check failed" }, 403);
+      }
+
+      try {
+        const customer = await customerAuth(request, env);
+
+        if (!customer) {
+          return json({
+            success: false,
+            message: "ابتدا وارد حساب مشتری شوید"
+          }, 401);
+        }
+
+        const body = await readJson(request);
+        if (!body) {
+          return json({ success: false, message: "اطلاعات سفارش نامعتبر است" }, 400);
+        }
+
+        const planId = String(body.plan_id || body.planId || "").trim();
+
+        if (!planId || planId.length > 100) {
+          return json({ success: false, message: "پلن انتخاب‌شده معتبر نیست" }, 400);
+        }
+
+        const plan = await env.DB.prepare(`
+          SELECT id, title, duration_days, quota_bytes,
+            device_limit, price_minor, currency
+          FROM plans
+          WHERE id = ? AND is_active = 1
+        `).bind(planId).first();
+
+        if (!plan) {
+          return json({ success: false, message: "این پلن فعال نیست" }, 404);
+        }
+
+        const timestamp = now();
+        const orderId = crypto.randomUUID();
+
+        await env.DB.prepare(`
+          INSERT INTO orders
+            (id, customer_id, plan_id, amount_minor, currency,
+             status, created_at, paid_at)
+          VALUES (?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL)
+        `).bind(
+          orderId,
+          customer.id,
+          plan.id,
+          plan.price_minor,
+          timestamp
+        ).run();
+
+        await writeAudit(env, `CUSTOMER:${customer.id}`, "ORDER_CREATED", {
+          orderId,
+          planId: plan.id,
+          amount: plan.price_minor
+        });
+
+        return json({
+          success: true,
+          message: "سفارش با موفقیت ثبت شد و در انتظار پرداخت است",
+          order: {
+            id: orderId,
+            plan_id: plan.id,
+            plan_title: plan.title,
+            amount_minor: plan.price_minor,
+            currency: "TOMAN",
+            status: "pending",
+            created_at: timestamp
+          }
+        }, 201, { "Cache-Control": "no-store" });
+
+      } catch (error) {
+        console.error("Create customer order:", error);
+        return json({
+          success: false,
+          message: "ثبت سفارش انجام نشد"
         }, 500);
       }
     }
