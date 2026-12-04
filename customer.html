@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -9,97 +8,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{
- --bg:#070c16;--panel:#101a2b;--panel2:#142238;--line:#263b56;
- --cyan:#45e6e2;--blue:#718fff;--purple:#a77aff;--text:#f2f6ff;
- --muted:#91a4bc;--green:#57e6a5;--red:#ff718c;--amber:#ffd27a;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0%,#17446644,transparent 35%),radial-gradient(ellipse at 0% 80%,#37245b25,transparent 35%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
+:root{--bg:#070c16;--panel:#101a2b;--panel2:#142238;--line:#263b56;--cyan:#45e6e2;--blue:#718fff;--purple:#a77aff;--text:#f2f6ff;--muted:#91a4bc;--green:#57e6a5;--red:#ff718c;--amber:#ffd27a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0%,#17446644,transparent 35%),radial-gradient(ellipse at 0% 80%,#37245b25,transparent 35%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
 button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}a{color:inherit;text-decoration:none}
-.shell{width:min(1220px,100%);margin:auto;padding:17px}
-.header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 17px;border:1px solid #2a405d;border-radius:17px;background:#101b2cdd;backdrop-filter:blur(16px);position:sticky;top:8px;z-index:20;box-shadow:0 12px 35px #0004}
-.brand{display:flex;align-items:center;gap:10px}
-.logo{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(140deg,var(--cyan),var(--blue));color:#071321;font-size:23px;font-weight:900;box-shadow:0 0 24px #45e6e244}
-.brand b{font-size:14px;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2px}
-.header-right{display:flex;align-items:center;gap:10px}
-.user{display:flex;align-items:center;gap:8px;color:#cbd9eb;font-size:11px}
+.shell{width:min(1220px,100%);margin:auto;padding:17px}.header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 17px;border:1px solid #2a405d;border-radius:17px;background:#101b2cdd;backdrop-filter:blur(16px);position:sticky;top:8px;z-index:20;box-shadow:0 12px 35px #0004}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(140deg,var(--cyan),var(--blue));color:#071321;font-size:23px;font-weight:900;box-shadow:0 0 24px #45e6e244}
+.brand b{font-size:14px;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2px}.header-right{display:flex;align-items:center;gap:10px}.user{display:flex;align-items:center;gap:8px;color:#cbd9eb;font-size:11px}
 .avatar{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(140deg,var(--cyan),var(--purple));color:#071321;font-weight:900}
-.btn{border:1px solid #3b6686;border-radius:11px;padding:9px 14px;background:#172b42;color:#d9f6ff;font-size:10px;font-weight:800;transition:.2s}
-.btn:hover{transform:translateY(-2px);border-color:var(--cyan)}
-.btn.primary{border:0;background:linear-gradient(110deg,#48d9f5,#8290ff);color:#071321}
-.btn.danger{border-color:#784052;background:#321b2a;color:#ffb6c8}
-.nav{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
-.nav button{display:flex;align-items:center;gap:7px;padding:10px 16px;border:1px solid transparent;border-radius:11px;background:#101b2c;color:#9eb0c7;font-size:10px;transition:.2s}
-.nav button:hover{color:white;border-color:#354c68}
-.nav button.active{border-color:#3489a8;background:#12354a;color:#dffaff;box-shadow:inset 0 -2px var(--cyan)}
-main{padding-bottom:35px}
-.view{display:none;animation:show .22s ease}
-.view.active{display:block}
-@keyframes show{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.notice{display:none;margin:12px 0;padding:11px 14px;border:1px solid #a34a6a;border-radius:11px;background:#311d2b;color:#ffc1d0;font-size:10px;line-height:2}
-.notice.success{background:#10291f;border-color:#318c68;color:#8ff0c0}
-.hero{position:relative;overflow:hidden;padding:28px;border:1px solid #287c9d77;border-radius:22px;background:linear-gradient(115deg,#123b52,#172344 70%,#251d48);margin-bottom:15px}
-.hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #65dfff22;border-radius:50%;left:-55px;top:-105px;box-shadow:0 0 0 24px #65dfff08,0 0 0 50px #65dfff06}
-.eyebrow{color:var(--cyan);font-size:9px;letter-spacing:1.7px;font-weight:800}
-.hero h1{position:relative;z-index:1;margin:8px 0;font-size:clamp(22px,3vw,31px);font-weight:900}
-.hero p{position:relative;z-index:1;margin:0;color:#b5cce0;font-size:11px;line-height:2.2;max-width:620px}
-.hero .btn{position:relative;z-index:1;margin-top:16px;padding:11px 17px}
-.heading{margin:23px 2px 15px}
-.heading h1{margin:6px 0;font-size:24px}
-.heading p{margin:0;color:var(--muted);font-size:10px;line-height:2}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
-.stat,.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#121f33f5,#0d1728f5);padding:17px;box-shadow:0 10px 26px #0002;min-width:0}
-.stat{position:relative;overflow:hidden}
-.stat:after{content:"";position:absolute;width:90px;height:90px;left:-42px;bottom:-52px;background:#45e6e215;border-radius:50%;filter:blur(12px)}
-.stat small{color:var(--muted);font-size:10px}
-.stat strong{display:block;margin-top:8px;color:var(--cyan);font-size:23px}
-.card{margin-bottom:14px}
-.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.card-head h2{margin:0;font-size:13px}
-.icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#19334b;color:var(--cyan);font-size:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.item,.plan{padding:16px;border:1px solid #2b4563;border-radius:15px;background:linear-gradient(145deg,#162941,#101b2c);min-width:0;transition:.2s}
-.item:hover,.plan:hover{border-color:#45e6e277;transform:translateY(-2px)}
-.item h3,.plan h3{margin:0 0 9px;font-size:12px}
-.item p,.plan p{margin:7px 0;color:var(--muted);font-size:10px;line-height:1.9;overflow-wrap:anywhere}
-.price{margin-top:11px;color:var(--cyan);font-size:18px;font-weight:900}
-.price small{font-size:9px;color:var(--muted)}
-.tag{display:inline-block;padding:5px 10px;border-radius:20px;border:1px solid #3b91b366;background:#17354b;color:#a8eaff;font-size:9px}
-.good{color:var(--green)!important}.bad{color:var(--red)!important}.waiting{color:var(--amber)!important}
-.order-btn{width:100%;margin-top:11px;padding:11px;border:0;border-radius:10px;background:linear-gradient(110deg,#48d9f5,#8290ff);color:#071321;font-size:10px;font-weight:900;transition:.2s}
-.order-btn:hover{filter:brightness(1.08);transform:translateY(-2px)}
-.plan.selected{border-color:var(--cyan);box-shadow:0 0 0 1px #45e6e255,0 0 28px #45e6e21a}
-.plan-selected{display:none;color:var(--green);font-size:9px;margin-top:8px}
-.plan.selected .plan-selected{display:block}
+.btn{border:1px solid #3b6686;border-radius:11px;padding:9px 14px;background:#172b42;color:#d9f6ff;font-size:10px;font-weight:800;transition:.2s}.btn:hover{transform:translateY(-2px);border-color:var(--cyan)}.btn.primary{border:0;background:linear-gradient(110deg,#48d9f5,#8290ff);color:#071321}.btn.danger{border-color:#784052;background:#321b2a;color:#ffb6c8}
+.nav{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.nav button{display:flex;align-items:center;gap:7px;padding:10px 16px;border:1px solid transparent;border-radius:11px;background:#101b2c;color:#9eb0c7;font-size:10px;transition:.2s}.nav button:hover{color:white;border-color:#354c68}.nav button.active{border-color:#3489a8;background:#12354a;color:#dffaff;box-shadow:inset 0 -2px var(--cyan)}
+main{padding-bottom:35px}.view{display:none;animation:show .22s ease}.view.active{display:block}@keyframes show{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.notice{display:none;margin:12px 0;padding:11px 14px;border:1px solid #a34a6a;border-radius:11px;background:#311d2b;color:#ffc1d0;font-size:10px;line-height:2}.notice.success{background:#10291f;border-color:#318c68;color:#8ff0c0}
+.hero{position:relative;overflow:hidden;padding:28px;border:1px solid #287c9d77;border-radius:22px;background:linear-gradient(115deg,#123b52,#172344 70%,#251d48);margin-bottom:15px}.hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #65dfff22;border-radius:50%;left:-55px;top:-105px;box-shadow:0 0 0 24px #65dfff08,0 0 0 50px #65dfff06}
+.eyebrow{color:var(--cyan);font-size:9px;letter-spacing:1.7px;font-weight:800}.hero h1{position:relative;z-index:1;margin:8px 0;font-size:clamp(22px,3vw,31px);font-weight:900}.hero p{position:relative;z-index:1;margin:0;color:#b5cce0;font-size:11px;line-height:2.2;max-width:620px}.hero .btn{position:relative;z-index:1;margin-top:16px;padding:11px 17px}
+.heading{margin:23px 2px 15px}.heading h1{margin:6px 0;font-size:24px}.heading p{margin:0;color:var(--muted);font-size:10px;line-height:2}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}.stat,.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#121f33f5,#0d1728f5);padding:17px;box-shadow:0 10px 26px #0002;min-width:0}.stat{position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:90px;height:90px;left:-42px;bottom:-52px;background:#45e6e215;border-radius:50%;filter:blur(12px)}.stat small{color:var(--muted);font-size:10px}.stat strong{display:block;margin-top:8px;color:var(--cyan);font-size:23px}
+.card{margin-bottom:14px}.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.card-head h2{margin:0;font-size:13px}.icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#19334b;color:var(--cyan);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.item,.plan{padding:16px;border:1px solid #2b4563;border-radius:15px;background:linear-gradient(145deg,#162941,#101b2c);min-width:0;transition:.2s}.item:hover,.plan:hover{border-color:#45e6e277;transform:translateY(-2px)}
+.item h3,.plan h3{margin:0 0 9px;font-size:12px}.item p,.plan p{margin:7px 0;color:var(--muted);font-size:10px;line-height:1.9;overflow-wrap:anywhere}.price{margin-top:11px;color:var(--cyan);font-size:18px;font-weight:900}.tag{display:inline-block;padding:5px 10px;border-radius:20px;border:1px solid #3b91b366;background:#17354b;color:#a8eaff;font-size:9px}.good{color:var(--green)!important}.bad{color:var(--red)!important}.waiting{color:var(--amber)!important}
+.order-btn{width:100%;margin-top:11px;padding:11px;border:0;border-radius:10px;background:linear-gradient(110deg,#48d9f5,#8290ff);color:#071321;font-size:10px;font-weight:900;transition:.2s}.plan.selected{border-color:var(--cyan);box-shadow:0 0 0 1px #45e6e255,0 0 28px #45e6e21a}.plan-selected{display:none;color:var(--green);font-size:9px;margin-top:8px}.plan.selected .plan-selected{display:block}
 .empty{grid-column:1/-1;padding:22px;text-align:center;border:1px dashed #30435b;border-radius:13px;color:var(--muted);font-size:10px;line-height:2;background:#0d1828}
-.profile{display:flex;align-items:center;gap:13px;margin-bottom:17px}
-.profile .avatar{width:55px;height:55px;border-radius:17px;font-size:22px}
-.profile b{font-size:14px}.profile small{display:block;margin-top:5px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
-.field{margin-top:13px}
-.field label{display:block;margin-bottom:7px;color:#b9d6ec;font-size:10px}
-.field input{width:100%;padding:12px;border:1px solid #35516d;border-radius:11px;outline:none;background:#101f32;color:var(--text);font-size:11px}
-.field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #45e6e211}
-.info{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff0d;font-size:10px}
-.info:last-child{border:0}.info span{color:var(--muted)}.info b{text-align:left;overflow-wrap:anywhere}
-.wallet{display:flex;align-items:center;gap:14px;padding:18px;border:1px solid #344d6a;border-radius:14px;background:#111f32}
-.wallet-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#19334b;color:var(--cyan);font-size:21px;flex-shrink:0}
-.wallet p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:2}
-.quick{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
-.quick p{color:var(--muted);font-size:10px;line-height:2;margin:5px 0}
-.footer{text-align:center;padding:22px;color:#60758f;font-size:9px}
-@media(max-width:650px){
- .shell{padding:9px}.header{top:5px;padding:10px;border-radius:14px}
- .logo{width:37px;height:37px;font-size:20px}.brand b{font-size:12px}
- .user span:not(.avatar){display:none}.header-right{gap:6px}.btn{padding:8px 10px}
- .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
- .nav button{justify-content:center;gap:4px;padding:10px 2px;font-size:9px}
- .nav button .nav-icon{font-size:13px}
- .hero{padding:20px}.stats{gap:7px}.stat{padding:12px}
- .stat strong{font-size:19px}.stat small{font-size:9px}
- .grid{grid-template-columns:1fr 1fr}.heading h1{font-size:21px}
-}
+.profile{display:flex;align-items:center;gap:13px;margin-bottom:17px}.profile .avatar{width:55px;height:55px;border-radius:17px;font-size:22px}.profile b{font-size:14px}.profile small{display:block;margin-top:5px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.field{margin-top:13px}.field label{display:block;margin-bottom:7px;color:#b9d6ec;font-size:10px}.field input{width:100%;padding:12px;border:1px solid #35516d;border-radius:11px;outline:none;background:#101f32;color:var(--text);font-size:12px}.field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #45e6e211}
+.info{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff0d;font-size:10px}.info:last-child{border:0}.info span{color:var(--muted)}.info b{text-align:left;overflow-wrap:anywhere}
+.wallet{display:flex;align-items:center;gap:14px;padding:18px;border:1px solid #344d6a;border-radius:14px;background:#111f32}.wallet-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#19334b;color:var(--cyan);font-size:21px;flex-shrink:0}.wallet p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:2}.quick{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.quick p{color:var(--muted);font-size:10px;line-height:2;margin:5px 0}
+.auth-wrap{max-width:520px;margin:35px auto 55px}.auth-card{padding:25px;border:1px solid #2d4967;border-radius:22px;background:linear-gradient(145deg,#14243a,#0d1727);box-shadow:0 25px 70px #0006}.auth-card h1{font-size:23px;margin:8px 0}.auth-card>p{font-size:11px;color:var(--muted);line-height:2;margin:0 0 18px}.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:15px 0}.auth-tabs button{padding:11px;border:1px solid #304762;border-radius:10px;background:#0c1727;color:#9fb3ca;font-size:11px}.auth-tabs button.active{border-color:#45e6e2;background:#12354a;color:#dffaff}.auth-form{display:none}.auth-form.active{display:block}.auth-form .btn{width:100%;margin-top:16px;padding:12px}.auth-note{font-size:9px;color:#8fa4bd;line-height:2;margin-top:13px}.footer{text-align:center;padding:22px;color:#60758f;font-size:9px}
+@media(max-width:650px){.shell{padding:9px}.header{top:5px;padding:10px;border-radius:14px}.logo{width:37px;height:37px;font-size:20px}.brand b{font-size:12px}.user span:not(.avatar){display:none}.header-right{gap:6px}.btn{padding:8px 10px}.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.nav button{justify-content:center;gap:4px;padding:10px 2px;font-size:9px}.nav button .nav-icon{font-size:13px}.hero{padding:20px}.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:19px}.stat small{font-size:9px}.grid{grid-template-columns:1fr 1fr}.heading h1{font-size:21px}.auth-wrap{margin:20px auto 35px}.auth-card{padding:19px}}
 @media(max-width:390px){.grid{grid-template-columns:1fr}.nav button{font-size:8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -107,16 +41,33 @@ main{padding-bottom:35px}
 <body>
 <div class="shell">
 <header class="header">
- <a class="brand" href="/">
-  <span class="logo">ϟ</span>
-  <span><b>JIVAN PING</b><small>GAMING NETWORK</small></span>
- </a>
- <div class="header-right">
-  <div class="user"><span class="avatar" id="topAvatar">J</span><span id="topName">مشتری</span></div>
-  <button class="btn danger" id="logoutBtn" style="display:none">خروج از حساب</button>
- </div>
+ <a class="brand" href="/"><span class="logo">ϟ</span><span><b>JIVAN PING</b><small>GAMING NETWORK</small></span></a>
+ <div class="header-right"><div class="user"><span class="avatar" id="topAvatar">J</span><span id="topName">مهمان</span></div><button class="btn danger" id="logoutBtn" style="display:none">خروج از حساب</button></div>
 </header>
 
+<section class="auth-wrap" id="authSection">
+ <div class="auth-card">
+  <div class="eyebrow">JIVAN PING · CUSTOMER ACCESS</div>
+  <h1 id="authTitle">به حساب مشتری خوش آمدی</h1>
+  <p>با ایمیل و رمز عبور خودت وارد شو یا حساب جدید بساز. پس از ورود، سفارش‌ها و سرویس‌هایت در همین صفحه نمایش داده می‌شوند.</p>
+  <div class="auth-tabs"><button type="button" class="active" data-auth-tab="login">ورود به حساب</button><button type="button" data-auth-tab="register">ساخت حساب</button></div>
+  <form class="auth-form active" id="loginForm">
+   <div class="field"><label for="loginEmail">ایمیل</label><input id="loginEmail" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="254"></div>
+   <div class="field"><label for="loginPassword">رمز عبور</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="رمز عبور حساب" required maxlength="128"></div>
+   <button class="btn primary" type="submit" id="loginSubmit">ورود امن به پنل</button>
+  </form>
+  <form class="auth-form" id="registerForm">
+   <div class="field"><label for="registerName">نام نمایشی (اختیاری)</label><input id="registerName" type="text" autocomplete="name" maxlength="80" placeholder="نام شما"></div>
+   <div class="field"><label for="registerEmail">ایمیل</label><input id="registerEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></div>
+   <div class="field"><label for="registerPassword">رمز عبور</label><input id="registerPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="حداقل ۱۲ کاراکتر" required></div>
+   <div class="field"><label for="registerPassword2">تکرار رمز عبور</label><input id="registerPassword2" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="رمز عبور را دوباره وارد کن" required></div>
+   <button class="btn primary" type="submit" id="registerSubmit">ساخت حساب و ورود</button>
+  </form>
+  <div class="auth-note">رمز عبور باید حداقل ۱۲ کاراکتر باشد. حساب مشتری با ایمیل ساخته می‌شود؛ شماره موبایل لازم نیست.</div>
+ </div>
+</section>
+
+<div id="customerArea" hidden>
 <nav class="nav" aria-label="منوی پنل مشتری">
  <button class="active" data-view="home"><span class="nav-icon">⌂</span> خانه</button>
  <button data-view="buy"><span class="nav-icon">✦</span> خرید</button>
@@ -124,345 +75,66 @@ main{padding-bottom:35px}
  <button data-view="wallet"><span class="nav-icon">◈</span> کیف پول</button>
  <button data-view="account"><span class="nav-icon">◎</span> حساب من</button>
 </nav>
-
 <div class="notice" id="notice" role="status"></div>
-
 <main>
 <section class="view active" id="view-home">
- <div class="hero">
-  <div class="eyebrow">YOUR GAMING NETWORK</div>
-  <h1>به دنیای <span style="color:var(--cyan)">JIVAN PING</span> خوش آمدی</h1>
-  <p>اینجا مرکز مدیریت سرویس‌های توست. پلن مناسب خودت را انتخاب کن، سفارش‌هایت را ثبت کن و وضعیت اشتراک‌هایت را در یک محیط یکپارچه دنبال کن.</p>
-  <button class="btn primary" data-go="buy">مشاهده پلن‌ها و خرید سرویس ←</button>
- </div>
- <div class="stats">
-  <div class="stat"><small>سفارش‌های من</small><strong id="orderCount">—</strong></div>
-  <div class="stat"><small>اشتراک‌های من</small><strong id="subscriptionCount">—</strong></div>
-  <div class="stat"><small>واحد قیمت</small><strong style="font-size:18px">تومان</strong></div>
- </div>
- <section class="card">
-  <div class="card-head"><h2>اشتراک‌های من</h2><span class="icon">◈</span></div>
-  <div class="grid" id="subscriptions"><div class="empty">در حال دریافت اطلاعات...</div></div>
- </section>
- <section class="card">
-  <div class="quick">
-   <div><b style="font-size:12px">به سرویس جدید نیاز داری؟</b><p>پلن‌ها را ببین و گزینه مناسب خودت را انتخاب کن.</p></div>
-   <button class="btn primary" data-go="buy">مشاهده پلن‌ها ←</button>
-  </div>
- </section>
+ <div class="hero"><div class="eyebrow">YOUR GAMING NETWORK</div><h1>به دنیای <span style="color:var(--cyan)">JIVAN PING</span> خوش آمدی</h1><p>اینجا مرکز مدیریت سرویس‌های توست. پلن مناسب خودت را انتخاب کن، سفارش‌هایت را ثبت کن و وضعیت اشتراک‌هایت را در یک محیط یکپارچه دنبال کن.</p><button class="btn primary" data-go="buy">مشاهده پلن‌ها و خرید سرویس ←</button></div>
+ <div class="stats"><div class="stat"><small>سفارش‌های من</small><strong id="orderCount">—</strong></div><div class="stat"><small>اشتراک‌های من</small><strong id="subscriptionCount">—</strong></div><div class="stat"><small>واحد قیمت</small><strong style="font-size:18px">تومان</strong></div></div>
+ <section class="card"><div class="card-head"><h2>اشتراک‌های من</h2><span class="icon">◈</span></div><div class="grid" id="subscriptions"><div class="empty">در حال دریافت اطلاعات...</div></div></section>
+ <section class="card"><div class="quick"><div><b style="font-size:12px">به سرویس جدید نیاز داری؟</b><p>پلن‌ها را ببین و گزینه مناسب خودت را انتخاب کن.</p></div><button class="btn primary" data-go="buy">مشاهده پلن‌ها ←</button></div></section>
 </section>
-
-<section class="view" id="view-buy">
- <div class="heading"><div class="eyebrow">CHOOSE YOUR PLAN</div><h1>پلن‌های سرویس گیمینگ</h1><p>حجم، مدت اعتبار و قیمت پلن‌ها را بررسی کن. قیمت‌ها به تومان نمایش داده می‌شوند.</p></div>
- <section class="card">
-  <div class="card-head"><h2>انتخاب سرویس</h2><span class="icon">✦</span></div>
-  <div class="grid" id="plans"><div class="empty">در حال دریافت پلن‌ها...</div></div>
- </section>
-</section>
-
-<section class="view" id="view-orders">
- <div class="heading"><div class="eyebrow">ORDER HISTORY</div><h1>سفارش‌های من</h1><p>تاریخچه سفارش‌ها و وضعیت فعلی آن‌ها را اینجا مشاهده کن.</p></div>
- <section class="card"><div class="card-head"><h2>تاریخچه سفارش‌ها</h2><span class="icon">▤</span></div><div class="grid" id="orders"><div class="empty">در حال دریافت سفارش‌ها...</div></div></section>
-</section>
-
-<section class="view" id="view-wallet">
- <div class="heading"><div class="eyebrow">YOUR WALLET</div><h1>کیف پول</h1><p>اطلاعات مالی حساب مشتری.</p></div>
- <section class="card">
-  <div class="wallet"><span class="wallet-icon">◈</span><div><b>کیف پول هنوز فعال نشده است</b><p>موجودی و تراکنش‌ها پس از راه‌اندازی سیستم مالی در این قسمت نمایش داده می‌شوند. در حال حاضر درگاه پرداخت آنلاین به سایت متصل نیست.</p></div></div>
- </section>
-</section>
-
-<section class="view" id="view-account">
- <div class="heading"><div class="eyebrow">ACCOUNT SETTINGS</div><h1>حساب کاربری من</h1><p>اطلاعات حساب و نام نمایشی خود را مدیریت کن.</p></div>
- <section class="card">
-  <div class="profile"><span class="avatar" id="avatar">J</span><div><b id="customerName">در حال بارگذاری...</b><small id="customerEmail">...</small></div></div>
-  <form id="profileForm">
-   <div class="field"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="80" placeholder="نام خود را وارد کن" required disabled></div>
-   <div style="margin-top:13px"><button class="btn primary" id="saveProfile" type="submit" disabled>ذخیره تغییرات</button></div>
-  </form>
-  <div style="margin-top:19px">
-   <div class="info"><span>وضعیت حساب</span><b id="customerStatus">—</b></div>
-   <div class="info"><span>شناسه مشتری</span><b id="customerId">—</b></div>
-   <div class="info"><span>تاریخ عضویت</span><b id="customerCreated">—</b></div>
-   <div class="info"><span>ایمیل حساب</span><b id="accountEmail">—</b></div>
-  </div>
- </section>
-</section>
+<section class="view" id="view-buy"><div class="heading"><div class="eyebrow">CHOOSE YOUR PLAN</div><h1>پلن‌های سرویس گیمینگ</h1><p>حجم، مدت اعتبار و قیمت پلن‌ها را بررسی کن. قیمت‌ها به تومان نمایش داده می‌شوند.</p></div><section class="card"><div class="card-head"><h2>انتخاب سرویس</h2><span class="icon">✦</span></div><div class="grid" id="plans"><div class="empty">در حال دریافت پلن‌ها...</div></div></section></section>
+<section class="view" id="view-orders"><div class="heading"><div class="eyebrow">ORDER HISTORY</div><h1>سفارش‌های من</h1><p>تاریخچه سفارش‌ها و وضعیت فعلی آن‌ها را اینجا مشاهده کن.</p></div><section class="card"><div class="card-head"><h2>تاریخچه سفارش‌ها</h2><span class="icon">▤</span></div><div class="grid" id="orders"><div class="empty">در حال دریافت سفارش‌ها...</div></div></section></section>
+<section class="view" id="view-wallet"><div class="heading"><div class="eyebrow">YOUR WALLET</div><h1>کیف پول</h1><p>اطلاعات مالی حساب مشتری.</p></div><section class="card"><div class="wallet"><span class="wallet-icon">◈</span><div><b>کیف پول هنوز فعال نشده است</b><p>موجودی و تراکنش‌ها پس از راه‌اندازی سیستم مالی در این قسمت نمایش داده می‌شوند. در حال حاضر درگاه پرداخت آنلاین به سایت متصل نیست.</p></div></div></section></section>
+<section class="view" id="view-account"><div class="heading"><div class="eyebrow">ACCOUNT SETTINGS</div><h1>حساب کاربری من</h1><p>اطلاعات حساب و نام نمایشی خود را مدیریت کن.</p></div><section class="card">
+ <div class="profile"><span class="avatar" id="avatar">J</span><div><b id="customerName">در حال بارگذاری...</b><small id="customerEmail">...</small></div></div>
+ <form id="profileForm"><div class="field"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="80" placeholder="نام خود را وارد کن" required disabled></div><div style="margin-top:13px"><button class="btn primary" id="saveProfile" type="submit" disabled>ذخیره تغییرات</button></div></form>
+ <div style="margin-top:19px"><div class="info"><span>وضعیت حساب</span><b id="customerStatus">—</b></div><div class="info"><span>شناسه مشتری</span><b id="customerId">—</b></div><div class="info"><span>تاریخ عضویت</span><b id="customerCreated">—</b></div><div class="info"><span>ایمیل حساب</span><b id="accountEmail">—</b></div></div>
+</section></section>
 </main>
+</div>
 <div class="footer">© JIVAN PING · GAMING NETWORK</div>
 </div>
-
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let currentCustomer=null;
-let isLoggedIn=false;
-let allPlans=[];
+let currentCustomer=null,isLoggedIn=false,allPlans=[];
 const params=new URLSearchParams(location.search);
 let selectedPlanId=params.get("plan")||sessionStorage.getItem("jivan_selected_plan")||"";
-
 const titles={home:"خانه",buy:"خرید",orders:"سفارش‌ها",wallet:"کیف پول",account:"حساب من"};
 
-function showView(name){
- if(!Object.prototype.hasOwnProperty.call(titles,name))name="home";
- document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
- document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
- hideNotice();
- window.scrollTo({top:0,behavior:"smooth"});
-}
+function notice(message,success=false){const el=$("notice");el.textContent=message;el.className=success?"notice success":"notice";el.style.display="block"}
+function hideNotice(){if($("notice"))$("notice").style.display="none"}
+function showView(name){if(!Object.prototype.hasOwnProperty.call(titles,name))name="home";document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));hideNotice();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.go)));
+function toman(value){const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat("fa-IR").format(n)+" تومان":"قیمت نامشخص"}
+function date(value){if(!value)return "—";const n=Number(value);const d=Number.isFinite(n)?new Date(n*1000):new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("fa-IR")}
+function gb(bytes){const n=Number(bytes);if(!Number.isFinite(n)||n<=0)return "";return (n/1073741824).toLocaleString("fa-IR",{maximumFractionDigits:2})+" گیگابایت"}
+function statusName(s){const map={active:"فعال",pending:"در انتظار پرداخت",paid:"پرداخت‌شده",cancelled:"لغوشده",refunded:"بازپرداخت‌شده",failed:"ناموفق",expired:"منقضی‌شده",suspended:"معلق",blocked:"مسدود"};return map[String(s||"").toLowerCase()]||s||"نامشخص"}
+function statusClass(s){s=String(s||"").toLowerCase();return ["active","paid"].includes(s)?"good":s==="pending"?"waiting":"bad"}
+async function request(path,options={}){const response=await fetch(path,{credentials:"include",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let data={};try{data=await response.json()}catch{}if(!response.ok||data.success===false)throw new Error(data.message||data.error||"ارتباط با سرور ناموفق بود");return data}
+function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
+function setAuthTab(tab){document.querySelectorAll("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===tab));$("loginForm").classList.toggle("active",tab==="login");$("registerForm").classList.toggle("active",tab==="register");$("authTitle").textContent=tab==="login"?"ورود به پنل مشتری":"ساخت حساب مشتری"}
+document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>setAuthTab(b.dataset.authTab)));
+function setBusy(button,busy,label){button.disabled=busy;button.textContent=busy?"لطفاً صبر کن...":label}
+async function authenticate(path,payload,button,label){setBusy(button,true,label);try{const data=await request(path,{method:"POST",body:JSON.stringify(payload)});if(!data.success)throw new Error(data.message||"عملیات ناموفق بود");await enterCustomer(data.customer);return true}catch(error){authMessage(error.message);return false}finally{setBusy(button,false,label)}}
+function authMessage(message){let el=$("authMessage");if(!el){el=make("div","notice");el.id="authMessage";$("authSection").querySelector(".auth-card").insertBefore(el,$("authSection").querySelector(".auth-note"))}el.textContent=message;el.style.display="block"}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value;await authenticate("/api/customer/login",{email,password},$("loginSubmit"),"ورود امن به پنل")});
+$("registerForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("registerPassword").value,password2=$("registerPassword2").value;if(password.length<12){authMessage("رمز عبور باید حداقل ۱۲ کاراکتر باشد.");return}if(password!==password2){authMessage("تکرار رمز عبور با رمز اصلی یکسان نیست.");return}await authenticate("/api/customer/register",{display_name:$("registerName").value.trim(),email:$("registerEmail").value.trim().toLowerCase(),password},$("registerSubmit"),"ساخت حساب و ورود")});
 
-function notice(message,success=false){
- const el=$("notice");
- el.textContent=message;
- el.className=success?"notice success":"notice";
- el.style.display="block";
-}
-function hideNotice(){$("notice").style.display="none"}
-function toman(value){
- const n=Number(value);
- return Number.isFinite(n)?new Intl.NumberFormat("fa-IR").format(n)+" تومان":"قیمت نامشخص";
-}
-function date(value){
- if(!value)return "—";
- const n=Number(value);
- const d=Number.isFinite(n)?new Date(n*1000):new Date(value);
- return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("fa-IR");
-}
-function gb(bytes){
- const n=Number(bytes);
- if(!Number.isFinite(n)||n<=0)return "";
- return (n/1073741824).toLocaleString("fa-IR",{maximumFractionDigits:2})+" گیگابایت";
-}
-function statusName(s){
- const map={active:"فعال",pending:"در انتظار پرداخت",paid:"پرداخت‌شده",cancelled:"لغوشده",refunded:"بازپرداخت‌شده",failed:"ناموفق",expired:"منقضی‌شده",suspended:"معلق",blocked:"مسدود"};
- return map[String(s||"").toLowerCase()]||s||"نامشخص";
-}
-function statusClass(s){
- s=String(s||"").toLowerCase();
- return ["active","paid"].includes(s)?"good":s==="pending"?"waiting":"bad";
-}
-async function request(path,options={}){
- const response=await fetch(path,{
-  credentials:"include",...options,
-  headers:{"Content-Type":"application/json",...(options.headers||{})}
- });
- let data={};
- try{data=await response.json()}catch{}
- if(!response.ok||data.success===false)throw new Error(data.message||data.error||"ارتباط با سرور ناموفق بود");
- return data;
-}
-function make(tag,cls,text){
- const el=document.createElement(tag);
- if(cls)el.className=cls;
- if(text!==undefined)el.textContent=text;
- return el;
-}
-
-async function loadCustomer(){
- try{
-  const data=await request("/api/customer/me");
-  if(!data.customer)throw new Error("حساب مشتری پیدا نشد");
-  const c=data.customer;
-  currentCustomer=c;isLoggedIn=true;
-  const name=c.display_name||"مشتری JIVAN";
-  $("customerName").textContent=name;
-  $("customerEmail").textContent=c.email||"";
-  $("customerStatus").textContent=statusName(c.status);
-  $("customerId").textContent=c.id||"—";
-  $("customerCreated").textContent=date(c.created_at);
-  $("accountEmail").textContent=c.email||"—";
-  $("displayName").value=c.display_name||"";
-  $("displayName").disabled=false;
-  $("saveProfile").disabled=false;
-  $("avatar").textContent=name.trim().charAt(0)||"J";
-  $("topAvatar").textContent=name.trim().charAt(0)||"J";
-  $("topName").textContent=name;
-  $("logoutBtn").style.display="block";
-  return true;
- }catch(error){
-  currentCustomer=null;isLoggedIn=false;
-  $("customerName").textContent="مهمان";
-  $("customerEmail").textContent="برای استفاده از پنل وارد حساب شو";
-  $("customerStatus").textContent="بدون ورود";
-  $("customerId").textContent="—";
-  $("customerCreated").textContent="—";
-  $("accountEmail").textContent="—";
-  $("topName").textContent="مهمان";
-  $("topAvatar").textContent="J";
-  $("avatar").textContent="J";
-  $("displayName").disabled=true;
-  $("saveProfile").disabled=true;
-  $("logoutBtn").style.display="none";
-  $("orders").replaceChildren(make("div","empty","برای مشاهده سفارش‌ها ابتدا وارد حساب مشتری شو."));
-  $("subscriptions").replaceChildren(make("div","empty","برای مشاهده اشتراک‌ها ابتدا وارد حساب مشتری شو."));
-  $("orderCount").textContent="—";
-  $("subscriptionCount").textContent="—";
-  notice("برای استفاده از پنل مشتری ابتدا وارد حساب خودت شو.");
-  return false;
- }
-}
-
-$("profileForm").addEventListener("submit",async e=>{
- e.preventDefault();hideNotice();
- if(!isLoggedIn||!currentCustomer){notice("ابتدا وارد حساب مشتری شو.");return}
- const input=$("displayName"),button=$("saveProfile"),name=input.value.trim();
- if(!name||name.length>80){notice("نام باید بین ۱ تا ۸۰ کاراکتر باشد.");return}
- if(name===(currentCustomer.display_name||"")){notice("نام واردشده با نام فعلی یکسان است.",true);return}
- button.disabled=true;input.disabled=true;button.textContent="در حال ذخیره...";
- try{
-  const data=await request("/api/customer/me",{method:"PATCH",body:JSON.stringify({display_name:name})});
-  currentCustomer=data.customer||{...currentCustomer,display_name:name};
-  $("customerName").textContent=name;
-  $("avatar").textContent=name.charAt(0);
-  $("topAvatar").textContent=name.charAt(0);
-  $("topName").textContent=name;
-  notice(data.message||"اطلاعات حساب ذخیره شد.",true);
- }catch(err){notice("ذخیره تغییرات ناموفق بود: "+err.message)}
- finally{button.disabled=false;input.disabled=false;button.textContent="ذخیره تغییرات"}
-});
-
-function renderPlans(plans){
- const root=$("plans");
- root.replaceChildren();
- if(!Array.isArray(plans)||!plans.length){
-  root.append(make("div","empty","در حال حاضر پلن فعالی برای فروش وجود ندارد."));
-  return;
- }
- plans.forEach(plan=>{
-  const card=make("article","plan"+(selectedPlanId&&String(plan.id)===String(selectedPlanId)?" selected":""));
-  card.dataset.planId=String(plan.id||"");
-  card.append(make("h3","",plan.title||"پلن گیمینگ"));
-  card.append(make("span","tag",Number(plan.duration_days||0).toLocaleString("fa-IR")+" روز"));
-  const details=[gb(plan.quota_bytes),plan.description,plan.device_limit?"تعداد دستگاه: "+plan.device_limit:""].filter(Boolean).join(" · ");
-  card.append(make("p","",details||"سرویس شبکه گیمینگ"));
-  card.append(make("div","price",toman(plan.price_minor)));
-  card.append(make("div","plan-selected","✓ این پلن از صفحه اصلی انتخاب شده است"));
-  const button=make("button","order-btn",isLoggedIn?"ثبت سفارش این پلن":"برای سفارش وارد شو");
-  button.type="button";
-  button.disabled=!isLoggedIn;
-  button.addEventListener("click",()=>createOrder(plan,button));
-  card.append(button);
-  root.append(card);
- });
-}
-async function loadPlans(){
- try{
-  const data=await request("/api/plans");
-  allPlans=Array.isArray(data.plans)?data.plans:[];
-  renderPlans(allPlans);
-  if(selectedPlanId){
-   const selected=allPlans.find(p=>String(p.id)===String(selectedPlanId));
-   if(selected){
-    showView("buy");
-    const card=document.querySelector('[data-plan-id="'+CSS.escape(String(selectedPlanId))+'"]');
-    if(card)card.scrollIntoView({behavior:"smooth",block:"center"});
-   }
-  }
- }catch(error){
-  $("plans").replaceChildren(make("div","empty","دریافت پلن‌ها ناموفق بود: "+error.message));
- }
-}
-
-async function createOrder(plan,button){
- hideNotice();
- if(!isLoggedIn||!currentCustomer){notice("برای ثبت سفارش ابتدا وارد حساب شو.");return}
- if(!plan||!plan.id){notice("پلن انتخاب‌شده معتبر نیست.");return}
- const confirmed=confirm("سفارش پلن «"+(plan.title||"")+"» با قیمت "+toman(plan.price_minor)+" ثبت شود؟");
- if(!confirmed)return;
- button.disabled=true;
- button.textContent="در حال ثبت سفارش...";
- try{
-  const data=await request("/api/customer/orders",{method:"POST",body:JSON.stringify({plan_id:plan.id})});
-  sessionStorage.removeItem("jivan_selected_plan");
-  selectedPlanId="";
-  notice(data.message||"سفارش ثبت شد.",true);
-  await loadOrders();
-  showView("orders");
- }catch(error){
-  notice("ثبت سفارش ناموفق بود: "+error.message);
-  button.disabled=false;
-  button.textContent="ثبت سفارش این پلن";
- }
-}
-
-function renderOrders(items){
- const root=$("orders");
- root.replaceChildren();
- if(!Array.isArray(items))items=[];
- $("orderCount").textContent=items.length.toLocaleString("fa-IR");
- if(!items.length){
-  root.append(make("div","empty","هنوز سفارشی در حساب تو ثبت نشده است."));
-  return;
- }
- items.forEach(o=>{
-  const card=make("article","item");
-  card.append(make("h3","",o.plan_title||"سفارش سرویس"));
-  card.append(make("span","tag "+statusClass(o.status),statusName(o.status)));
-  card.append(make("p","","تاریخ ثبت: "+date(o.created_at)));
-  card.append(make("div","price",toman(o.amount_minor)));
-  card.append(make("p","","شناسه سفارش: "+(o.id||"—")));
-  if(String(o.status).toLowerCase()==="pending")card.append(make("p","waiting","این سفارش هنوز پرداخت نشده است."));
-  root.append(card);
- });
-}
-function renderSubscriptions(items){
- const root=$("subscriptions");
- root.replaceChildren();
- if(!Array.isArray(items))items=[];
- $("subscriptionCount").textContent=items.length.toLocaleString("fa-IR");
- if(!items.length){
-  root.append(make("div","empty","هنوز اشتراکی برای حساب تو ثبت نشده است."));
-  return;
- }
- items.forEach(s=>{
-  const card=make("article","item");
-  card.append(make("h3","",s.plan_title||"اشتراک شبکه"));
-  card.append(make("span","tag "+statusClass(s.status),statusName(s.status)));
-  card.append(make("p","","حجم کل: "+(gb(s.quota_bytes)||"نامشخص")));
-  card.append(make("p","","مصرف‌شده: "+(gb(s.usage_bytes)||"۰ گیگابایت")));
-  card.append(make("p","","شروع: "+date(s.starts_at)));
-  card.append(make("p","","پایان: "+date(s.expires_at)));
-  root.append(card);
- });
-}
-async function loadOrders(){
- try{
-  const data=await request("/api/customer/orders");
-  renderOrders(data.orders||[]);
- }catch(error){
-  $("orders").replaceChildren(make("div","empty",error.message));
-  $("orderCount").textContent="—";
- }
-}
-async function loadSubscriptions(){
- try{
-  const data=await request("/api/customer/subscriptions");
-  renderSubscriptions(data.subscriptions||[]);
- }catch(error){
-  $("subscriptions").replaceChildren(make("div","empty",error.message));
-  $("subscriptionCount").textContent="—";
- }
-}
-
-$("logoutBtn").addEventListener("click",async()=>{
- const button=$("logoutBtn");
- button.disabled=true;button.textContent="...";
- try{
-  await request("/api/customer/logout",{method:"POST",body:"{}"});
-  location.href="/";
- }catch(error){
-  button.disabled=false;button.textContent="خروج از حساب";
-  notice("خروج انجام نشد: "+error.message);
- }
-});
-
-async function init(){
- const loggedIn=await loadCustomer();
- await loadPlans();
- if(loggedIn)await Promise.all([loadOrders(),loadSubscriptions()]);
-}
+async function enterCustomer(customer){currentCustomer=customer||null;isLoggedIn=true;$("authSection").hidden=true;$("customerArea").hidden=false;const c=currentCustomer||{};const name=c.display_name||"مشتری JIVAN";$("customerName").textContent=name;$("customerEmail").textContent=c.email||"";$("customerStatus").textContent=statusName(c.status);$("customerId").textContent=c.id||"—";$("customerCreated").textContent=date(c.created_at);$("accountEmail").textContent=c.email||"—";$("displayName").value=c.display_name||"";$("displayName").disabled=false;$("saveProfile").disabled=false;$("avatar").textContent=name.trim().charAt(0)||"J";$("topAvatar").textContent=name.trim().charAt(0)||"J";$("topName").textContent=name;$("logoutBtn").style.display="block";hideNotice();await Promise.all([loadOrders(),loadSubscriptions()]);renderPlans(allPlans)}
+async function loadCustomer(){try{const data=await request("/api/customer/me");if(!data.customer)throw new Error("ورود لازم است");await enterCustomer(data.customer);return true}catch{$("authSection").hidden=false;$("customerArea").hidden=true;$("topName").textContent="مهمان";$("logoutBtn").style.display="none";return false}}
+$("profileForm").addEventListener("submit",async e=>{e.preventDefault();hideNotice();if(!isLoggedIn||!currentCustomer){notice("ابتدا وارد حساب مشتری شو.");return}const input=$("displayName"),button=$("saveProfile"),name=input.value.trim();if(!name||name.length>80){notice("نام باید بین ۱ تا ۸۰ کاراکتر باشد.");return}if(name===(currentCustomer.display_name||"")){notice("نام واردشده با نام فعلی یکسان است.",true);return}button.disabled=true;input.disabled=true;button.textContent="در حال ذخیره...";try{const data=await request("/api/customer/me",{method:"PATCH",body:JSON.stringify({display_name:name})});currentCustomer=data.customer||{...currentCustomer,display_name:name};$("customerName").textContent=name;$("avatar").textContent=name.charAt(0);$("topAvatar").textContent=name.charAt(0);$("topName").textContent=name;notice(data.message||"اطلاعات حساب ذخیره شد.",true)}catch(err){notice("ذخیره تغییرات ناموفق بود: "+err.message)}finally{button.disabled=false;input.disabled=false;button.textContent="ذخیره تغییرات"}});
+function renderPlans(plans){const root=$("plans");root.replaceChildren();if(!Array.isArray(plans)||!plans.length){root.append(make("div","empty","در حال حاضر پلن فعالی برای فروش وجود ندارد."));return}plans.forEach(plan=>{const card=make("article","plan"+(selectedPlanId&&String(plan.id)===String(selectedPlanId)?" selected":""));card.dataset.planId=String(plan.id||"");card.append(make("h3","",plan.title||"پلن گیمینگ"));card.append(make("span","tag",Number(plan.duration_days||0).toLocaleString("fa-IR")+" روز"));const details=[gb(plan.quota_bytes),plan.description,plan.device_limit?"تعداد دستگاه: "+plan.device_limit:""].filter(Boolean).join(" · ");card.append(make("p","",details||"سرویس شبکه گیمینگ"));card.append(make("div","price",toman(plan.price_minor)));card.append(make("div","plan-selected","✓ این پلن از صفحه اصلی انتخاب شده است"));const button=make("button","order-btn",isLoggedIn?"ثبت سفارش این پلن":"برای سفارش وارد شو");button.type="button";button.disabled=!isLoggedIn;button.addEventListener("click",()=>createOrder(plan,button));card.append(button);root.append(card)})}
+async function loadPlans(){try{const data=await request("/api/plans");allPlans=Array.isArray(data.plans)?data.plans:[];renderPlans(allPlans);if(selectedPlanId){const selected=allPlans.find(p=>String(p.id)===String(selectedPlanId));if(selected){if(isLoggedIn)showView("buy");setTimeout(()=>{const card=[...document.querySelectorAll("[data-plan-id]")].find(x=>x.dataset.planId===String(selectedPlanId));if(card)card.scrollIntoView({behavior:"smooth",block:"center"})},100)}}}catch(error){$("plans").replaceChildren(make("div","empty","دریافت پلن‌ها ناموفق بود: "+error.message))}}
+async function createOrder(plan,button){hideNotice();if(!isLoggedIn||!currentCustomer){notice("برای ثبت سفارش ابتدا وارد حساب شو.");return}if(!plan||!plan.id){notice("پلن انتخاب‌شده معتبر نیست.");return}const confirmed=confirm("سفارش پلن «"+(plan.title||"")+"» با قیمت "+toman(plan.price_minor)+" ثبت شود؟ توجه: این مرحله پرداخت نیست.");if(!confirmed)return;button.disabled=true;button.textContent="در حال ثبت سفارش...";try{const data=await request("/api/customer/orders",{method:"POST",body:JSON.stringify({plan_id:plan.id})});sessionStorage.removeItem("jivan_selected_plan");selectedPlanId="";notice(data.message||"سفارش ثبت شد؛ پرداخت هنوز انجام نشده است.",true);await loadOrders();showView("orders")}catch(error){notice("ثبت سفارش ناموفق بود: "+error.message);button.disabled=false;button.textContent="ثبت سفارش این پلن"}}
+function renderOrders(items){const root=$("orders");root.replaceChildren();if(!Array.isArray(items))items=[];$("orderCount").textContent=items.length.toLocaleString("fa-IR");if(!items.length){root.append(make("div","empty","هنوز سفارشی در حساب تو ثبت نشده است."));return}items.forEach(o=>{const card=make("article","item");card.append(make("h3","",o.plan_title||"سفارش سرویس"));card.append(make("span","tag "+statusClass(o.status),statusName(o.status)));card.append(make("p","","تاریخ ثبت: "+date(o.created_at)));card.append(make("div","price",toman(o.amount_minor)));card.append(make("p","","شناسه سفارش: "+(o.id||"—")));if(String(o.status).toLowerCase()==="pending")card.append(make("p","waiting","این سفارش هنوز پرداخت نشده است."));root.append(card)})}
+function renderSubscriptions(items){const root=$("subscriptions");root.replaceChildren();if(!Array.isArray(items))items=[];$("subscriptionCount").textContent=items.length.toLocaleString("fa-IR");if(!items.length){root.append(make("div","empty","هنوز اشتراکی برای حساب تو ثبت نشده است."));return}items.forEach(s=>{const card=make("article","item");card.append(make("h3","",s.plan_title||"اشتراک شبکه"));card.append(make("span","tag "+statusClass(s.status),statusName(s.status)));card.append(make("p","","حجم کل: "+(gb(s.quota_bytes)||"نامشخص")));card.append(make("p","","مصرف‌شده: "+(gb(s.usage_bytes)||"۰ گیگابایت")));card.append(make("p","","شروع: "+date(s.starts_at)));card.append(make("p","","پایان: "+date(s.expires_at)));root.append(card)})}
+async function loadOrders(){try{const data=await request("/api/customer/orders");renderOrders(data.orders||[])}catch(error){$("orders").replaceChildren(make("div","empty",error.message));$("orderCount").textContent="—"}}
+async function loadSubscriptions(){try{const data=await request("/api/customer/subscriptions");renderSubscriptions(data.subscriptions||[])}catch(error){$("subscriptions").replaceChildren(make("div","empty",error.message));$("subscriptionCount").textContent="—"}}
+$("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="...";try{await request("/api/customer/logout",{method:"POST",body:"{}"});location.href="/customer.html"}catch(error){button.disabled=false;button.textContent="خروج از حساب";notice("خروج انجام نشد: "+error.message)}});
+async function init(){await loadPlans();await loadCustomer()}
 init();
 </script>
 </body>
