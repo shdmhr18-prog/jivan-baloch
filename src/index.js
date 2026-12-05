@@ -446,52 +446,6 @@ export default {
       }
     }
 
-    // CUSTOMER PROFILE UPDATE (display name only)
-    if (path === "/api/customer/me" && method === "PATCH") {
-      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
-      try {
-        const customer = await customerAuth(request, env);
-        if (!customer) return json({ success: false, message: "ابتدا وارد حساب مشتری شوید" }, 401);
-        const body = await readJson(request);
-        const name = typeof body?.display_name === "string" ? body.display_name.trim() : "";
-        if (!name || name.length > 80)
-          return json({ success: false, message: "نام باید بین ۱ تا ۸۰ کاراکتر باشد" }, 400);
-        await env.DB.prepare(`
-          UPDATE customers SET display_name = ?, updated_at = ? WHERE id = ?
-        `).bind(name, now(), customer.id).run();
-        return json({
-          success: true,
-          message: "اطلاعات حساب ذخیره شد",
-          customer: { ...customer, display_name: name }
-        }, 200, { "Cache-Control": "no-store" });
-      } catch (error) {
-        console.error("Customer profile update:", error);
-        return json({ success: false, message: "ذخیره تغییرات انجام نشد" }, 500);
-      }
-    }
-
-    // CUSTOMER SUBSCRIPTIONS: only the signed-in customer's records.
-    if (path === "/api/customer/subscriptions" && method === "GET") {
-      try {
-        const customer = await customerAuth(request, env);
-        if (!customer) return json({ success: false, message: "ابتدا وارد حساب مشتری شوید" }, 401);
-        const result = await env.DB.prepare(`
-          SELECT s.id, s.order_id, s.plan_id, s.status, s.starts_at, s.expires_at,
-            s.quota_bytes, s.usage_bytes, p.title AS plan_title
-          FROM subscriptions s
-          LEFT JOIN plans p ON p.id = s.plan_id
-          WHERE s.customer_id = ?
-          ORDER BY s.created_at DESC
-          LIMIT 100
-        `).bind(customer.id).all();
-        return json({ success: true, subscriptions: result.results || [] },
-          200, { "Cache-Control": "no-store" });
-      } catch (error) {
-        console.error("Customer subscriptions:", error);
-        return json({ success: false, message: "دریافت اشتراک‌ها انجام نشد" }, 500);
-      }
-    }
-
 
     // CUSTOMER SUPPORT TICKETS
     if (path === "/api/customer/tickets" && method === "GET") {
@@ -541,12 +495,12 @@ export default {
         `).bind(ticketId, customer.id, subject, category, timestamp, timestamp).run();
         await env.DB.prepare(`
           INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
-          VALUES (?, ?, 'CUSTOMER', ?, ?, ?)
+          VALUES (?, ?, 'customer', ?, ?, ?)
         `).bind(messageId, ticketId, customer.id, message, timestamp).run();
         await writeAudit(env, `CUSTOMER:${customer.id}`, "CUSTOMER_TICKET_CREATED", { ticketId, subject, category });
         return json({ success: true, message: "تیکت با موفقیت ثبت شد",
           ticket: { id: ticketId, subject, category, status: "open", created_at: timestamp, updated_at: timestamp },
-          firstMessage: { id: messageId, ticket_id: ticketId, sender_type: "CUSTOMER",
+          firstMessage: { id: messageId, ticket_id: ticketId, sender_type: "customer",
             sender_id: customer.id, body: message, created_at: timestamp } },
           201, { "Cache-Control": "no-store" });
       } catch (error) {
@@ -593,9 +547,7 @@ export default {
         if (!ticketId || ticketId.includes("/"))
           return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
         const body = await readJson(request);
-        const rawMessage = typeof body?.body === "string" ? body.body
-          : (typeof body?.message === "string" ? body.message : "");
-        const message = rawMessage.trim();
+        const message = typeof body?.body === "string" ? body.body.trim() : "";
         if (!message || message.length > 5000)
           return json({ success: false, message: "متن پیام باید بین ۱ تا ۵۰۰۰ کاراکتر باشد" }, 400);
         const ticket = await env.DB.prepare(`
@@ -607,14 +559,14 @@ export default {
         const timestamp = now(), messageId = crypto.randomUUID();
         await env.DB.prepare(`
           INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
-          VALUES (?, ?, 'CUSTOMER', ?, ?, ?)
+          VALUES (?, ?, 'customer', ?, ?, ?)
         `).bind(messageId, ticketId, customer.id, message, timestamp).run();
         await env.DB.prepare(`
           UPDATE support_tickets SET updated_at = ? WHERE id = ? AND customer_id = ?
         `).bind(timestamp, ticketId, customer.id).run();
         await writeAudit(env, `CUSTOMER:${customer.id}`, "CUSTOMER_TICKET_MESSAGE_SENT", { ticketId, messageId });
         return json({ success: true, message: "پیام ارسال شد", ticketId,
-          sentMessage: { id: messageId, ticket_id: ticketId, sender_type: "CUSTOMER",
+          sentMessage: { id: messageId, ticket_id: ticketId, sender_type: "customer",
             sender_id: customer.id, body: message, created_at: timestamp } },
           201, { "Cache-Control": "no-store" });
       } catch (error) {
@@ -826,76 +778,6 @@ export default {
       }
     }
 
-    // CUSTOMER CREATE ORDER (one plan): creates a pending order only; payment is not done here.
-    if (path === "/api/customer/orders" && method === "POST") {
-      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
-      const customer = await customerAuth(request, env);
-      if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
-
-      try {
-        const body = await readJson(request);
-        const planId = String(body?.plan_id || "").trim();
-        if (!planId || planId.length > 100) {
-          return json({ success: false, message: "پلن انتخاب‌شده معتبر نیست" }, 400);
-        }
-
-        await env.DB.prepare(`
-          CREATE TABLE IF NOT EXISTS customer_order_groups (
-            id TEXT PRIMARY KEY, customer_id TEXT NOT NULL, total_amount INTEGER NOT NULL,
-            currency TEXT NOT NULL DEFAULT 'TOMAN', status TEXT NOT NULL DEFAULT 'pending',
-            created_at INTEGER NOT NULL
-          )
-        `).run();
-        await env.DB.prepare(`
-          CREATE TABLE IF NOT EXISTS customer_order_group_items (
-            id TEXT PRIMARY KEY, group_id TEXT NOT NULL, order_id TEXT NOT NULL,
-            plan_id TEXT NOT NULL, plan_title TEXT NOT NULL, quantity INTEGER NOT NULL,
-            unit_price INTEGER NOT NULL, line_total INTEGER NOT NULL
-          )
-        `).run();
-
-        const plan = await env.DB.prepare(`
-          SELECT id, title, price_minor, currency FROM plans WHERE id = ? AND is_active = 1
-        `).bind(planId).first();
-        if (!plan) return json({ success: false, message: "این پلن در حال حاضر فعال نیست" }, 404);
-
-        const price = Number(plan.price_minor);
-        if (plan.currency !== "TOMAN" || !Number.isSafeInteger(price) || price < 0) {
-          return json({ success: false, message: "اطلاعات قیمت این پلن معتبر نیست" }, 409);
-        }
-
-        const timestamp = now();
-        const groupId = crypto.randomUUID();
-        const orderId = crypto.randomUUID();
-        await env.DB.batch([
-          env.DB.prepare(`
-            INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
-            VALUES (?, ?, ?, 'TOMAN', 'pending', ?)
-          `).bind(groupId, customer.id, price, timestamp),
-          env.DB.prepare(`
-            INSERT INTO orders (id, customer_id, plan_id, amount_minor, currency, status, created_at, paid_at)
-            VALUES (?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL)
-          `).bind(orderId, customer.id, plan.id, price, timestamp),
-          env.DB.prepare(`
-            INSERT INTO customer_order_group_items
-              (id, group_id, order_id, plan_id, plan_title, quantity, unit_price, line_total)
-            VALUES (?, ?, ?, ?, ?, 1, ?, ?)
-          `).bind(crypto.randomUUID(), groupId, orderId, plan.id, plan.title, price, price)
-        ]);
-
-        return json({
-          success: true,
-          message: "سفارش ثبت شد؛ پرداخت هنوز انجام نشده است.",
-          order: { id: groupId, total_amount: price, currency: "TOMAN", status: "pending", item_count: 1 },
-          payment_required: true,
-          payment_configured: false
-        }, 201);
-      } catch (error) {
-        console.error("Customer create order:", error);
-        return json({ success: false, message: "ثبت سفارش انجام نشد" }, 500);
-      }
-    }
-
     // CUSTOMER ORDER HISTORY: only the signed-in customer's records are returned.
     if (path === "/api/customer/orders" && method === "GET") {
       const customer = await customerAuth(request, env);
@@ -916,9 +798,8 @@ export default {
           )
         `).run();
         const result = await env.DB.prepare(`
-          SELECT g.id, g.total_amount, g.total_amount AS amount_minor, g.currency, g.status, g.created_at,
-            (SELECT COUNT(*) FROM customer_order_group_items i WHERE i.group_id = g.id) item_count,
-            (SELECT group_concat(i.plan_title, ' + ') FROM customer_order_group_items i WHERE i.group_id = g.id) AS plan_title
+          SELECT g.id, g.total_amount, g.currency, g.status, g.created_at,
+            (SELECT COUNT(*) FROM customer_order_group_items i WHERE i.group_id = g.id) item_count
           FROM customer_order_groups g
           WHERE g.customer_id = ?
           ORDER BY g.created_at DESC
