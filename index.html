@@ -41,6 +41,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .nav-links{display:flex;align-items:center;gap:4px}
 .nav-links a{font-size:11px;color:#aebbb4;padding:10px 12px;border-radius:10px;transition:.2s}
 .nav-links a:hover,.nav-links a.active{background:#c8f36b13;color:var(--lime)}
+.nav-links .mobile-account-link{display:none}
 .nav-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .btn{border:1px solid transparent;border-radius:12px;padding:12px 17px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:11px;font-weight:900;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;white-space:nowrap}
 .btn:hover{transform:translateY(-2px)}
@@ -170,6 +171,13 @@ footer{border-top:1px solid var(--line);background:#06090c;padding:38px 0 20px}
   .nav-links{display:none;position:absolute;top:70px;right:0;left:0;padding:13px 15px 17px;background:#0b1218f7;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;box-shadow:0 18px 28px #0008}
   .nav-links.open{display:flex}
   .nav-links a{padding:12px 14px;font-size:12px}
+  .nav-links .mobile-account-link{
+    display:block;
+    color:var(--lime);
+    font-weight:900;
+    background:#c8f36b12;
+    border:1px solid #c8f36b22;
+  }
   .menu-btn{display:block}
   .nav-actions .btn-ghost{display:none}
   .hero{padding:20px 0 17px}
@@ -245,6 +253,9 @@ footer{border-top:1px solid var(--line);background:#06090c;padding:38px 0 20px}
       <a href="#features">امکانات</a>
       <a href="#how">راهنما</a>
       <a href="#faq">سؤالات</a>
+      <a class="mobile-account-link" href="customer.html">ورود / ثبت‌نام مشتری</a>
+      <a class="mobile-account-link" href="staff.html">ورود کارکنان</a>
+      <a class="mobile-account-link" href="owner.html">ورود مالک</a>
     </nav>
     <div class="nav-actions">
       <a class="btn btn-ghost" href="customer.html">ورود مشتری</a>
@@ -367,7 +378,7 @@ footer{border-top:1px solid var(--line);background:#06090c;padding:38px 0 20px}
     <div class="foot-grid">
       <div><a href="#home" class="brand"><span class="brand-mark">ϟ</span><span><strong>JIVAN BALOCH</strong><small>GAMING NETWORK</small></span></a><p>یک تجربه گیمینگ با طراحی اختصاصی، پلن‌های پویا و مسیر یکپارچه مدیریت مشتری.</p></div>
       <div><h3>دسترسی سریع</h3><div class="foot-links"><a href="#plans">پلن‌ها</a><a href="#pubg">گالری PUBG</a><a href="#features">امکانات شبکه</a></div></div>
-      <div><h3>راهنما و حساب</h3><div class="foot-links"><a href="#how">راهنمای شروع</a><a href="#faq">سؤالات متداول</a><a href="customer.html">پنل مشتری</a><a href="customer.html#support">پشتیبانی مشتریان</a></div></div>
+      <div><h3>راهنما و حساب</h3><div class="foot-links"><a href="#how">راهنمای شروع</a><a href="#faq">سؤالات متداول</a><a href="customer.html">پنل مشتری</a><a href="customer.html#support">پشتیبانی مشتریان</a><a href="staff.html">ورود کارکنان</a><a href="owner.html">ورود مالک</a></div></div>
     </div>
     <div class="copyright">© 2026 JIVAN BALOCH GAMING NETWORK — تمامی حقوق محفوظ است</div>
   </div>
