@@ -33,7 +33,7 @@ main{padding-bottom:35px}.view{display:none;animation:show .22s ease}.view.activ
 .info{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff0d;font-size:10px}.info:last-child{border:0}.info span{color:var(--muted)}.info b{text-align:left;overflow-wrap:anywhere}
 .wallet{display:flex;align-items:center;gap:14px;padding:18px;border:1px solid #344d6a;border-radius:14px;background:#111f32}.wallet-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#19334b;color:var(--cyan);font-size:21px;flex-shrink:0}.wallet p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:2}.quick{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.quick p{color:var(--muted);font-size:10px;line-height:2;margin:5px 0}
 .auth-wrap{max-width:520px;margin:35px auto 55px}.auth-card{padding:25px;border:1px solid #2d4967;border-radius:22px;background:linear-gradient(145deg,#14243a,#0d1727);box-shadow:0 25px 70px #0006}.auth-card h1{font-size:23px;margin:8px 0}.auth-card>p{font-size:11px;color:var(--muted);line-height:2;margin:0 0 18px}.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:15px 0}.auth-tabs button{padding:11px;border:1px solid #304762;border-radius:10px;background:#0c1727;color:#9fb3ca;font-size:11px}.auth-tabs button.active{border-color:#45e6e2;background:#12354a;color:#dffaff}.auth-form{display:none}.auth-form.active{display:block}.auth-form .btn{width:100%;margin-top:16px;padding:12px}.auth-note{font-size:9px;color:#8fa4bd;line-height:2;margin-top:13px}.footer{text-align:center;padding:22px;color:#60758f;font-size:9px}
-@media(max-width:650px){.shell{padding:9px}.header{top:5px;padding:10px;border-radius:14px}.logo{width:37px;height:37px;font-size:20px}.brand b{font-size:12px}.user span:not(.avatar){display:none}.header-right{gap:6px}.btn{padding:8px 10px}.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.nav button{justify-content:center;gap:4px;padding:10px 2px;font-size:9px}.nav button .nav-icon{font-size:13px}.hero{padding:20px}.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:19px}.stat small{font-size:9px}.grid{grid-template-columns:1fr 1fr}.heading h1{font-size:21px}.auth-wrap{margin:20px auto 35px}.auth-card{padding:19px}}
+@media(max-width:650px){.shell{padding:9px}.header{top:5px;padding:10px;border-radius:14px}.logo{width:37px;height:37px;font-size:20px}.brand b{font-size:12px}.user span:not(.avatar){display:none}.header-right{gap:6px}.btn{padding:8px 10px}.nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.nav button{justify-content:center;gap:4px;padding:10px 2px;font-size:9px}.nav button .nav-icon{font-size:13px}.hero{padding:20px}.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:19px}.stat small{font-size:9px}.grid{grid-template-columns:1fr 1fr}.heading h1{font-size:21px}.auth-wrap{margin:20px auto 35px}.auth-card{padding:19px}}
 @media(max-width:390px){.grid{grid-template-columns:1fr}.nav button{font-size:8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -74,6 +74,7 @@ main{padding-bottom:35px}.view{display:none;animation:show .22s ease}.view.activ
  <button data-view="orders"><span class="nav-icon">▤</span> سفارش‌ها</button>
  <button data-view="wallet"><span class="nav-icon">◈</span> کیف پول</button>
  <button data-view="account"><span class="nav-icon">◎</span> حساب من</button>
+ <button data-view="support"><span class="nav-icon">✉</span> پشتیبانی</button>
 </nav>
 <div class="notice" id="notice" role="status"></div>
 <main>
@@ -91,7 +92,32 @@ main{padding-bottom:35px}.view{display:none;animation:show .22s ease}.view.activ
  <form id="profileForm"><div class="field"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="80" placeholder="نام خود را وارد کن" required disabled></div><div style="margin-top:13px"><button class="btn primary" id="saveProfile" type="submit" disabled>ذخیره تغییرات</button></div></form>
  <div style="margin-top:19px"><div class="info"><span>وضعیت حساب</span><b id="customerStatus">—</b></div><div class="info"><span>شناسه مشتری</span><b id="customerId">—</b></div><div class="info"><span>تاریخ عضویت</span><b id="customerCreated">—</b></div><div class="info"><span>ایمیل حساب</span><b id="accountEmail">—</b></div></div>
 </section></section>
-</main>
+
+<section class="view" id="view-support">
+ <div class="heading"><div class="eyebrow">CUSTOMER SUPPORT</div><h1>پشتیبانی مشتریان</h1><p>درخواستت را ثبت کن و پاسخ کارشناسان را همین‌جا دنبال کن.</p></div>
+ <section class="card">
+  <div class="card-head"><h2>ثبت درخواست جدید</h2><span class="icon">✉</span></div>
+  <form id="ticketForm">
+   <div class="field"><label for="ticketSubject">موضوع درخواست</label><input id="ticketSubject" maxlength="160" placeholder="موضوع را بنویس" required></div>
+   <div class="field"><label for="ticketCategory">دسته‌بندی</label><select id="ticketCategory" required><option value="technical">مشکل فنی</option><option value="payment">پرداخت و سفارش</option><option value="account">حساب کاربری</option><option value="other">سایر موارد</option></select></div>
+   <div class="field"><label for="ticketMessage">شرح درخواست</label><textarea id="ticketMessage" rows="4" maxlength="5000" placeholder="مشکلت را کامل توضیح بده..." required></textarea></div>
+   <button class="btn primary" id="ticketSubmit" type="submit">ارسال درخواست</button>
+  </form>
+ </section>
+ <section class="card">
+  <div class="card-head"><h2>درخواست‌های من</h2><button class="btn" id="refreshTickets" type="button">به‌روزرسانی</button></div>
+  <div id="ticketList"><div class="empty">برای مشاهده درخواست‌ها وارد حساب شو.</div></div>
+ </section>
+ <section class="card" id="ticketConversationCard" hidden>
+  <div class="card-head"><h2 id="ticketConversationTitle">گفت‌وگو با پشتیبانی</h2><button class="btn" id="backToTickets" type="button">بازگشت</button></div>
+  <div id="ticketMessages"></div>
+  <form id="ticketReplyForm">
+   <div class="field"><label for="ticketReply">پیام شما</label><textarea id="ticketReply" rows="3" maxlength="5000" placeholder="پاسخ خود را بنویس..." required></textarea></div>
+   <button class="btn primary" id="ticketReplySubmit" type="submit">ارسال پیام</button>
+  </form>
+ </section>
+</section>
+\n</main>
 </div>
 <div class="footer">© JIVAN PING · GAMING NETWORK</div>
 </div>
@@ -101,7 +127,7 @@ const $=id=>document.getElementById(id);
 let currentCustomer=null,isLoggedIn=false,allPlans=[];
 const params=new URLSearchParams(location.search);
 let selectedPlanId=params.get("plan")||sessionStorage.getItem("jivan_selected_plan")||"";
-const titles={home:"خانه",buy:"خرید",orders:"سفارش‌ها",wallet:"کیف پول",account:"حساب من"};
+const titles={home:"خانه",buy:"خرید",orders:"سفارش‌ها",wallet:"کیف پول",account:"حساب من",support:"پشتیبانی"};
 
 function notice(message,success=false){const el=$("notice");el.textContent=message;el.className=success?"notice success":"notice";el.style.display="block"}
 function hideNotice(){if($("notice"))$("notice").style.display="none"}
@@ -123,7 +149,7 @@ function authMessage(message){let el=$("authMessage");if(!el){el=make("div","not
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value;await authenticate("/api/customer/login",{email,password},$("loginSubmit"),"ورود امن به پنل")});
 $("registerForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("registerPassword").value,password2=$("registerPassword2").value;if(password.length<12){authMessage("رمز عبور باید حداقل ۱۲ کاراکتر باشد.");return}if(password!==password2){authMessage("تکرار رمز عبور با رمز اصلی یکسان نیست.");return}await authenticate("/api/customer/register",{display_name:$("registerName").value.trim(),email:$("registerEmail").value.trim().toLowerCase(),password},$("registerSubmit"),"ساخت حساب و ورود")});
 
-async function enterCustomer(customer){currentCustomer=customer||null;isLoggedIn=true;$("authSection").hidden=true;$("customerArea").hidden=false;const c=currentCustomer||{};const name=c.display_name||"مشتری JIVAN";$("customerName").textContent=name;$("customerEmail").textContent=c.email||"";$("customerStatus").textContent=statusName(c.status);$("customerId").textContent=c.id||"—";$("customerCreated").textContent=date(c.created_at);$("accountEmail").textContent=c.email||"—";$("displayName").value=c.display_name||"";$("displayName").disabled=false;$("saveProfile").disabled=false;$("avatar").textContent=name.trim().charAt(0)||"J";$("topAvatar").textContent=name.trim().charAt(0)||"J";$("topName").textContent=name;$("logoutBtn").style.display="block";hideNotice();await Promise.all([loadOrders(),loadSubscriptions()]);renderPlans(allPlans)}
+async function enterCustomer(customer){currentCustomer=customer||null;isLoggedIn=true;$("authSection").hidden=true;$("customerArea").hidden=false;const c=currentCustomer||{};const name=c.display_name||"مشتری JIVAN";$("customerName").textContent=name;$("customerEmail").textContent=c.email||"";$("customerStatus").textContent=statusName(c.status);$("customerId").textContent=c.id||"—";$("customerCreated").textContent=date(c.created_at);$("accountEmail").textContent=c.email||"—";$("displayName").value=c.display_name||"";$("displayName").disabled=false;$("saveProfile").disabled=false;$("avatar").textContent=name.trim().charAt(0)||"J";$("topAvatar").textContent=name.trim().charAt(0)||"J";$("topName").textContent=name;$("logoutBtn").style.display="block";hideNotice();await Promise.all([loadOrders(),loadSubscriptions(),loadTickets()]);renderPlans(allPlans)}
 async function loadCustomer(){try{const data=await request("/api/customer/me");if(!data.customer)throw new Error("ورود لازم است");await enterCustomer(data.customer);return true}catch{$("authSection").hidden=false;$("customerArea").hidden=true;$("topName").textContent="مهمان";$("logoutBtn").style.display="none";return false}}
 $("profileForm").addEventListener("submit",async e=>{e.preventDefault();hideNotice();if(!isLoggedIn||!currentCustomer){notice("ابتدا وارد حساب مشتری شو.");return}const input=$("displayName"),button=$("saveProfile"),name=input.value.trim();if(!name||name.length>80){notice("نام باید بین ۱ تا ۸۰ کاراکتر باشد.");return}if(name===(currentCustomer.display_name||"")){notice("نام واردشده با نام فعلی یکسان است.",true);return}button.disabled=true;input.disabled=true;button.textContent="در حال ذخیره...";try{const data=await request("/api/customer/me",{method:"PATCH",body:JSON.stringify({display_name:name})});currentCustomer=data.customer||{...currentCustomer,display_name:name};$("customerName").textContent=name;$("avatar").textContent=name.charAt(0);$("topAvatar").textContent=name.charAt(0);$("topName").textContent=name;notice(data.message||"اطلاعات حساب ذخیره شد.",true)}catch(err){notice("ذخیره تغییرات ناموفق بود: "+err.message)}finally{button.disabled=false;input.disabled=false;button.textContent="ذخیره تغییرات"}});
 function renderPlans(plans){const root=$("plans");root.replaceChildren();if(!Array.isArray(plans)||!plans.length){root.append(make("div","empty","در حال حاضر پلن فعالی برای فروش وجود ندارد."));return}plans.forEach(plan=>{const card=make("article","plan"+(selectedPlanId&&String(plan.id)===String(selectedPlanId)?" selected":""));card.dataset.planId=String(plan.id||"");card.append(make("h3","",plan.title||"پلن گیمینگ"));card.append(make("span","tag",Number(plan.duration_days||0).toLocaleString("fa-IR")+" روز"));const details=[gb(plan.quota_bytes),plan.description,plan.device_limit?"تعداد دستگاه: "+plan.device_limit:""].filter(Boolean).join(" · ");card.append(make("p","",details||"سرویس شبکه گیمینگ"));card.append(make("div","price",toman(plan.price_minor)));card.append(make("div","plan-selected","✓ این پلن از صفحه اصلی انتخاب شده است"));const button=make("button","order-btn",isLoggedIn?"ثبت سفارش این پلن":"برای سفارش وارد شو");button.type="button";button.disabled=!isLoggedIn;button.addEventListener("click",()=>createOrder(plan,button));card.append(button);root.append(card)})}
@@ -133,6 +159,73 @@ function renderOrders(items){const root=$("orders");root.replaceChildren();if(!A
 function renderSubscriptions(items){const root=$("subscriptions");root.replaceChildren();if(!Array.isArray(items))items=[];$("subscriptionCount").textContent=items.length.toLocaleString("fa-IR");if(!items.length){root.append(make("div","empty","هنوز اشتراکی برای حساب تو ثبت نشده است."));return}items.forEach(s=>{const card=make("article","item");card.append(make("h3","",s.plan_title||"اشتراک شبکه"));card.append(make("span","tag "+statusClass(s.status),statusName(s.status)));card.append(make("p","","حجم کل: "+(gb(s.quota_bytes)||"نامشخص")));card.append(make("p","","مصرف‌شده: "+(gb(s.usage_bytes)||"۰ گیگابایت")));card.append(make("p","","شروع: "+date(s.starts_at)));card.append(make("p","","پایان: "+date(s.expires_at)));root.append(card)})}
 async function loadOrders(){try{const data=await request("/api/customer/orders");renderOrders(data.orders||[])}catch(error){$("orders").replaceChildren(make("div","empty",error.message));$("orderCount").textContent="—"}}
 async function loadSubscriptions(){try{const data=await request("/api/customer/subscriptions");renderSubscriptions(data.subscriptions||[])}catch(error){$("subscriptions").replaceChildren(make("div","empty",error.message));$("subscriptionCount").textContent="—"}}
+
+let activeTicketId=null;
+function ticketStatus(value){const s=String(value||"").toLowerCase();return ({open:"باز",pending:"در انتظار پاسخ",answered:"پاسخ داده شده",closed:"بسته شده"})[s]||value||"نامشخص"}
+function renderTickets(items){
+ const root=$("ticketList");root.replaceChildren();
+ if(!Array.isArray(items)||!items.length){root.append(make("div","empty","هنوز درخواستی ثبت نکرده‌ای."));return}
+ items.forEach(t=>{
+  const card=make("article","item");
+  card.append(make("h3","",t.subject||("درخواست #"+t.id)));
+  card.append(make("span","tag",ticketStatus(t.status)));
+  card.append(make("p","","آخرین به‌روزرسانی: "+date(t.updated_at||t.created_at)));
+  const b=make("button","btn","مشاهده گفت‌وگو");b.type="button";
+  b.addEventListener("click",()=>openTicket(t.id));card.append(b);root.append(card);
+ });
+}
+async function loadTickets(){
+ if(!isLoggedIn)return;
+ const root=$("ticketList");
+ try{const data=await request("/api/customer/tickets");renderTickets(data.tickets||data.items||[])}
+ catch(error){root.replaceChildren(make("div","empty","دریافت درخواست‌ها ناموفق بود: "+error.message))}
+}
+async function openTicket(id){
+ activeTicketId=id;hideNotice();
+ try{
+  const data=await request("/api/customer/tickets/"+encodeURIComponent(id));
+  const ticket=data.ticket||data;
+  const messages=data.messages||ticket.messages||[];
+  $("ticketConversationTitle").textContent=ticket.subject||("گفت‌وگو با پشتیبانی #"+id);
+  const root=$("ticketMessages");root.replaceChildren();
+  if(!messages.length)root.append(make("div","empty","هنوز پیامی در این درخواست نیست."));
+  messages.forEach(m=>{
+   const box=make("article","item");
+   const who=String(m.sender_type||m.sender||"").toLowerCase();
+   box.append(make("b","",who.includes("customer")?"شما":"پشتیبانی"));
+   box.append(make("p","",m.message||m.body||""));
+   box.append(make("small","muted",date(m.created_at)));
+   root.append(box);
+  });
+  $("ticketConversationCard").hidden=false;
+  $("ticketForm").closest(".card").hidden=true;
+  $("ticketList").closest(".card").hidden=true;
+ }catch(error){notice("باز کردن درخواست ناموفق بود: "+error.message)}
+}
+$("ticketForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!isLoggedIn){notice("برای ثبت درخواست ابتدا وارد حساب شو.");return}
+ const button=$("ticketSubmit");button.disabled=true;button.textContent="در حال ارسال...";
+ try{
+  const data=await request("/api/customer/tickets",{method:"POST",body:JSON.stringify({subject:$("ticketSubject").value.trim(),category:$("ticketCategory").value,message:$("ticketMessage").value.trim()})});
+  $("ticketForm").reset();notice(data.message||"درخواست پشتیبانی ثبت شد.",true);await loadTickets();
+  const ticket=data.ticket||data;if(ticket.id)await openTicket(ticket.id);
+ }catch(error){notice("ثبت درخواست ناموفق بود: "+error.message)}
+ finally{button.disabled=false;button.textContent="ارسال درخواست"}
+});
+$("ticketReplyForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!activeTicketId)return;
+ const button=$("ticketReplySubmit");button.disabled=true;button.textContent="در حال ارسال...";
+ try{
+  await request("/api/customer/tickets/"+encodeURIComponent(activeTicketId)+"/messages",{method:"POST",body:JSON.stringify({message:$("ticketReply").value.trim()})});
+  $("ticketReply").value="";await openTicket(activeTicketId);await loadTickets();
+ }catch(error){notice("ارسال پیام ناموفق بود: "+error.message)}
+ finally{button.disabled=false;button.textContent="ارسال پیام"}
+});
+$("refreshTickets").addEventListener("click",loadTickets);
+$("backToTickets").addEventListener("click",()=>{
+ $("ticketConversationCard").hidden=true;$("ticketForm").closest(".card").hidden=false;$("ticketList").closest(".card").hidden=false;activeTicketId=null;loadTickets();
+});
+
 $("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="...";try{await request("/api/customer/logout",{method:"POST",body:"{}"});location.href="/customer.html"}catch(error){button.disabled=false;button.textContent="خروج از حساب";notice("خروج انجام نشد: "+error.message)}});
 async function init(){await loadPlans();await loadCustomer()}
 init();
