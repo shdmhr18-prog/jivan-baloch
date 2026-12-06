@@ -1,312 +1,224 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#070907">
-  <meta name="description" content="NEX PING؛ شبکه گیمینگ با پلن‌های شفاف، مدیریت یکپارچه و تجربه‌ای سلطنتی برای گیمرها.">
-  <title>NEX PING | فراتر از پینگ</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030805">
+<meta name="description" content="NEX PING؛ شبکه گیمینگ با پلن‌های شفاف، مدیریت یکپارچه و تجربه‌ای سلطنتی برای گیمرها.">
+<title>NEX PING | فراتر از پینگ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme:dark; --bg:#030805; --gold:#d9ac3f; --gold2:#ffe08a; --green:#58ff2e; --green2:#b6ff9c; --text:#f4f6ee; --muted:#9fb09a; --line:#ffffff16; --gold-line:#d9ac3f66; --green-line:#58ff2e55; --shadow:0 24px 80px #000c; --gold-grad:linear-gradient(135deg,#ffe9a3,#d9ac3f 55%,#8a6420) }
+  * { box-sizing:border-box }
+  html { scroll-behavior:smooth; scroll-padding-top:100px }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:Vazirmatn,Tahoma,sans-serif; overflow-x:hidden }
+  a { color:inherit; text-decoration:none }
+  button { font:inherit; cursor:pointer }
+  button:disabled { opacity:.55; cursor:not-allowed }
+  body:before { content:""; position:fixed; inset:0; z-index:-2; pointer-events:none; background:radial-gradient(ellipse at 50% 0,#2bd12326,transparent 45%),radial-gradient(ellipse at 0 60%,#1fae2a1f,transparent 35%),radial-gradient(ellipse at 100% 90%,#d9ac3f14,transparent 35%) }
+  body:after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.12; background-image:linear-gradient(#58ff2e18 1px,transparent 1px),linear-gradient(90deg,#58ff2e18 1px,transparent 1px); background-size:60px 60px; mask-image:linear-gradient(#000,transparent 80%) }
+  .container { width:min(1200px,calc(100% - 38px)); margin:auto }
+  .wm { direction:ltr; display:inline-flex; gap:.25em; font-weight:900; font-style:italic; letter-spacing:1px }
+  .wm .n { background:linear-gradient(#fff,#a9b0ac 55%,#e9ece9); -webkit-background-clip:text; background-clip:text; color:transparent }
+  .wm .p { background:linear-gradient(#caff9e,var(--green) 55%,#1c9d12); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px #58ff2e66) }
+  .announcement { border-bottom:1px solid #58ff2e22; background:#050d07; color:#bcd0b6; font-size:11px }
+  .announcement .container { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:9px 0 }
+  .live { display:inline-flex; align-items:center; gap:8px; color:var(--green2) }
+  .live i { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 14px var(--green) }
+  .header { position:sticky; top:0; z-index:20; background:#040a06ee; backdrop-filter:blur(18px); border-bottom:1px solid var(--green-line); box-shadow:0 6px 30px #58ff2e10 }
+  .head-inner { height:82px; display:flex; align-items:center; justify-content:space-between; gap:20px }
+  .brand { display:flex; align-items:center; gap:12px; min-width:190px }
+  .crest { position:relative; width:52px; height:52px; display:grid; place-items:center; flex:none; font-weight:900; font-size:26px; color:var(--gold2); border:1px solid var(--gold); border-radius:14px; background:linear-gradient(145deg,#12380f,#030805 75%); box-shadow:inset 0 0 18px #58ff2e22,0 0 22px #58ff2e30 }
+  .crest:before { content:"♛"; position:absolute; top:-12px; font-size:16px; color:var(--gold); text-shadow:0 0 10px var(--gold) }
+  .brand-name { direction:ltr; text-align:left; line-height:1.1 }
+  .brand-name strong { display:block; font-size:19px }
+  .brand-name small { display:block; margin-top:6px; font-size:8px; letter-spacing:3.3px; color:#9fb09a }
+  .nav { display:flex; align-items:center; gap:27px; color:#c3d1bd; font-size:13px }
+  .nav a { transition:.2s }
+  .nav a:hover { color:var(--green) }
+  .head-actions { display:flex; align-items:center; gap:10px }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:12px 20px; border:1px solid transparent; border-radius:12px; font-size:12px; font-weight:800; transition:.25s }
+  .btn-primary { color:#07130a; background:linear-gradient(135deg,#a7ff7a,var(--green) 50%,#25b816); box-shadow:0 0 26px #58ff2e44 }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 38px #58ff2e77 }
+  .btn-ghost { border-color:var(--gold-line); color:var(--gold2); background:#d9ac3f0d }
+  .btn-ghost:hover { background:#d9ac3f20 }
+  .menu-btn { display:none; width:43px; height:43px; border:1px solid var(--green-line); border-radius:12px; background:#07130a; color:var(--green); font-size:20px }
+  .hero { position:relative; min-height:720px; display:grid; align-items:center; padding:80px 0 90px; overflow:hidden }
+  .pillar { position:absolute; bottom:0; width:70px; height:62%; opacity:.3; pointer-events:none; background:repeating-linear-gradient(90deg,#8a6a2c 0 5px,#3a2c10 5px 10px); mask-image:linear-gradient(to top,#000 50%,transparent) }
+  .pillar:before { content:""; position:absolute; top:-14px; left:-12px; right:-12px; height:16px; background:#8a6a2c; border-radius:4px }
+  .pillar.a { left:2% }
+  .pillar.b { left:calc(2% + 120px); height:48% }
+  .pillar.c { right:2% }
+  .pillar.d { right:calc(2% + 120px); height:48% }
+  .hero:after { content:""; position:absolute; left:50%; bottom:-70px; width:900px; height:170px; transform:translateX(-50%); border-radius:50%; border:1px solid var(--green-line); box-shadow:0 0 70px #58ff2e44,inset 0 0 60px #58ff2e22; pointer-events:none }
+  .hero-grid { display:grid; grid-template-columns:1.02fr .98fr; align-items:center; gap:50px; position:relative; z-index:1 }
+  .eyebrow { display:inline-flex; align-items:center; gap:10px; color:var(--green2); font-size:11px; font-weight:800; letter-spacing:1.8px }
+  .eyebrow:before { content:""; width:30px; height:1px; background:var(--green); box-shadow:0 0 8px var(--green) }
+  h1 { font-size:clamp(39px,5.5vw,70px); line-height:1.25; letter-spacing:-2px; margin:20px 0 18px; font-weight:900 }
+  .hero h1 span { display:block; color:var(--green); text-shadow:0 0 30px #58ff2e77 }
+  .hero-copy { max-width:570px; color:#b3c4ae; font-size:15px; line-height:2.2; margin:0 0 28px }
+  .hero-actions { display:flex; flex-wrap:wrap; gap:12px }
+  .search-cta { display:inline-flex; align-items:center; gap:12px; padding:10px 12px 10px 22px; border:1px solid var(--green); border-radius:999px; background:#04100666; color:var(--gold2); font-size:13px; font-weight:800; box-shadow:0 0 24px #58ff2e44,inset 0 0 18px #58ff2e18 }
+  .search-cta i { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--green); color:#06140a; font-style:normal }
+  .hero-proof { display:flex; flex-wrap:wrap; gap:22px; margin-top:32px; color:#b3c4ae; font-size:11px }
+  .hero-proof span { display:flex; align-items:center; gap:8px }
+  .hero-proof b { color:var(--green); font-size:15px; text-shadow:0 0 10px var(--green) }
+  .hero-art { position:relative; min-height:500px; display:grid; place-items:center }
+  .orb { position:absolute; width:min(450px,92%); aspect-ratio:1; border-radius:50%; border:2px solid #d9ac3f88; background:radial-gradient(circle,#2bd1232a 0 40%,transparent 70%); box-shadow:0 0 80px #58ff2e44,inset 0 0 60px #58ff2e22 }
+  .orb:before { content:""; position:absolute; inset:-6%; border:2px solid var(--green); border-radius:50%; transform:rotateX(70deg) rotateZ(-20deg); box-shadow:0 0 22px var(--green) }
+  .hero-emblem { position:relative; width:min(100%,520px); display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 20px 35px #000) }
+  .hero-crest-art { display:block; width:100%; height:auto; max-height:470px; object-fit:contain; mix-blend-mode:screen; mask-image:radial-gradient(ellipse at center,#000 58%,transparent 86%) }
+  .art-caption { position:absolute; bottom:15px; left:50%; transform:translateX(-50%); white-space:nowrap; color:var(--gold2); font-size:9px; letter-spacing:4px; direction:ltr }
+  .float-chip { position:absolute; padding:10px 14px; border:1px solid var(--gold-line); border-radius:12px; background:#050e08ea; color:var(--gold2); font-size:10px; box-shadow:var(--shadow) }
+  .chip-one { top:70px; right:5px }
+  .chip-two { bottom:82px; left:0 }
+  .chip-three { top:48%; right:-18px; color:var(--green2); border-color:var(--green-line) }
+  .section { padding:90px 0 }
+  .section-head { max-width:700px; margin:0 auto 42px; text-align:center }
+  .section-head .eyebrow { justify-content:center }
+  .section-head h2 { font-size:clamp(27px,4vw,43px); margin:14px 0; background:var(--gold-grad); -webkit-background-clip:text; background-clip:text; color:transparent }
+  .section-head p { margin:0; color:var(--muted); font-size:13px; line-height:2 }
+  .features { display:grid; grid-template-columns:repeat(4,1fr); gap:14px }
+  .feature { position:relative; padding:1px; min-height:215px; clip-path:polygon(9% 0,91% 0,100% 14%,100% 86%,91% 100%,9% 100%,0 86%,0 14%); background:linear-gradient(160deg,var(--green),#0b3d12 50%,var(--gold)); transition:.25s }
+  .feature>div.in { height:100%; padding:26px 22px; background:linear-gradient(160deg,#0a1a0d,#030805); clip-path:polygon(9% 0,91% 0,100% 14%,100% 86%,91% 100%,9% 100%,0 86%,0 14%) }
+  .feature:hover { transform:translateY(-5px); filter:drop-shadow(0 0 16px #58ff2e66) }
+  .feature-icon { width:48px; height:48px; display:grid; place-items:center; border:1px solid var(--green-line); border-radius:14px; color:var(--green); font-size:22px; background:#58ff2e10; text-shadow:0 0 10px var(--green) }
+  .feature h3 { margin:18px 0 8px; font-size:15px; color:var(--gold2) }
+  .feature p { margin:0; color:#9db39a; font-size:11px; line-height:2 }
+  .network { display:grid; grid-template-columns:1fr 1fr; gap:35px; align-items:center; padding:34px; border:1px solid var(--green-line); border-radius:28px; background:linear-gradient(120deg,#08170b,#030805 70%); box-shadow:0 0 50px #58ff2e12; overflow:hidden }
+  .network-visual { min-height:300px; position:relative; display:grid; place-items:center }
+  .globe { width:240px; aspect-ratio:1; border-radius:50%; border:1px solid var(--green-line); background:radial-gradient(circle at 35% 30%,#2f8c3a88,#06120a 65%); box-shadow:0 0 60px #58ff2e33,inset -20px -20px 50px #0008; position:relative }
+  .globe:before,.globe:after { content:""; position:absolute; inset:0; border:1px solid var(--green-line); border-radius:50%; transform:scaleX(.45) }
+  .globe:after { transform:scaleY(.45) }
+  .orbit { position:absolute; width:330px; height:120px; border:1px solid var(--gold-line); border-radius:50%; transform:rotate(-25deg) }
+  .node { position:absolute; width:9px; height:9px; border-radius:50%; background:var(--gold2); box-shadow:0 0 18px var(--gold2) }
+  .node.n1 { top:45px; left:80px }
+  .node.n2 { right:60px; bottom:80px; background:var(--green); box-shadow:0 0 18px var(--green) }
+  .network-copy h2 { font-size:32px; margin:12px 0 }
+  .network-copy p { color:var(--muted); font-size:13px; line-height:2.2 }
+  .server-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:23px }
+  .server { padding:13px; border:1px solid var(--line); border-radius:12px; background:#ffffff06; display:flex; justify-content:space-between; align-items:center; font-size:11px; gap:8px }
+  .server b { color:var(--green2); font-size:10px }
+  .plans-wrap { padding:28px; border:1px solid var(--gold-line); border-radius:28px; background:linear-gradient(145deg,#0a1a0d,#030805) }
+  .plan-toolbar { display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; margin-bottom:25px }
+  .tabs { display:flex; gap:7px; padding:5px; border:1px solid var(--line); border-radius:14px; background:#020603 }
+  .tab { border:0; border-radius:10px; padding:10px 17px; background:transparent; color:#aebfa9; font-size:11px }
+  .tab.active { background:linear-gradient(135deg,#a7ff7a,var(--green)); color:#06140a; font-weight:900; box-shadow:0 0 18px #58ff2e55 }
+  .currency-note { color:#9fb09a; font-size:11px }
+  .plans { display:grid; grid-template-columns:repeat(3,1fr); gap:15px }
+  .plan { position:relative; border:1px solid #ffffff1a; border-radius:18px; padding:22px; background:linear-gradient(155deg,#0f2212,#050c07); overflow:hidden }
+  .plan.popular { border-color:var(--green); box-shadow:0 0 36px #58ff2e30 }
+  .plan-tag { position:absolute; top:0; left:0; padding:7px 12px; border-radius:0 0 12px 0; background:var(--gold-grad); color:#1a1405; font-size:9px; font-weight:900 }
+  .plan h3 { font-size:17px; margin:6px 0; color:var(--gold2) }
+  .plan .plan-meta { font-size:11px; color:#9fb09a }
+  .price { font-size:28px; font-weight:900; color:var(--green); text-shadow:0 0 14px #58ff2e66; margin:22px 0 4px; direction:ltr; text-align:right }
+  .price small { font-size:11px; color:#b3c4ae; font-weight:500; direction:rtl; text-shadow:none }
+  .plan ul { list-style:none; padding:0; margin:20px 0; color:#b0c2ab; font-size:11px; line-height:2.6 }
+  .plan li:before { content:"✦"; color:var(--green); margin-left:9px }
+  .plan .btn { width:100%; margin-top:8px }
+  .plan-empty,.plan-error { grid-column:1/-1; text-align:center; padding:35px; color:#b0c2ab; border:1px dashed var(--gold-line); border-radius:16px; font-size:13px }
+  .plan-error button { margin-top:14px }
+  .cta { position:relative; padding:58px 34px; border:1px solid var(--green); border-radius:28px; background:radial-gradient(ellipse at 90% 50%,#2bd12338,transparent 45%),linear-gradient(110deg,#0b2410,#030805); box-shadow:0 0 50px #58ff2e22; overflow:hidden; text-align:center }
+  .cta:before { content:"N"; position:absolute; left:4%; top:-90px; font:300px Georgia,serif; color:#58ff2e0b }
+  .cta h2 { font-size:clamp(25px,4vw,39px); margin:0 0 12px }
+  .cta p { color:#b0c2ab; font-size:13px; margin:0 auto 24px; line-height:2 }
+  .faq { max-width:850px; margin:auto; display:grid; gap:10px }
+  .faq details { border:1px solid var(--line); border-radius:14px; background:#08130b; padding:17px 20px }
+  .faq details[open] { border-color:var(--green-line) }
+  .faq summary { cursor:pointer; color:var(--gold2); font-weight:700; font-size:13px }
+  .faq details p { color:#a9bba5; font-size:12px; line-height:2; margin:14px 0 0 }
+  .footer { border-top:1px solid var(--green-line); background:#030805; padding:35px 0 22px }
+  .footer-top { display:flex; justify-content:space-between; align-items:center; gap:25px; flex-wrap:wrap }
+  .footer p { max-width:460px; color:#9fb09a; font-size:11px; line-height:2 }
+  .footer-links { display:flex; gap:18px; flex-wrap:wrap; color:#c3d1bd; font-size:11px }
+  .copyright { border-top:1px solid var(--line); margin-top:25px; padding-top:17px; color:#657562; font-size:10px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap }
+  .toast { position:fixed; bottom:20px; right:20px; z-index:50; padding:13px 17px; border:1px solid var(--green-line); border-radius:12px; background:#07130a; color:#eaf5e2; font-size:12px; box-shadow:var(--shadow); display:none; max-width:min(90vw,400px) }
 
-  <style>
-    /* ========== Base ========== */
-    :root {
-      color-scheme: dark;
-      --bg: #070907;
-      --bg2: #0b100c;
-      --panel: #101711;
-      --panel2: #172219;
-      --gold: #d8b45b;
-      --gold2: #f4df9b;
-      --green: #73e58c;
-      --green2: #b6ffc0;
-      --text: #f4f4eb;
-      --muted: #a3ada0;
-      --line: #ffffff18;
-      --lineGold: #d8b45b55;
-      --shadow: 0 24px 80px #000b;
-      --radius: 24px;
-    }
+  @media(max-width:900px) {
+    .nav { gap:14px }
+    .hero-grid { gap:20px }
+    .features { grid-template-columns:repeat(2,1fr) }
+    .plans { grid-template-columns:repeat(2,1fr) }
+    .network { gap:12px; padding:24px }
+    .hero-art { min-height:400px }
+    .hero { min-height:620px }
+    .pillar.b,.pillar.d { display:none }
+  }
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: 100px; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: Vazirmatn, Tahoma, sans-serif; overflow-x: hidden; }
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; cursor: pointer; }
-    button:disabled { opacity: .55; cursor: not-allowed; }
+  @media(max-width:650px) {
+    .container { width:min(100% - 26px,1200px) }
+    .announcement .container { justify-content:center }
+    .announcement .container>span:last-child { display:none }
+    .head-inner { height:69px }
+    .brand { min-width:0 }
+    .crest { width:43px; height:43px }
+    .brand-name strong { font-size:15px }
+    .brand-name small { font-size:7px; letter-spacing:2px }
+    .nav { display:none; position:absolute; top:69px; right:13px; left:13px; padding:16px; border:1px solid var(--green-line); border-radius:16px; background:#050e08; box-shadow:var(--shadow); flex-direction:column; align-items:stretch; gap:0 }
+    .nav.open { display:flex }
+    .nav a { padding:12px; border-bottom:1px solid var(--line) }
+    .nav a:last-child { border:0 }
+    .head-actions .btn-ghost { display:none }
+    .head-actions .btn-primary { padding:10px 12px; font-size:10px }
+    .menu-btn { display:block }
+    .hero { padding:55px 0 60px; min-height:auto }
+    .hero-grid { grid-template-columns:1fr; text-align:center }
+    .hero .eyebrow { justify-content:center }
+    .hero-copy { margin-inline:auto; font-size:13px }
+    .hero-actions,.hero-proof { justify-content:center }
+    .hero-proof { gap:12px }
+    .hero-art { min-height:350px; grid-row:1 }
+    .orb { width:300px }
+    .hero-crest-art { max-height:350px }
+    .chip-one { right:0; top:20px }
+    .chip-two { left:0; bottom:45px }
+    .chip-three { right:0 }
+    .pillar { width:44px; opacity:.2 }
+    .hero:after { width:520px }
+    .section { padding:65px 0 }
+    .section-head { margin-bottom:28px }
+    .features { gap:10px }
+    .feature { min-height:200px }
+    .feature>div.in { padding:20px 14px }
+    .feature h3 { font-size:13px }
+    .feature p { font-size:10px }
+    .network { grid-template-columns:1fr; padding:20px }
+    .network-visual { min-height:250px; order:2 }
+    .globe { width:190px }
+    .orbit { width:270px; height:95px }
+    .network-copy h2 { font-size:25px }
+    .plans-wrap { padding:14px }
+    .plan-toolbar { justify-content:center }
+    .tabs { width:100%; justify-content:space-between }
+    .tab { flex:1; padding:9px 5px }
+    .plans { grid-template-columns:1fr }
+    .plan { padding:20px }
+    .cta { padding:40px 18px }
+    .footer-top { align-items:flex-start; flex-direction:column }
+    .copyright { flex-direction:column }
+    .toast { right:13px; bottom:13px }
+  }
 
-    body:before {
-      content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
-      background:
-        radial-gradient(ellipse at 50% -10%, #b58a3020, transparent 42%),
-        radial-gradient(ellipse at 5% 55%, #1b7b3920, transparent 32%),
-        radial-gradient(ellipse at 95% 85%, #a77b2514, transparent 32%);
-    }
-    body:after {
-      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .13;
-      background-image: linear-gradient(#c9a95a10 1px, transparent 1px), linear-gradient(90deg, #c9a95a10 1px, transparent 1px);
-      background-size: 58px 58px;
-      mask-image: linear-gradient(to bottom, #000, transparent 82%);
-    }
-
-    .container { width: min(1200px, calc(100% - 38px)); margin: auto; }
-
-    /* ========== Announcement bar ========== */
-    .announcement { border-bottom: 1px solid #d8b45b22; background: #0b110c; color: #c7cdbf; font-size: 11px; }
-    .announcement .container { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; }
-    .live { display: inline-flex; align-items: center; gap: 8px; color: var(--green2); }
-    .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 14px var(--green); }
-
-    /* ========== Header ========== */
-    .header { position: sticky; top: 0; z-index: 20; background: #080b08eF; backdrop-filter: blur(18px); border-bottom: 1px solid var(--lineGold); }
-    .head-inner { height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 190px; }
-
-    .crest {
-      position: relative; width: 52px; height: 52px; display: grid; place-items: center; flex: none;
-      color: var(--gold2); font-weight: 900; font-size: 24px;
-      border: 1px solid #d8b45b99; border-radius: 16px 16px 20px 20px;
-      background: linear-gradient(145deg, #27321d, #080c08 70%);
-      box-shadow: inset 0 0 18px #d8b45b22, 0 0 24px #a7832a18;
-    }
-    .crest:before { content: "♛"; position: absolute; top: -12px; font-size: 17px; color: var(--gold); text-shadow: 0 0 10px #d8b45b88; }
-    .crest:after { content: ""; position: absolute; inset: 5px; border: 1px solid #d8b45b45; border-radius: 11px 11px 15px 15px; pointer-events: none; }
-
-    .brand-name { direction: ltr; text-align: left; line-height: 1.1; }
-    .brand-name strong { display: block; font-size: 18px; letter-spacing: 2.6px; color: #f5e8bd; }
-    .brand-name small { display: block; margin-top: 6px; font-size: 8px; letter-spacing: 3.3px; color: #9da78f; }
-
-    .nav { display: flex; align-items: center; gap: 27px; color: #c1c8b9; font-size: 13px; }
-    .nav a { transition: .2s; }
-    .nav a:hover { color: var(--gold2); }
-
-    .head-actions { display: flex; align-items: center; gap: 10px; }
-
-    /* ========== Buttons ========== */
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 12px 19px; border: 1px solid transparent; border-radius: 13px; font-size: 12px; font-weight: 800; transition: .25s; }
-    .btn-primary { color: #12160d; background: linear-gradient(135deg, #f1d98c, #b88a35); box-shadow: 0 8px 26px #b88a352b; }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px #b88a3545; }
-    .btn-ghost { border-color: #d8b45b66; color: #e9d79e; background: #d8b45b09; }
-    .btn-ghost:hover { background: #d8b45b19; }
-    .menu-btn { display: none; width: 43px; height: 43px; border: 1px solid var(--lineGold); border-radius: 12px; background: #11180f; color: var(--gold2); font-size: 20px; }
-
-    /* ========== Hero ========== */
-    .hero { position: relative; min-height: 690px; display: grid; align-items: center; padding: 80px 0 72px; overflow: hidden; }
-    .hero:before {
-      content: ""; position: absolute; width: 670px; height: 670px; left: -120px; top: -30px; border-radius: 50%;
-      border: 1px solid #d8b45b20;
-      box-shadow: 0 0 0 35px #d8b45b08, 0 0 0 75px #d8b45b06, 0 0 110px #2f9d4c16;
-      pointer-events: none;
-    }
-    .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; align-items: center; gap: 50px; position: relative; }
-
-    .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--gold2); font-size: 11px; font-weight: 800; letter-spacing: 1.8px; }
-    .eyebrow:before { content: ""; width: 30px; height: 1px; background: var(--gold); }
-
-    h1 { font-size: clamp(39px, 5.5vw, 70px); line-height: 1.25; letter-spacing: -2px; margin: 20px 0 18px; font-weight: 900; }
-    .hero h1 span { display: block; color: var(--gold2); text-shadow: 0 0 34px #c59c3e30; }
-    .hero-copy { max-width: 570px; color: #b1baac; font-size: 15px; line-height: 2.2; margin: 0 0 28px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .hero-proof { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 32px; color: #aab4a5; font-size: 11px; }
-    .hero-proof span { display: flex; align-items: center; gap: 8px; }
-    .hero-proof b { color: var(--green2); font-size: 15px; }
-
-    .hero-art { position: relative; min-height: 490px; display: grid; place-items: center; }
-    .orb {
-      position: absolute; width: min(440px, 90%); aspect-ratio: 1; border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, #284b2929 0 34%, #b38b2b0d 52%, transparent 70%);
-      border: 1px solid #d8b45b40;
-      box-shadow: inset 0 0 60px #a77c2022, 0 0 75px #2e8e4520;
-    }
-    .orb:before, .orb:after { content: ""; position: absolute; inset: 9%; border: 1px solid #d8b45b44; border-radius: 50%; transform: rotateX(68deg) rotateZ(-24deg); }
-    .orb:after { inset: 17%; border-color: #70d78355; transform: rotateX(68deg) rotateZ(35deg); }
-
-    .hero-emblem { position: relative; width: min(100%, 520px); display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 20px 35px #000); }
-    .hero-crest-art { display: block; width: 100%; height: auto; max-height: 470px; object-fit: contain; mix-blend-mode: screen; mask-image: radial-gradient(ellipse at center, #000 58%, transparent 86%); }
-    .lion { font-size: 150px; line-height: 1; color: #e4c36e; text-shadow: 0 0 24px #d8b45b55, 0 0 70px #58c86b33; filter: sepia(.4); }
-    .emblem-n { font-family: Georgia, serif; font-size: 78px; font-weight: 900; line-height: .9; color: #f2d98c; text-shadow: 0 0 22px #b98d31, 0 5px 0 #533c15; }
-    .wing { position: absolute; top: 105px; font-size: 74px; color: #d4ad58; text-shadow: 0 0 18px #b88d36; }
-    .wing.left { left: -10px; transform: rotate(-25deg); }
-    .wing.right { right: -10px; transform: scaleX(-1) rotate(-25deg); }
-    .art-caption { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); white-space: nowrap; color: #cdbb83; font-size: 9px; letter-spacing: 4px; direction: ltr; }
-
-    .float-chip { position: absolute; padding: 10px 14px; border: 1px solid #d8b45b55; border-radius: 13px; background: #0b110de8; color: #e8d9ad; font-size: 10px; box-shadow: var(--shadow); }
-    .chip-one { top: 70px; right: 5px; }
-    .chip-two { bottom: 82px; left: 0; }
-    .chip-three { top: 48%; right: -18px; color: var(--green2); border-color: #70d78355; }
-
-    /* ========== Sections ========== */
-    .section { padding: 90px 0; }
-    .section-head { max-width: 700px; margin: 0 auto 42px; text-align: center; }
-    .section-head .eyebrow { justify-content: center; }
-    .section-head h2 { font-size: clamp(27px, 4vw, 43px); margin: 14px 0; color: #f0e7ce; }
-    .section-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 2; }
-
-    /* ========== Features ========== */
-    .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-    .feature { position: relative; overflow: hidden; padding: 25px 22px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, #141d15, #0b100c); min-height: 205px; transition: .25s; }
-    .feature:hover { transform: translateY(-5px); border-color: #d8b45b66; box-shadow: 0 18px 40px #0007; }
-    .feature-icon { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #d8b45b66; border-radius: 15px; color: var(--gold2); font-size: 22px; background: #d8b45b0c; }
-    .feature h3 { margin: 18px 0 8px; font-size: 15px; color: #eee3c5; }
-    .feature p { margin: 0; color: #9eaa9d; font-size: 11px; line-height: 2; }
-    .feature:after { content: ""; position: absolute; width: 100px; height: 100px; left: -42px; bottom: -52px; border: 1px solid #d8b45b20; border-radius: 50%; box-shadow: 0 0 0 15px #d8b45b08; }
-
-    /* ========== Network ========== */
-    .network { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; align-items: center; padding: 34px; border: 1px solid var(--lineGold); border-radius: 28px; background: linear-gradient(120deg, #101a12, #0a0e0a 70%); overflow: hidden; }
-    .network-visual { min-height: 300px; position: relative; display: grid; place-items: center; }
-    .globe { width: 240px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #77db8b66; background: radial-gradient(circle at 35% 30%, #316d3c77, #0c160e 65%); box-shadow: 0 0 50px #48a75b22, inset -20px -20px 50px #0008; position: relative; }
-    .globe:before, .globe:after { content: ""; position: absolute; inset: 0; border: 1px solid #77db8b66; border-radius: 50%; transform: scaleX(.45); }
-    .globe:after { transform: scaleY(.45); }
-    .orbit { position: absolute; width: 330px; height: 120px; border: 1px solid #d8b45b66; border-radius: 50%; transform: rotate(-25deg); }
-    .node { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--gold2); box-shadow: 0 0 18px var(--gold2); }
-    .node.n1 { top: 45px; left: 80px; }
-    .node.n2 { right: 60px; bottom: 80px; background: var(--green2); box-shadow: 0 0 18px var(--green2); }
-    .network-copy h2 { font-size: 32px; margin: 12px 0; }
-    .network-copy p { color: var(--muted); font-size: 13px; line-height: 2.2; }
-    .server-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 23px; }
-    .server { padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: #ffffff05; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
-    .server b { color: var(--green2); font-size: 10px; }
-
-    /* ========== Plans ========== */
-    .plans-wrap { padding: 28px; border: 1px solid var(--lineGold); border-radius: 28px; background: linear-gradient(145deg, #111911, #090d09); }
-    .plan-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; margin-bottom: 25px; }
-    .tabs { display: flex; gap: 7px; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: #070a07; }
-    .tab { border: 0; border-radius: 10px; padding: 10px 17px; background: transparent; color: #aeb8a9; font-size: 11px; }
-    .tab.active { background: linear-gradient(135deg, #e6ce82, #a77a2c); color: #16190e; font-weight: 900; }
-    .currency-note { color: #9ba795; font-size: 11px; }
-
-    .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
-    .plan { position: relative; border: 1px solid #ffffff1a; border-radius: 19px; padding: 22px; background: linear-gradient(155deg, #172219, #0b100c); overflow: hidden; }
-    .plan.popular { border-color: #d8b45b99; box-shadow: 0 0 35px #b88d3015; }
-    .plan-tag { position: absolute; top: 0; left: 0; padding: 7px 12px; border-radius: 0 0 12px 0; background: #d8b45b; color: #17180e; font-size: 9px; font-weight: 900; }
-    .plan h3 { font-size: 17px; margin: 6px 0; color: #f1e7ca; }
-    .plan .plan-meta { font-size: 11px; color: #9da99a; }
-    .price { font-size: 28px; font-weight: 900; color: var(--gold2); margin: 22px 0 4px; direction: ltr; text-align: right; }
-    .price small { font-size: 11px; color: #b1b8a8; font-weight: 500; direction: rtl; }
-    .plan ul { list-style: none; padding: 0; margin: 20px 0; color: #aeb9aa; font-size: 11px; line-height: 2.6; }
-    .plan li:before { content: "✦"; color: var(--green); margin-left: 9px; }
-    .plan .btn { width: 100%; margin-top: 8px; }
-    .plan-empty, .plan-error { grid-column: 1/-1; text-align: center; padding: 35px; color: #aeb9aa; border: 1px dashed var(--lineGold); border-radius: 16px; font-size: 13px; }
-    .plan-error button { margin-top: 14px; }
-
-    /* ========== CTA / FAQ ========== */
-    .cta { position: relative; padding: 58px 34px; border: 1px solid #d8b45b66; border-radius: 28px; background: radial-gradient(ellipse at 90% 50%, #377a3c30, transparent 40%), linear-gradient(110deg, #161d12, #0a0e0a); overflow: hidden; text-align: center; }
-    .cta:before { content: "N"; position: absolute; left: 4%; top: -90px; font: 300px Georgia, serif; color: #d8b45b08; }
-    .cta h2 { font-size: clamp(25px, 4vw, 39px); margin: 0 0 12px; }
-    .cta p { color: #aab5a5; font-size: 13px; margin: 0 auto 24px; line-height: 2; }
-
-    .faq { max-width: 850px; margin: auto; display: grid; gap: 10px; }
-    .faq details { border: 1px solid var(--line); border-radius: 15px; background: #101710; padding: 17px 20px; }
-    .faq summary { cursor: pointer; color: #e8dfc7; font-weight: 700; font-size: 13px; }
-    .faq details p { color: #a5b0a1; font-size: 12px; line-height: 2; margin: 14px 0 0; }
-
-    /* ========== Footer ========== */
-    .footer { border-top: 1px solid var(--lineGold); background: #080b08; padding: 35px 0 22px; }
-    .footer-top { display: flex; justify-content: space-between; align-items: center; gap: 25px; flex-wrap: wrap; }
-    .footer p { max-width: 460px; color: #9ba696; font-size: 11px; line-height: 2; }
-    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; color: #c1c8b9; font-size: 11px; }
-    .copyright { border-top: 1px solid var(--line); margin-top: 25px; padding-top: 17px; color: #697466; font-size: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-
-    /* ========== Toast ========== */
-    .toast { position: fixed; bottom: 20px; right: 20px; z-index: 50; padding: 13px 17px; border: 1px solid var(--lineGold); border-radius: 12px; background: #111a12; color: #f0e5c4; font-size: 12px; box-shadow: var(--shadow); display: none; max-width: min(90vw, 400px); }
-
-    /* ========== Responsive: tablet ========== */
-    @media (max-width: 900px) {
-      .nav { gap: 14px; }
-      .hero-grid { gap: 20px; }
-      .features { grid-template-columns: repeat(2, 1fr); }
-      .plans { grid-template-columns: repeat(2, 1fr); }
-      .network { gap: 12px; padding: 24px; }
-      .hero-art { min-height: 400px; }
-      .hero { min-height: 620px; }
-    }
-
-    /* ========== Responsive: mobile ========== */
-    @media (max-width: 650px) {
-      .container { width: min(100% - 26px, 1200px); }
-      .announcement .container { justify-content: center; }
-      .announcement .container > span:last-child { display: none; }
-      .head-inner { height: 69px; }
-      .brand { min-width: 0; }
-      .crest { width: 43px; height: 43px; border-radius: 13px; }
-      .brand-name strong { font-size: 15px; }
-      .brand-name small { font-size: 7px; letter-spacing: 2px; }
-
-      .nav { display: none; position: absolute; top: 69px; right: 13px; left: 13px; padding: 16px; border: 1px solid var(--lineGold); border-radius: 16px; background: #0c120d; box-shadow: var(--shadow); flex-direction: column; align-items: stretch; gap: 0; }
-      .nav.open { display: flex; }
-      .nav a { padding: 12px; border-bottom: 1px solid var(--line); }
-      .nav a:last-child { border: 0; }
-
-      .head-actions .btn-ghost { display: none; }
-      .head-actions .btn-primary { padding: 10px 12px; font-size: 10px; }
-      .menu-btn { display: block; }
-
-      .hero { padding: 55px 0 45px; min-height: auto; }
-      .hero-grid { grid-template-columns: 1fr; text-align: center; }
-      .hero .eyebrow { justify-content: center; }
-      .hero-copy { margin-inline: auto; font-size: 13px; }
-      .hero-actions, .hero-proof { justify-content: center; }
-      .hero-proof { gap: 12px; }
-      .hero-art { min-height: 350px; grid-row: 1; }
-      .orb { width: 300px; }
-      .hero-emblem { width: 100%; transform: scale(1.02); }
-      .hero-crest-art { max-height: 350px; }
-      .chip-one { right: 0; top: 20px; }
-      .chip-two { left: 0; bottom: 45px; }
-      .chip-three { right: 0; }
-
-      .section { padding: 65px 0; }
-      .section-head { margin-bottom: 28px; }
-      .features { gap: 10px; }
-      .feature { padding: 18px 15px; min-height: 190px; }
-      .feature h3 { font-size: 13px; }
-      .feature p { font-size: 10px; }
-
-      .network { grid-template-columns: 1fr; padding: 20px; }
-      .network-visual { min-height: 250px; order: 2; }
-      .globe { width: 190px; }
-      .orbit { width: 270px; height: 95px; }
-      .network-copy h2 { font-size: 25px; }
-      .server-list { grid-template-columns: 1fr 1fr; }
-
-      .plans-wrap { padding: 14px; }
-      .plan-toolbar { justify-content: center; }
-      .tabs { width: 100%; justify-content: space-between; }
-      .tab { flex: 1; padding: 9px 5px; }
-      .plans { grid-template-columns: 1fr; }
-      .plan { padding: 20px; }
-
-      .cta { padding: 40px 18px; }
-      .footer-top { align-items: flex-start; flex-direction: column; }
-      .copyright { flex-direction: column; }
-      .toast { right: 13px; bottom: 13px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * { scroll-behavior: auto !important; transition: none !important; }
-    }
-  </style>
+  @media(prefers-reduced-motion:reduce) {
+    * { scroll-behavior:auto!important; transition:none!important }
+  }
+</style>
 </head>
-
 <body>
-
-  <!-- Announcement -->
   <div class="announcement">
     <div class="container">
-      <span class="live"><i></i> شبکه NEX PING آماده ارائه پلن‌های فعال</span>
+      <span class="live"><i></i><span id="announcementText">پلن‌های فعال NEX PING</span></span>
       <span>قدرت اتصال، با هویت یک امپراتوری</span>
     </div>
   </div>
 
-  <!-- Header -->
   <header class="header">
     <div class="container head-inner">
       <a class="brand" href="#home" aria-label="NEX PING">
         <span class="crest">N</span>
-        <span class="brand-name"><strong>NEX PING</strong><small>VPN GAMING NETWORK</small></span>
+        <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small></span>
       </a>
       <nav class="nav" id="mainNav">
         <a href="#home">خانه</a>
@@ -318,35 +230,37 @@
       <div class="head-actions">
         <a class="btn btn-ghost" href="customer.html">ورود مشتری</a>
         <a class="btn btn-primary" href="#plans">مشاهده پلن‌ها <span>✦</span></a>
-        <button class="menu-btn" id="menuBtn" aria-label="باز کردن منو">☰</button>
+        <button class="menu-btn" id="menuBtn" aria-label="باز کردن منو" aria-expanded="false">☰</button>
       </div>
     </div>
   </header>
 
   <main>
-
-    <!-- Hero -->
     <section class="hero" id="home">
+      <i class="pillar a"></i>
+      <i class="pillar b"></i>
+      <i class="pillar c"></i>
+      <i class="pillar d"></i>
       <div class="container hero-grid">
         <div class="hero-content">
           <div class="eyebrow">THE NEXT LEVEL OF GAMING</div>
           <h1>فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
           <p class="hero-copy">به قلمرو NEX PING خوش آمدی؛ جایی که تجربه گیمینگ با طراحی اختصاصی، پلن‌های شفاف و مدیریت یکپارچه شکل می‌گیرد. مسیرت را انتخاب کن و آماده ورود به میدان باش.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#plans">انتخاب پلن گیمینگ <span>↙</span></a>
+            <a class="search-cta" href="#plans"><i>⌕</i> همین حالا پلنت رو انتخاب کن</a>
             <a class="btn btn-ghost" href="customer.html">ورود به حساب کاربری</a>
           </div>
           <div class="hero-proof">
-            <span><b>✦</b> پلن‌های متنوع</span>
+            <span><b>⚡</b> تمرکز بر اتصال پایدار</span>
             <span><b>◈</b> مدیریت حساب یکپارچه</span>
             <span><b>♛</b> پشتیبانی اختصاصی</span>
           </div>
         </div>
-
         <div class="hero-art" aria-label="نشان سلطنتی NEX PING">
           <div class="orb"></div>
           <div class="hero-emblem">
-            <img class="hero-crest-art" src="nex-ping-hero.webp" alt="نشان شیر سلطنتی و نشان N برند NEX PING">
+            <img class="hero-crest-art" src="nex-ping-hero.webp" alt="نشان شیر سلطنتی و نشان N برند NEX PING" onerror="this.style.display='none';document.getElementById('artFallback').hidden=false">
+            <div id="artFallback" hidden style="width:min(360px,85%);aspect-ratio:1;display:grid;place-items:center;border:2px solid #d9ac3f;border-radius:50%;background:radial-gradient(circle,#17451b,#030805 70%);box-shadow:0 0 70px #58ff2e55;color:#ffe08a;font-size:120px;font-weight:900">N</div>
             <div class="art-caption">ROYAL GAMING NETWORK</div>
           </div>
           <div class="float-chip chip-one">✦ NEX PING / EST. 2026</div>
@@ -355,8 +269,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Features -->
     <section class="section" id="features">
       <div class="container">
         <div class="section-head">
@@ -366,30 +278,36 @@
         </div>
         <div class="features">
           <article class="feature">
-            <div class="feature-icon">⚡</div>
-            <h3>تجربه سریع و روان</h3>
-            <p>تمرکز بر تجربه اتصال مناسب برای بازی و انتخاب پلن متناسب با نیازت.</p>
+            <div class="in">
+              <div class="feature-icon">⚡</div>
+              <h3>تجربه سریع و روان</h3>
+              <p>تمرکز بر تجربه اتصال مناسب برای بازی و انتخاب پلن متناسب با نیازت.</p>
+            </div>
           </article>
           <article class="feature">
-            <div class="feature-icon">♧</div>
-            <h3>مدیریت یکپارچه</h3>
-            <p>حساب کاربری، سفارش‌ها و اشتراک‌ها را از پنل اختصاصی خودت دنبال کن.</p>
+            <div class="in">
+              <div class="feature-icon">♧</div>
+              <h3>مدیریت یکپارچه</h3>
+              <p>حساب کاربری، سفارش‌ها و اشتراک‌ها را از پنل اختصاصی خودت دنبال کن.</p>
+            </div>
           </article>
           <article class="feature">
-            <div class="feature-icon">♛</div>
-            <h3>ساختار حرفه‌ای</h3>
-            <p>سطوح دسترسی مشخص برای مشتری، کارکنان و مالک شبکه.</p>
+            <div class="in">
+              <div class="feature-icon">♛</div>
+              <h3>ساختار حرفه‌ای</h3>
+              <p>سطوح دسترسی مشخص برای مشتری، کارکنان و مالک شبکه.</p>
+            </div>
           </article>
           <article class="feature">
-            <div class="feature-icon">◈</div>
-            <h3>پلن‌های شفاف</h3>
-            <p>حجم، مدت و قیمت هر پلن را پیش از ثبت سفارش بررسی کن.</p>
+            <div class="in">
+              <div class="feature-icon">◈</div>
+              <h3>پلن‌های شفاف</h3>
+              <p>حجم، مدت و قیمت هر پلن را پیش از ثبت سفارش بررسی کن.</p>
+            </div>
           </article>
         </div>
       </div>
     </section>
-
-    <!-- Network -->
     <section class="section" id="network">
       <div class="container">
         <div class="network">
@@ -411,8 +329,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Plans -->
     <section class="section" id="plans">
       <div class="container">
         <div class="section-head">
@@ -423,20 +339,18 @@
         <div class="plans-wrap">
           <div class="plan-toolbar">
             <div class="tabs" role="tablist" aria-label="مدت پلن">
-              <button class="tab active" data-days="30">۳۰ روزه</button>
-              <button class="tab" data-days="60">۶۰ روزه</button>
-              <button class="tab" data-days="90">۹۰ روزه</button>
+              <button class="tab active" type="button" data-days="30" aria-selected="true">۳۰ روزه</button>
+              <button class="tab" type="button" data-days="60" aria-selected="false">۶۰ روزه</button>
+              <button class="tab" type="button" data-days="90" aria-selected="false">۹۰ روزه</button>
             </div>
             <div class="currency-note">تمام قیمت‌ها به تومان (TOMAN)</div>
           </div>
-          <div class="plans" id="plansGrid">
+          <div class="plans" id="plansGrid" aria-live="polite">
             <div class="plan-empty">در حال دریافت پلن‌های فعال…</div>
           </div>
         </div>
       </div>
     </section>
-
-    <!-- CTA -->
     <section class="section">
       <div class="container">
         <div class="cta">
@@ -447,8 +361,6 @@
         </div>
       </div>
     </section>
-
-    <!-- FAQ -->
     <section class="section" id="faq">
       <div class="container">
         <div class="section-head">
@@ -476,17 +388,15 @@
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- Footer -->
   <footer class="footer">
     <div class="container">
       <div class="footer-top">
         <div>
           <a class="brand" href="#home">
             <span class="crest">N</span>
-            <span class="brand-name"><strong>NEX PING</strong><small>VPN GAMING NETWORK</small></span>
+            <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small></span>
           </a>
           <p>فراتر از پینگ، فراتر از محدودیت. تجربه‌ای اختصاصی برای جامعه گیمرها؛ با طراحی سلطنتی و مدیریت شفاف.</p>
         </div>
@@ -498,90 +408,55 @@
           <a href="staff.html">مرکز کارکنان</a>
         </div>
       </div>
-      <div class="copyright">
-        <span>© 2026 NEX PING — تمامی حقوق محفوظ است.</span>
-        <span>POWERED BY NEX PING NETWORK</span>
-      </div>
+      <div class="copyright"><span>© 2026 NEX PING — تمامی حقوق محفوظ است.</span><span>POWERED BY NEX PING NETWORK</span></div>
     </div>
   </footer>
-
-  <div class="toast" id="toast" role="status"></div>
-
-  <script>
-    const $ = (s) => document.querySelector(s);
-    let activeDays = 30;
-    let allPlans = [];
-
-    function money(value) {
-      const n = Number(value);
-      return Number.isFinite(n) ? new Intl.NumberFormat('fa-IR').format(n) : '—';
-    }
-
-    function escapeHTML(value) {
-      return String(value ?? '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-
-    function planDays(p) {
-      return Number(p.duration_days ?? p.days ?? p.duration ?? 30);
-    }
-
-    function planVolume(p) {
-      if (p.title) return p.title;
-      const bytes = Number(p.quota_bytes || 0);
-      if (bytes > 0) return `${Math.round(bytes / 1073741824)} گیگابایت`;
-      return p.volume_gb ?? p.data_gb ?? p.traffic_gb ?? p.volume ?? p.name ?? 'پلن گیمینگ';
-    }
-
-    function renderPlans() {
-      const grid = $('#plansGrid');
-      const filtered = allPlans.filter(p => planDays(p) === activeDays);
-
-      if (!filtered.length) {
-        grid.innerHTML = '<div class="plan-empty">در حال حاضر پلن فعالی برای این بازه ثبت نشده است.</div>';
-        return;
-      }
-
-      grid.innerHTML = filtered.map((p, i) => {
-        const id = p.id ?? p.plan_id ?? '';
-        const price = p.price_toman ?? p.price_minor ?? p.price ?? p.amount ?? 0;
-        const volume = planVolume(p);
-        const title = typeof volume === 'number'
-          ? `${volume} گیگابایت`
-          : String(volume).match(/\d/) ? String(volume) : `پلن ${i + 1}`;
-
-        return `<article class="plan ${i === 1 ? 'popular' : ''}">${i === 1 ? '<span class="plan-tag">پیشنهاد ویژه</span>' : ''}<h3>${escapeHTML(title)}</h3><div class="plan-meta">اعتبار ${money(activeDays)} روزه</div><div class="price">${money(price)} <small>تومان</small></div><ul><li>حجم اختصاصی ${escapeHTML(title)}</li><li>مدت اعتبار ${money(activeDays)} روز</li><li>قابل پیگیری از پنل مشتری</li></ul><a class="btn ${i === 1 ? 'btn-primary' : 'btn-ghost'}" href="customer.html?plan=${encodeURIComponent(id)}">انتخاب این پلن</a></article>`;
-      }).join('');
-    }
-
-    async function loadPlans() {
-      const grid = $('#plansGrid');
-      try {
-        const response = await fetch('/api/plans', { headers: { 'Accept': 'application/json' } });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const data = await response.json();
-        if (data.success === false) throw new Error(data.message || 'دریافت پلن‌ها ناموفق بود');
-        allPlans = Array.isArray(data.plans) ? data.plans : Array.isArray(data.data) ? data.data : [];
-        renderPlans();
-      } catch (error) {
-        grid.innerHTML = `<div class="plan-error">دریافت پلن‌ها ممکن نشد. اتصال سایت به سرویس را بررسی کن.<br><button class="btn btn-ghost" id="retryPlans">تلاش دوباره</button></div>`;
-        $('#retryPlans')?.addEventListener('click', loadPlans);
-      }
-    }
-
-    document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-      button.classList.add('active');
-      activeDays = Number(button.dataset.days);
-      renderPlans();
-    }));
-
-    $('#menuBtn').addEventListener('click', () => $('#mainNav').classList.toggle('open'));
-    document.querySelectorAll('#mainNav a').forEach(a => a.addEventListener('click', () => $('#mainNav').classList.remove('open')));
-
-    loadPlans();
-  </script>
+<script>
+const $=s=>document.querySelector(s);
+let activeDays=30,allPlans=[];
+const numberFormat=new Intl.NumberFormat('fa-IR');
+function money(value){const n=Number(value);return Number.isFinite(n)?numberFormat.format(n):'—'}
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function firstValue(obj,keys){for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&value!=='')return value}return null}
+function planDays(p){const raw=firstValue(p,['duration_days','days','duration','period_days','validity_days']);const n=Number(raw);return Number.isFinite(n)&&n>0?n:30}
+function planVolume(p){const title=firstValue(p,['title','plan_name','name']);if(title)return String(title);const gb=firstValue(p,['volume_gb','data_gb','traffic_gb','volume']);if(gb!==null&&Number.isFinite(Number(gb)))return `${Number(gb)} گیگابایت`;const bytes=Number(firstValue(p,['quota_bytes','traffic_bytes'])||0);if(bytes>0)return `${Math.round(bytes/1073741824)} گیگابایت`;return 'پلن گیمینگ'}
+function planPrice(p){return firstValue(p,['price_toman','price','amount','price_minor'])}
+function renderPlans(){
+ const grid=$('#plansGrid'),filtered=allPlans.filter(p=>planDays(p)===activeDays);
+ if(!filtered.length){grid.innerHTML='<div class="plan-empty">برای این بازه زمانی پلن فعالی ثبت نشده است.</div>';return}
+ grid.innerHTML=filtered.map((p,i)=>{
+  const id=firstValue(p,['id','plan_id','slug']);const price=planPrice(p);const volume=planVolume(p);
+  const title=String(volume);const priceText=price===null?'قیمت نامشخص':money(price);
+  const href=id!==null?`customer.html?plan=${encodeURIComponent(String(id))}`:'customer.html';
+  return `<article class="plan ${i===1?'popular':''}">${i===1?'<span class="plan-tag">پیشنهاد ویژه</span>':''}<h3>${escapeHTML(title)}</h3><div class="plan-meta">اعتبار ${money(activeDays)} روزه</div><div class="price">${priceText} <small>تومان</small></div><ul><li>حجم اختصاصی ${escapeHTML(title)}</li><li>مدت اعتبار ${money(activeDays)} روز</li><li>قابل پیگیری از پنل مشتری</li></ul><a class="btn ${i===1?'btn-primary':'btn-ghost'}" href="${href}">انتخاب این پلن</a></article>`;
+ }).join('');
+}
+async function loadPlans(){
+ const grid=$('#plansGrid');grid.innerHTML='<div class="plan-empty">در حال دریافت پلن‌های فعال…</div>';
+ try{
+  const response=await fetch('/api/plans',{headers:{Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error(`HTTP ${response.status}`);
+  const data=await response.json();
+  if(data.success===false)throw new Error(data.message||'دریافت پلن‌ها ناموفق بود');
+  const list=Array.isArray(data.plans)?data.plans:Array.isArray(data.data)?data.data:[];
+  allPlans=list.filter(p=>p&&p.active!==false&&p.is_active!==false);
+  renderPlans();
+  const activeCount=allPlans.length;
+  $('#announcementText').textContent=activeCount?`${numberFormat.format(activeCount)} پلن در سامانه ثبت شده`:'در انتظار ثبت پلن‌های فعال';
+ }catch(error){
+  console.error('NEX PING plans:',error);
+  grid.innerHTML='<div class="plan-error">دریافت پلن‌ها ممکن نشد. اتصال سایت به سرویس را بررسی کن.<br><button class="btn btn-ghost" id="retryPlans" type="button">تلاش دوباره</button></div>';
+  $('#retryPlans')?.addEventListener('click',loadPlans);
+  $('#announcementText').textContent='سامانه پلن‌ها موقتاً در دسترس نیست';
+ }
+}
+document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('.tab').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false')});
+ button.classList.add('active');button.setAttribute('aria-selected','true');activeDays=Number(button.dataset.days);renderPlans();
+}));
+$('#menuBtn').addEventListener('click',()=>{const nav=$('#mainNav'),open=nav.classList.toggle('open');$('#menuBtn').setAttribute('aria-expanded',String(open));$('#menuBtn').textContent=open?'×':'☰'});
+document.querySelectorAll('#mainNav a').forEach(a=>a.addEventListener('click',()=>{$('#mainNav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').textContent='☰'}));
+loadPlans();
+</script>
 </body>
-
 </html>
