@@ -1196,16 +1196,45 @@ export default {
           return json({ success: false, message: "Owner account not found" }, 404);
         }
 
-        await env.DB.prepare(`
-          UPDATE owner_account SET password_hash = ?, updated_at = ?
-          WHERE singleton_id = 1
-        `).bind(await passwordHash(password), now()).run();
+        const timestamp = now();
+        const newHash = await passwordHash(password);
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            UPDATE owner_account SET password_hash = ?, updated_at = ?
+            WHERE singleton_id = 1 AND email = ?
+          `).bind(newHash, timestamp, email),
+          env.DB.prepare(`
+            DELETE FROM owner_sessions
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(email, newHash),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'OWNER_PASSWORD_RECOVERED', ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(timestamp, JSON.stringify({ sessionsRevoked: true }), email, newHash),
+          env.DB.prepare(`
+            INSERT INTO security_events
+              (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_PASSWORD_RECOVERED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(crypto.randomUUID(), JSON.stringify({ sessionsRevoked: true }), timestamp, email, newHash)
+        ]);
 
-        await env.DB.prepare("DELETE FROM owner_sessions").run();
-        await ensureLoginTable(env);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "اطلاعات مالک هم‌زمان تغییر کرده؛ دوباره تلاش کنید" }, 409);
+        }
+
         await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(recoveryKey).run();
-
-        return json({ success: true, message: "Password updated; old sessions revoked" });
+        return json({ success: true, message: "رمز مالک بازیابی شد و همه نشست‌های قبلی بسته شدند" });
       } catch (error) {
         console.error("Owner recovery:", error);
         return json({ success: false, message: "Password recovery failed" }, 500);
