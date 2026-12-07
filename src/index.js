@@ -248,7 +248,7 @@ export default {
         const result = await env.DB.prepare("SELECT 1 AS connected").first();
         return json({
           success: true,
-          worker: "JIVAN BALOCH",
+          worker: "NEX PING",
           database: result?.connected === 1 ? "connected" : "error"
         });
       } catch (error) {
@@ -922,14 +922,15 @@ export default {
           `).bind(crypto.randomUUID(), appliedDiscount.id, customer.id, groupId, discountAmount, timestamp));
         }
 
-        try {
-          await env.DB.batch(statements);
-          reservedDiscountId = null;
-        } catch (batchError) {
-          throw batchError;
-        }
-        await env.DB.prepare("DELETE FROM customer_cart_items WHERE customer_id = ?")
-          .bind(customer.id).run();
+        // Clear the cart in the same D1 batch as the order and redemption writes.
+        // This prevents a successful order from being reported as failed merely because
+        // a separate cart-delete request failed, which could otherwise lead to duplicates.
+        statements.push(
+          env.DB.prepare("DELETE FROM customer_cart_items WHERE customer_id = ?")
+            .bind(customer.id)
+        );
+        await env.DB.batch(statements);
+        reservedDiscountId = null;
 
         return json({
           success: true,
