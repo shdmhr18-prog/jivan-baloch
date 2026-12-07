@@ -2099,7 +2099,6 @@ export default {
           `).bind(fromTs, fromTs, toExclusive, toExclusive).first()
         ]);
         const paidAmount = Number(orders?.paid_amount || 0);
-        const refundedAmount = Number(orders?.refunded_marked_amount || 0);
         return json({
           success: true,
           currency: "TOMAN",
@@ -2108,8 +2107,7 @@ export default {
           discounts: discounts || {},
           expenses: expenses || {},
           recorded: {
-            grossPaidIncludingOrdersMarkedRefunded: paidAmount + refundedAmount,
-            netAfterFullRefundMarkedOrders: paidAmount,
+            paidOrderAmountExcludingRefundMarkedStatus: paidAmount,
             operatingProfitBeforeUnrecordedCosts: paidAmount - Number(expenses?.expense_amount || 0)
           },
           refundEvidence: "order_status_only",
@@ -2196,6 +2194,13 @@ export default {
       if(!id) return json({success:false,message:"شناسه هزینه نامعتبر است"},400);
       const timestamp=now(),detail=JSON.stringify({id});
       try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
         const result=await env.DB.batch([
           env.DB.prepare("UPDATE owner_expenses SET deleted_at=?,updated_at=? WHERE id=? AND deleted_at IS NULL").bind(timestamp,timestamp,id),
           env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,?,?,? WHERE changes()=1").bind(timestamp,"OWNER","EXPENSE_ARCHIVED",detail),
