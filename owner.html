@@ -666,6 +666,14 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
      <p class="muted" id="financeNote">این گزارش بر اساس داده‌های داخلی و به تومان است؛ تأیید تسویه بانکی یا بازگشت وجه از درگاه نیست. مبلغ سفارش پس از اعمال تخفیف ذخیره می‌شود و تخفیف فقط برای اطلاع جداگانه نمایش داده شده تا دوباره از فروش کسر نشود. بازه تاریخ بر اساس روز UTC است. سفارش‌های پرداخت‌شده بدون زمان پرداخت جداگانه علامت‌گذاری می‌شوند.</p>
     </div>
     <div class="panel">
+     <div class="panel-head"><h2>فروش پلن‌ها و درآمد مشتریان</h2><span class="muted">فقط سفارش‌های دارای وضعیت paid و زمان پرداخت ثبت‌شده</span></div>
+     <p class="muted">درآمد پلن‌ها بر اساس مبلغ نهایی ذخیره‌شده پس از تخفیف محاسبه می‌شود. «درآمد به‌ازای هر گیگابایت فروخته‌شده» شاخص فروش است، نه هزینه تمام‌شده یا سود. هزینه هر گیگابایت هنوز باید با فاکتور واقعی تأمین‌کننده ثبت و تخصیص داده شود.</p>
+     <h3>فروش و درآمد هر پلن</h3>
+     <div id="financePlanSales" class="table-wrap"><div class="empty">برای نمایش گزارش، مالی را تازه‌سازی کن.</div></div>
+     <h3 style="margin-top:22px">درآمد ثبت‌شده هر مشتری</h3>
+     <div id="financeCustomerSales" class="table-wrap"><div class="empty">برای نمایش گزارش، مالی را تازه‌سازی کن.</div></div>
+    </div>
+    <div class="panel">
      <div class="panel-head"><h2>دفتر هزینه‌های مالک</h2><button class="btn secondary" id="reloadExpenses">↻ تازه‌سازی هزینه‌ها</button></div>
      <form id="expenseForm" class="grid" style="margin:14px 0">
       <input type="hidden" id="expenseId">
@@ -1550,6 +1558,9 @@ async function loadFinancialReport(){
   $("financeExpenses").textContent=toman(data.expenses?.expense_amount);
   $("financeExpenseCount").textContent=number(data.expenses?.expense_count)+" هزینه ثبت‌شده";
   $("financeProfit").textContent=toman(r.operatingProfitBeforeUnrecordedCosts);
+  const planRows=data.salesByPlan||[],customerRows=data.salesByCustomer||[];
+  $("financePlanSales").innerHTML=planRows.length?'<table><thead><tr><th>پلن</th><th>تعداد فروش</th><th>حجم فروخته‌شده</th><th>درآمد ثبت‌شده</th><th>درآمد به‌ازای هر گیگابایت</th></tr></thead><tbody>'+planRows.map(x=>{const gb=Number(x.quota_bytes_sold||0)/1073741824;const perGb=gb>0?Number(x.revenue_minor||0)/gb:null;return '<tr><td>'+safe(x.plan_title||"پلن حذف‌شده")+'</td><td>'+number(x.units_sold)+' واحد / '+number(x.paid_orders)+' سفارش</td><td>'+(gb>0?gb.toLocaleString("fa-IR",{maximumFractionDigits:2})+" GB":"نامشخص")+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+(perGb===null?"—":toman(Math.round(perGb)))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه فروش پرداخت‌شده‌ای برای پلن‌ها ثبت نشده است.</div>';
+  $("financeCustomerSales").innerHTML=customerRows.length?'<table><thead><tr><th>مشتری</th><th>سفارش پرداخت‌شده</th><th>درآمد ثبت‌شده</th><th>سود</th></tr></thead><tbody>'+customerRows.map(x=>'<tr><td>'+safe(x.display_name||x.email||x.customer_id)+'</td><td>'+number(x.paid_orders)+'</td><td>'+toman(x.revenue_minor)+'</td><td>قابل محاسبه نیست؛ هزینه مشتری تخصیص داده نشده</td></tr>').join("")+'</tbody></table>':'<div class="empty">در این بازه درآمد پرداخت‌شده‌ای برای مشتریان ثبت نشده است.</div>';
   const warning=Number(o.paid_missing_timestamp_orders||0);
   $("financeNote").textContent=data.note+(warning?" هشدار: "+number(warning)+" سفارش وضعیت paid دارند اما زمان paid_at ندارند و در مبلغ پرداخت‌شده حساب نشده‌اند.":"");
  }catch(error){$("financeNote").textContent="خطا در دریافت گزارش مالی: "+error.message;toast(error.message,false);}
