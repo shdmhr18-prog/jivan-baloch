@@ -568,15 +568,27 @@ export default {
         if (!message || message.length > 5000)
           return json({ success: false, message: "متن پیام باید بین ۱ تا ۵۰۰۰ کاراکتر باشد" }, 400);
         const timestamp = now(), ticketId = crypto.randomUUID(), messageId = crypto.randomUUID();
-        await env.DB.prepare(`
-          INSERT INTO support_tickets (id, customer_id, subject, category, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, 'open', ?, ?)
-        `).bind(ticketId, customer.id, subject, category, timestamp, timestamp).run();
-        await env.DB.prepare(`
-          INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
-          VALUES (?, ?, 'customer', ?, ?, ?)
-        `).bind(messageId, ticketId, customer.id, message, timestamp).run();
-        await writeAudit(env, `CUSTOMER:${customer.id}`, "CUSTOMER_TICKET_CREATED", { ticketId, subject, category });
+        const ticketDetail = JSON.stringify({ ticketId, subject, category });
+        const createResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO support_tickets (id, customer_id, subject, category, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'open', ?, ?)
+          `).bind(ticketId, customer.id, subject, category, timestamp, timestamp),
+          env.DB.prepare(`
+            INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
+            SELECT ?, ?, 'customer', ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM support_tickets WHERE id=? AND customer_id=?)
+          `).bind(messageId, ticketId, customer.id, message, timestamp, ticketId, customer.id),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, ?, 'CUSTOMER_TICKET_CREATED', ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, ticketDetail, messageId, ticketId)
+        ]);
+        if (Number(createResults?.[0]?.meta?.changes || 0) !== 1 ||
+            Number(createResults?.[1]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "ثبت تیکت انجام نشد؛ دوباره تلاش کنید" }, 409);
+        }
         return json({ success: true, message: "تیکت با موفقیت ثبت شد",
           ticket: { id: ticketId, subject, category, status: "open", created_at: timestamp, updated_at: timestamp },
           firstMessage: { id: messageId, ticket_id: ticketId, sender_type: "customer",
@@ -636,14 +648,31 @@ export default {
         if (ticket.status !== "open")
           return json({ success: false, message: "این تیکت بسته شده است" }, 409);
         const timestamp = now(), messageId = crypto.randomUUID();
-        await env.DB.prepare(`
-          INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
-          VALUES (?, ?, 'customer', ?, ?, ?)
-        `).bind(messageId, ticketId, customer.id, message, timestamp).run();
-        await env.DB.prepare(`
-          UPDATE support_tickets SET updated_at = ? WHERE id = ? AND customer_id = ?
-        `).bind(timestamp, ticketId, customer.id).run();
-        await writeAudit(env, `CUSTOMER:${customer.id}`, "CUSTOMER_TICKET_MESSAGE_SENT", { ticketId, messageId });
+        const replyDetail = JSON.stringify({ ticketId, messageId });
+        const replyResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
+            SELECT ?, ?, 'customer', ?, ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM support_tickets
+              WHERE id=? AND customer_id=? AND status='open'
+            )
+          `).bind(messageId, ticketId, customer.id, message, timestamp, ticketId, customer.id),
+          env.DB.prepare(`
+            UPDATE support_tickets SET updated_at=?
+            WHERE id=? AND customer_id=? AND EXISTS (
+              SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?
+            )
+          `).bind(timestamp, ticketId, customer.id, messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, ?, 'CUSTOMER_TICKET_MESSAGE_SENT', ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, replyDetail, messageId, ticketId)
+        ]);
+        if (Number(replyResults?.[0]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "این تیکت بسته شده یا دیگر در دسترس نیست" }, 409);
+        }
         return json({ success: true, message: "پیام ارسال شد", ticketId,
           sentMessage: { id: messageId, ticket_id: ticketId, sender_type: "customer",
             sender_id: customer.id, body: message, created_at: timestamp } },
@@ -1974,18 +2003,43 @@ export default {
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
           if (ticket.status !== "open") return json({ success: false, message: "Ticket is closed" }, 409);
 
-          await env.DB.prepare(`
-            INSERT INTO support_messages
-              (id, ticket_id, sender_type, sender_id, body, created_at)
-            VALUES (?, ?, 'staff', ?, ?, ?)
-          `).bind(crypto.randomUUID(), id, staff.id, message, now()).run();
-
-          await env.DB.prepare(`
-            UPDATE support_tickets SET updated_at=? WHERE id=?
-          `).bind(now(), id).run();
-
-          await writeAudit(env, `MANAGER:${staff.id}`, "TICKET_REPLY", { ticketId: id });
-
+          const messageId = crypto.randomUUID();
+          const timestamp = now();
+          const replyDetail = JSON.stringify({ ticketId: id, messageId });
+          const replyResults = await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO support_messages
+                (id, ticket_id, sender_type, sender_id, body, created_at)
+              SELECT ?, ?, 'staff', ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM support_tickets t
+                WHERE t.id=? AND t.status='open'
+                  AND EXISTS (
+                    SELECT 1 FROM staff_customer_assignments a
+                    WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?
+                  )
+              )
+            `).bind(messageId, id, staff.id, message, timestamp, id, staff.id),
+            env.DB.prepare(`
+              UPDATE support_tickets SET updated_at=?
+              WHERE id=? AND EXISTS (
+                SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?
+              )
+            `).bind(timestamp, id, messageId, id),
+            env.DB.prepare(`
+              INSERT INTO audit (ts, actor, action, detail)
+              SELECT ?, ?, 'TICKET_REPLY', ?
+              WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+            `).bind(timestamp, `MANAGER:${staff.id}`, replyDetail, messageId, id),
+            env.DB.prepare(`
+              INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+              SELECT ?, 'STAFF', ?, 'TICKET_REPLY', ?, ?
+              WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+            `).bind(crypto.randomUUID(), staff.id, replyDetail, timestamp, messageId, id)
+          ]);
+          if (Number(replyResults?.[0]?.meta?.changes || 0) !== 1) {
+            return json({ success: false, message: "تیکت بسته شده یا دیگر در محدوده دسترسی شما نیست" }, 409);
+          }
           return json({ success: true, message: "Reply sent" }, 201);
         }
 
