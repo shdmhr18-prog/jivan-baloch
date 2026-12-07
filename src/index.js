@@ -1569,7 +1569,7 @@ export default {
             LIMIT ? OFFSET ?
           `).bind(staff.id, limit, offset).all();
 
-          const count = await env.DB.prepare("SELECT COUNT(*) total FROM subscriptions s WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)").bind(staff.id).first();
+          const count = await env.DB.prepare(`SELECT COUNT(*) total FROM subscriptions s WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)`).bind(staff.id).first()
 
           return json({
             success: true,
@@ -2265,6 +2265,8 @@ export default {
       for(const item of body.permissions){
         if(!item || !allowed.has(item.key) || typeof item.enabled!=="boolean")
           return json({success:false,message:"یکی از مجوزهای ارسالی نامعتبر است"},400);
+        if(staff.role==="ADMIN" && item.key==="staff.admins.manage" && item.enabled)
+          return json({success:false,message:"ادمین اجازه مدیریت کارکنان را ندارد"},400);
         submitted.set(item.key,item.enabled?1:0);
       }
       if(submitted.size!==STAFF_PERMISSION_CATALOG.length)
