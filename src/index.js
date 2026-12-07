@@ -702,9 +702,10 @@ export default {
         const currentHash = await tokenHash(token), timestamp = now();
         const newHash = await passwordHash(newPassword);
         const results = await env.DB.batch([
-          env.DB.prepare("UPDATE customers SET password_hash=?, updated_at=? WHERE id=? AND password_hash=? AND status='active'").bind(newHash, timestamp, customer.id, account.password_hash),
+          env.DB.prepare("UPDATE customers SET password_hash=?, updated_at=? WHERE id=? AND password_hash=? AND status='active' AND EXISTS (SELECT 1 FROM customer_sessions WHERE customer_id=? AND token_hash=? AND expires_at>? AND revoked=0)").bind(newHash, timestamp, customer.id, account.password_hash, customer.id, currentHash, timestamp),
           env.DB.prepare("UPDATE customer_sessions SET revoked=1 WHERE customer_id=? AND token_hash<>? AND revoked=0 AND EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(customer.id, currentHash, customer.id, newHash),
-          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), customer.id, newHash)
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), customer.id, newHash),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_PASSWORD_CHANGED', ?, ? WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(crypto.randomUUID(), customer.id, JSON.stringify({ revokedOtherSessions: true }), timestamp, customer.id, newHash)
         ]);
         if (Number(results?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
@@ -1425,9 +1426,10 @@ export default {
         const currentHash = await tokenHash(token), timestamp = now();
         const newHash = await passwordHash(newPassword);
         const results = await env.DB.batch([
-          env.DB.prepare("UPDATE owner_account SET password_hash=?, updated_at=? WHERE singleton_id=1 AND password_hash=?").bind(newHash, timestamp, account.password_hash),
+          env.DB.prepare("UPDATE owner_account SET password_hash=?, updated_at=? WHERE singleton_id=1 AND password_hash=? AND EXISTS (SELECT 1 FROM owner_sessions WHERE token_hash=? AND expires_at>?)").bind(newHash, timestamp, account.password_hash, currentHash, timestamp),
           env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>? AND EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(currentHash, newHash),
-          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(timestamp, "OWNER", "OWNER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), newHash)
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(timestamp, "OWNER", "OWNER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), newHash),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?, 'OWNER', 'OWNER', 'OWNER_PASSWORD_CHANGED', ?, ? WHERE EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(crypto.randomUUID(), JSON.stringify({ revokedOtherSessions: true }), timestamp, newHash)
         ]);
         if (Number(results?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
@@ -1559,9 +1561,10 @@ export default {
         const currentHash = await tokenHash(token), timestamp = now();
         const newHash = await passwordHash(newPassword);
         const results = await env.DB.batch([
-          env.DB.prepare("UPDATE staff_accounts SET password_hash=?, updated_at=? WHERE id=? AND status='active' AND password_hash=?").bind(newHash, timestamp, staff.id, account.password_hash),
+          env.DB.prepare("UPDATE staff_accounts SET password_hash=?, updated_at=? WHERE id=? AND status='active' AND password_hash=? AND EXISTS (SELECT 1 FROM staff_sessions WHERE staff_id=? AND token_hash=? AND expires_at>? AND revoked=0)").bind(newHash, timestamp, staff.id, account.password_hash, staff.id, currentHash, timestamp),
           env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND token_hash<>? AND revoked=0 AND EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(staff.id, currentHash, staff.id, newHash),
-          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(timestamp, "STAFF:"+staff.id, "STAFF_PASSWORD_CHANGED", JSON.stringify({ role: staff.role, revokedOtherSessions: true }), staff.id, newHash)
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(timestamp, "STAFF:"+staff.id, "STAFF_PASSWORD_CHANGED", JSON.stringify({ role: staff.role, revokedOtherSessions: true }), staff.id, newHash),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?, 'STAFF', ?, 'STAFF_PASSWORD_CHANGED', ?, ? WHERE EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(crypto.randomUUID(), staff.id, JSON.stringify({ role: staff.role, revokedOtherSessions: true }), timestamp, staff.id, newHash)
         ]);
         if (Number(results?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
