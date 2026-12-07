@@ -2130,26 +2130,7 @@ export default {
       }
     }
 
-    // OWNER-ONLY ROUTES
-    const ownerRoutes = [
-      "/api/owner/overview",
-      "/api/owner/finance",
-      "/api/owner/cost-rates",
-      "/api/owner/performance",
-      "/api/owner/settings",
-      "/api/owner/security",
-      "/api/owner/staff",
-      "/api/owner/managers",
-      "/api/owner/audit",
-      "/api/owner/plans",
-      "/api/owner/plan-pricing",
-      "/api/owner/discounts",
-      "/api/owner/customers",
-      "/api/owner/orders",
-      "/api/owner/assignments",
-      "/api/owner/tickets"
-    ];
-
+    // OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.
     // Every Owner API route in this section is protected by the same session gate.
     // Keep the allowlist approach out of this boundary: newly added Owner endpoints
     // must not become public merely because their path was omitted from a list.
