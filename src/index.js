@@ -2305,13 +2305,11 @@ export default {
         if(order.status!=="pending" || order.paid_at!==null)
           return json({success:false,message:"این سفارش پرداخت‌شده یا غیرقابل لغو است؛ بازپرداخت واقعی باید از درگاه پرداخت انجام شود"},409);
         const timestamp=now();
-        await env.DB.prepare(
+        const cancellation = await env.DB.prepare(
           "UPDATE orders SET status='cancelled' WHERE id=? AND status='pending' AND paid_at IS NULL"
         ).bind(orderId).run();
-        const changed=await env.DB.prepare(
-          "SELECT status FROM orders WHERE id=?"
-        ).bind(orderId).first();
-        if(changed?.status!=="cancelled")return json({success:false,message:"وضعیت سفارش تغییر نکرد؛ دوباره بررسی کن"},409);
+        if (Number(cancellation.meta?.changes || 0) !== 1)
+          return json({success:false,message:"وضعیت سفارش هم‌زمان تغییر کرده یا سفارش پرداخت شده است؛ دوباره بررسی کن"},409);
         await writeAudit(env,"OWNER","ORDER_CANCELLED",{orderId});
         await env.DB.prepare(`
           INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
