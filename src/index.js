@@ -297,6 +297,7 @@ export default {
 
     // CUSTOMER REGISTRATION
     if (path === "/api/customer/register" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
       if (!sameOrigin(request)) {
         return json({ success: false, message: "Origin check failed" }, 403);
       }
@@ -396,6 +397,7 @@ export default {
 
     // CUSTOMER LOGIN
     if (path === "/api/customer/login" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
       if (!sameOrigin(request)) {
         return json({ success: false, message: "Origin check failed" }, 403);
       }
@@ -1022,6 +1024,7 @@ export default {
 
     // OWNER SETUP - ONE TIME ONLY
     if (path === "/api/owner/setup" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       if (!env.OWNER_SETUP_SECRET) {
         return json({ success: false, message: "Setup secret is not configured" }, 500);
       }
@@ -1069,6 +1072,7 @@ export default {
 
     // OWNER RECOVERY
     if (path === "/api/owner/recover" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       if (!env.OWNER_SETUP_SECRET) {
         return json({ success: false, message: "Recovery is not configured" }, 500);
       }
@@ -1115,6 +1119,7 @@ export default {
 
     // OWNER LOGIN
     if (path === "/api/owner/login" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
@@ -1207,6 +1212,7 @@ export default {
 
     // STAFF LOGIN
     if (path === "/api/staff/login" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
