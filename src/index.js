@@ -1100,6 +1100,30 @@ export default {
       }
     }
 
+    // CUSTOMER SUBSCRIPTIONS: return only the authenticated customer's own subscriptions.
+    if (path === "/api/customer/subscriptions" && method === "GET") {
+      const customer = await customerAuth(request, env);
+      if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
+      try {
+        const result = await env.DB.prepare(`
+          SELECT s.id, s.order_id, s.plan_id, s.status, s.starts_at, s.expires_at,
+            s.quota_bytes, s.usage_bytes, s.created_at, s.updated_at,
+            p.title AS plan_title
+          FROM subscriptions s
+          LEFT JOIN plans p ON p.id = s.plan_id
+          WHERE s.customer_id = ?
+          ORDER BY s.created_at DESC
+          LIMIT 100
+        `).bind(customer.id).all();
+        return json({ success: true, subscriptions: result.results || [] }, 200, {
+          "Cache-Control": "no-store"
+        });
+      } catch (error) {
+        console.error("Customer subscriptions:", error);
+        return json({ success: false, message: "دریافت اشتراک‌ها انجام نشد" }, 500);
+      }
+    }
+
     // CUSTOMER ORDER DETAIL: ownership is enforced in the query itself.
     if (path.startsWith("/api/customer/orders/") && method === "GET") {
       const customer = await customerAuth(request, env);
