@@ -1744,6 +1744,7 @@ export default {
           path === "/api/manager/orders" ? "orders.view" :
           path === "/api/manager/customers" ? "customers.view" :
           path === "/api/manager/subscriptions" ? "subscriptions.view" :
+          path === "/api/manager/tickets" ? "tickets.view" :
           path.startsWith("/api/manager/tickets/") && path.endsWith("/messages") ? "tickets.reply" :
           path.startsWith("/api/manager/tickets/") && method === "PATCH" ? "tickets.manage" :
           path.startsWith("/api/manager/tickets/") ? "tickets.view" :
