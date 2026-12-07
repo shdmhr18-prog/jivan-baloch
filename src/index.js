@@ -734,6 +734,7 @@ export default {
       if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
 
       let reservedDiscountId = null;
+      let reservedRedemptionId = null;
       try {
         const checkoutBody = await readJson(request) || {};
         const couponCode = String(checkoutBody.coupon_code || "").trim().toUpperCase();
@@ -806,6 +807,7 @@ export default {
 
         let appliedDiscount = null;
         let discountAmount = 0;
+        const groupId = crypto.randomUUID();
         if (couponCode) {
           if (!/^[A-Z0-9_-]{3,32}$/.test(couponCode))
             return json({ success: false, message: "کد تخفیف معتبر نیست" }, 400);
@@ -875,16 +877,31 @@ export default {
             }
           }
           appliedDiscount = { id: coupon.id, code: coupon.code };
-          const reserve = await env.DB.prepare(`
-            UPDATE discount_codes SET usage_count=usage_count+1, updated_at=?
-            WHERE id=? AND is_active=1
-              AND (starts_at IS NULL OR starts_at<=?)
-              AND (expires_at IS NULL OR expires_at>?)
-              AND (max_uses IS NULL OR usage_count<max_uses)
-          `).bind(timestamp, coupon.id, timestamp, timestamp).run();
-          if (!reserve.meta?.changes)
-            return json({ success: false, message: "ظرفیت این کد هم‌اکنون تکمیل شده است؛ دوباره تلاش کنید" }, 409);
+          const redemptionId = crypto.randomUUID();
+          // Reserve global and per-customer capacity atomically with the redemption row.
+          // D1 batch runs these statements in order inside one transaction.
+          const reservation = await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE discount_codes SET usage_count=usage_count+1, updated_at=?
+              WHERE id=? AND is_active=1
+                AND (starts_at IS NULL OR starts_at<=?)
+                AND (expires_at IS NULL OR expires_at>?)
+                AND (max_uses IS NULL OR usage_count<max_uses)
+                AND (per_customer_limit IS NULL OR (
+                  SELECT COUNT(*) FROM discount_redemptions
+                  WHERE discount_id=discount_codes.id AND customer_id=?
+                ) < per_customer_limit)
+            `).bind(timestamp, coupon.id, timestamp, timestamp, customer.id),
+            env.DB.prepare(`
+              INSERT INTO discount_redemptions
+                (id, discount_id, customer_id, order_group_id, order_id, discount_amount_minor, created_at)
+              SELECT ?, ?, ?, ?, NULL, ?, ? WHERE changes()=1
+            `).bind(redemptionId, coupon.id, customer.id, groupId, discountAmount, timestamp)
+          ]);
+          if (!reservation[0]?.meta?.changes || !reservation[1]?.meta?.changes)
+            return json({ success: false, message: "ظرفیت این کد یا سقف استفاده شما هم‌اکنون تکمیل شده است؛ دوباره تلاش کنید" }, 409);
           reservedDiscountId = coupon.id;
+          reservedRedemptionId = redemptionId;
         }
 
         const total = baseTotal - discountAmount;
@@ -892,7 +909,6 @@ export default {
           return json({ success: false, message: "مبلغ سفارش معتبر نیست" }, 409);
         }
 
-        const groupId = crypto.randomUUID();
         const statements = [
           env.DB.prepare(`
             INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
@@ -916,13 +932,7 @@ export default {
           `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal));
         }
 
-        if (appliedDiscount) {
-          statements.push(env.DB.prepare(`
-            INSERT INTO discount_redemptions
-              (id, discount_id, customer_id, order_group_id, order_id, discount_amount_minor, created_at)
-            VALUES (?, ?, ?, ?, NULL, ?, ?)
-          `).bind(crypto.randomUUID(), appliedDiscount.id, customer.id, groupId, discountAmount, timestamp));
-        }
+        // The redemption row was reserved atomically above; the order batch finalizes its group.
 
         // Clear the cart in the same D1 batch as the order and redemption writes.
         // This prevents a successful order from being reported as failed merely because
@@ -933,6 +943,7 @@ export default {
         );
         await env.DB.batch(statements);
         reservedDiscountId = null;
+        reservedRedemptionId = null;
 
         return json({
           success: true,
@@ -943,12 +954,16 @@ export default {
           payment_configured: false
         }, 201);
       } catch (error) {
-        if (reservedDiscountId) {
+        if (reservedDiscountId && reservedRedemptionId) {
           try {
-            await env.DB.prepare(`
-              UPDATE discount_codes SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END,
-                updated_at=? WHERE id=?
-            `).bind(now(), reservedDiscountId).run();
+            await env.DB.batch([
+              env.DB.prepare("DELETE FROM discount_redemptions WHERE id=?").bind(reservedRedemptionId),
+              env.DB.prepare(`
+                UPDATE discount_codes
+                SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END, updated_at=?
+                WHERE id=? AND changes()=1
+              `).bind(now(), reservedDiscountId)
+            ]);
           } catch (rollbackError) {
             console.error("Discount reservation rollback:", rollbackError);
           }
