@@ -302,6 +302,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
    <button data-tab="plans"><span class="nav-icon">◇</span>پلن‌ها و قیمت</button>
    <button data-tab="discounts"><span class="nav-icon">٪</span>تخفیف‌ها و کوپن</button>
    <button data-tab="customers"><span class="nav-icon">♙</span>مشتریان</button>
+   <button data-tab="orders"><span class="nav-icon">▣</span>سفارش‌ها</button>
    <button data-tab="staff"><span class="nav-icon">♟</span>مدیریت تیم</button>
    <button data-tab="reports"><span class="nav-icon">▤</span>گزارش‌ها</button>
   </nav>
@@ -479,6 +480,41 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     </div>
    </section>
 
+   <section id="tab-orders" class="tab">
+    <div class="heading">
+     <div class="eyebrow">ORDER OPERATIONS</div>
+     <h1>مدیریت <span>سفارش‌ها</span></h1>
+     <p>سفارش‌ها را جست‌وجو کن و وضعیت سفارش‌های پرداخت‌نشده را مدیریت کن.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head">
+      <h2>فهرست سفارش‌ها</h2>
+      <button class="btn secondary" id="reloadOrders">↻ به‌روزرسانی</button>
+     </div>
+     <form id="orderSearchForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="orderSearch">ایمیل مشتری یا شناسه سفارش</label><input id="orderSearch" type="search" placeholder="جست‌وجو..."></div>
+       <div><label class="field-label" for="orderStatus">فیلتر وضعیت</label>
+        <select id="orderStatus">
+         <option value="">همه وضعیت‌ها</option><option value="pending">در انتظار پرداخت</option>
+         <option value="paid">پرداخت‌شده</option><option value="cancelled">لغوشده</option>
+         <option value="failed">ناموفق</option><option value="refunded">بازپرداخت‌شده</option>
+        </select>
+       </div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">اعمال فیلتر</button></div>
+     </form>
+     <p class="muted" id="ordersCount">—</p>
+     <div id="ordersArea" class="table-wrap"><div class="empty">برای دریافت سفارش‌ها آماده است.</div></div>
+     <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <button class="btn secondary" id="ordersPrev">صفحه قبل</button>
+      <span class="muted" id="ordersPage">صفحه ۱</span>
+      <button class="btn secondary" id="ordersNext">صفحه بعد</button>
+     </div>
+     <p class="muted">لغو فقط برای سفارش «در انتظار پرداخت» و بدون زمان پرداخت مجاز است. سفارش پرداخت‌شده از اینجا لغو یا بازپرداخت نمی‌شود؛ بازپرداخت واقعی باید از درگاه پرداخت متصل و ثبت شود.</p>
+    </div>
+   </section>
+
    <section id="tab-staff" class="tab">
     <div class="heading">
      <div class="eyebrow">TEAM ACCESS</div>
@@ -651,6 +687,7 @@ const titles={
  discounts:"مدیریت تخفیف‌ها و کوپن‌ها",
  staff:"مدیریت تیم",
  customers:"مدیریت مشتریان",
+ orders:"مدیریت سفارش‌ها",
  reports:"گزارش فعالیت"
 };
 
@@ -667,6 +704,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   if(tab==="plans")loadPlans();
   if(tab==="discounts")loadDiscounts();
   if(tab==="customers")loadCustomers(0);
+  if(tab==="orders")loadOrders(0);
   if(tab==="staff")loadStaff();
   if(tab==="reports")loadAudit();
   if(tab==="preview")loadSitePreview();
@@ -991,6 +1029,41 @@ $("managerForm").addEventListener("submit",async event=>{
   button.disabled=false;
  }
 });
+
+let orderOffset=0;
+const ORDER_PAGE_SIZE=25;
+async function loadOrders(offset=orderOffset){
+ orderOffset=Math.max(0,offset);
+ const area=$("ordersArea");
+ area.innerHTML='<div class="empty">در حال دریافت سفارش‌ها...</div>';
+ try{
+  const q=$("orderSearch").value.trim();
+  const status=$("orderStatus").value;
+  const data=await api("/owner/orders?q="+encodeURIComponent(q)+"&status="+encodeURIComponent(status)+"&limit="+ORDER_PAGE_SIZE+"&offset="+orderOffset);
+  const rows=data.orders||[];
+  $("ordersCount").textContent="تعداد سفارش‌های مطابق فیلتر: "+number(data.total);
+  $("ordersPage").textContent="صفحه "+number(Math.floor(orderOffset/ORDER_PAGE_SIZE)+1);
+  $("ordersPrev").disabled=orderOffset===0;
+  $("ordersNext").disabled=orderOffset+ORDER_PAGE_SIZE>=Number(data.total||0);
+  if(!rows.length){area.innerHTML='<div class="empty">سفارشی با این فیلتر پیدا نشد.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>زمان ثبت</th><th>زمان پرداخت</th><th>عملیات</th></tr></thead><tbody>'+
+   rows.map(o=>'<tr><td>'+safe(o.id)+'</td><td>'+safe(o.email||o.customer_id)+'</td><td>'+safe(o.plan_title||o.plan_id)+'</td><td>'+toman(o.amount_minor)+'</td><td>'+safe(o.status)+'</td><td>'+ (o.created_at?new Date(Number(o.created_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.paid_at?new Date(Number(o.paid_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.status==="pending"&&!o.paid_at?'<button class="btn danger" data-cancel-order="'+safe(o.id)+'">لغو سفارش</button>':'—')+'</td></tr>').join("")+
+   '</tbody></table>';
+  area.querySelectorAll("[data-cancel-order]").forEach(b=>b.addEventListener("click",()=>cancelOwnerOrder(b.dataset.cancelOrder)));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت سفارش‌ها: '+safe(error.message)+'</div>';}
+}
+async function cancelOwnerOrder(id){
+ if(!confirm("فقط این سفارش پرداخت‌نشده لغو شود؟ این عملیات قابل برگشت خودکار نیست."))return;
+ try{
+  await api("/owner/orders/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:"cancelled"})});
+  toast("سفارش پرداخت‌نشده لغو شد.");
+  await loadOrders(orderOffset);
+ }catch(error){toast(error.message,false);}
+}
+$("orderSearchForm").addEventListener("submit",e=>{e.preventDefault();loadOrders(0);});
+$("reloadOrders").addEventListener("click",()=>loadOrders(orderOffset));
+$("ordersPrev").addEventListener("click",()=>loadOrders(orderOffset-ORDER_PAGE_SIZE));
+$("ordersNext").addEventListener("click",()=>loadOrders(orderOffset+ORDER_PAGE_SIZE));
 
 let customerOffset=0;
 const CUSTOMER_PAGE_SIZE=25;
