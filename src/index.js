@@ -253,7 +253,7 @@ export default {
           FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE p.is_active = 1
           ORDER BY p.sort_order ASC, price_minor ASC
-        `).all();
+        `).bind(now(), now()).all();
 
         return json({ success: true, plans: result.results || [] });
       } catch (error) {
