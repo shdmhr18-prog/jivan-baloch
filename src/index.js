@@ -170,7 +170,6 @@ const STAFF_PERMISSION_CATALOG = [
   { key: "orders.view", label: "مشاهده سفارش‌ها" },
   { key: "customers.view", label: "مشاهده مشتریان" },
   { key: "subscriptions.view", label: "مشاهده اشتراک‌ها" },
-  { key: "subscriptions.view", label: "مشاهده اشتراک‌ها" },
   { key: "tickets.view", label: "مشاهده تیکت‌ها" },
   { key: "tickets.reply", label: "پاسخ به تیکت‌ها" },
   { key: "tickets.manage", label: "تغییر وضعیت تیکت‌ها" },
