@@ -1269,6 +1269,12 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff) return json({ success: false, staff: false }, 401);
+        const saved=await env.DB.prepare("SELECT permission_key,enabled FROM staff_permissions WHERE staff_id=?").bind(staff.id).all();
+        const savedMap=new Map((saved.results||[]).map(x=>[x.permission_key,Number(x.enabled)===1]));
+        const permissions=Object.fromEntries(STAFF_PERMISSION_CATALOG.map(p=>[
+          p.key,savedMap.has(p.key)?savedMap.get(p.key):staff.role==="MANAGER"
+        ]));
+        if(staff.role==="ADMIN")permissions["staff.admins.manage"]=false;
         return json({
           success: true,
           staff: {
@@ -1276,7 +1282,8 @@ export default {
             email: staff.email,
             role: staff.role,
             manager_id: staff.manager_id,
-            status: staff.status
+            status: staff.status,
+            permissions
           }
         });
       } catch (error) {
