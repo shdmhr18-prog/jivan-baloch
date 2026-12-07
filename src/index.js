@@ -2375,6 +2375,7 @@ export default {
           FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           ORDER BY p.sort_order ASC, p.duration_days ASC
         `).all();
+        return json({ success: true, plans: result.results || [] });
       } catch (error) {
         console.error("Owner plans:", error);
         return json({ success: false, message: "Could not load plans" }, 500);
@@ -2454,6 +2455,40 @@ export default {
       }
     }
 
+    // OWNER PLAN CREATION
+    if (path === "/api/owner/plans" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+      const title = typeof body.title === "string" ? body.title.trim().slice(0, 100) : "";
+      const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
+      const duration = Number(body.duration_days), quotaGb = Number(body.quota_gb);
+      const deviceLimit = Number(body.device_limit), price = Number(body.price_minor);
+      const sortOrder = body.sort_order === undefined || body.sort_order === "" ? 0 : Number(body.sort_order);
+      if (!title) return json({ success: false, message: "نام پلن الزامی است" }, 400);
+      if (!Number.isInteger(duration) || duration < 1 || duration > 3650) return json({ success: false, message: "مدت پلن نامعتبر است" }, 400);
+      if (!Number.isFinite(quotaGb) || quotaGb <= 0 || quotaGb > 100000) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
+      if (!Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 100) return json({ success: false, message: "محدودیت دستگاه نامعتبر است" }, 400);
+      if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000) return json({ success: false, message: "قیمت پلن نامعتبر است" }, 400);
+      if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) return json({ success: false, message: "ترتیب نمایش نامعتبر است" }, 400);
+      const quotaBytes = Math.round(quotaGb * 1073741824);
+      if (!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0) return json({ success: false, message: "حجم واردشده بیش از حد مجاز است" }, 400);
+      const planId = crypto.randomUUID(), timestamp = now();
+      try {
+        await env.DB.prepare(`
+          INSERT INTO plans
+            (id, title, description, duration_days, quota_bytes, device_limit,
+             price_minor, currency, is_active, sort_order, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
+        `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, price, sortOrder, timestamp, timestamp).run();
+        await writeAudit(env, "OWNER", "PLAN_CREATED", { planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price });
+        return json({ success: true, plan: { id: planId, title, duration_days: duration, quota_bytes: quotaBytes, device_limit: deviceLimit, price_minor: price, currency: "TOMAN", is_active: 1, sort_order: sortOrder } }, 201);
+      } catch (error) {
+        console.error("Plan creation:", error);
+        return json({ success: false, message: "ساخت پلن انجام نشد" }, 500);
+      }
+    }
+
     if (path.startsWith("/api/owner/plans/") && method === "PATCH") {
       if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
@@ -2469,52 +2504,56 @@ export default {
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
-      const hasPrice = Object.prototype.hasOwnProperty.call(body, "price_minor");
-      const hasActive = Object.prototype.hasOwnProperty.call(body, "is_active");
-
-      if (!hasPrice && !hasActive) return json({ success: false, message: "No changes supplied" }, 400);
-
-      let price = null;
-      if (hasPrice) {
-        price = Number(body.price_minor);
-        if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000) {
-          return json({ success: false, message: "Invalid plan price" }, 400);
-        }
+      const allowed = ["title", "description", "duration_days", "quota_gb", "device_limit", "price_minor", "is_active", "sort_order"];
+      const supplied = allowed.filter(key => Object.prototype.hasOwnProperty.call(body, key));
+      if (!supplied.length) return json({ success: false, message: "No changes supplied" }, 400);
+      const updates = [], values = [], changes = {};
+      if (supplied.includes("title")) {
+        const v = typeof body.title === "string" ? body.title.trim().slice(0, 100) : "";
+        if (!v) return json({ success: false, message: "نام پلن الزامی است" }, 400);
+        updates.push("title=?"); values.push(v); changes.title = v;
       }
-
-      let active = null;
-      if (hasActive) {
-        if (![0, 1, true, false].includes(body.is_active)) {
-          return json({ success: false, message: "Invalid active value" }, 400);
-        }
-        active = body.is_active === true || body.is_active === 1 ? 1 : 0;
+      if (supplied.includes("description")) {
+        const v = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
+        updates.push("description=?"); values.push(v || null); changes.description = v || null;
       }
-
+      if (supplied.includes("duration_days")) {
+        const v = Number(body.duration_days);
+        if (!Number.isInteger(v) || v < 1 || v > 3650) return json({ success: false, message: "مدت پلن نامعتبر است" }, 400);
+        updates.push("duration_days=?"); values.push(v); changes.duration_days = v;
+      }
+      if (supplied.includes("quota_gb")) {
+        const gb = Number(body.quota_gb), bytes = Math.round(gb * 1073741824);
+        if (!Number.isFinite(gb) || gb <= 0 || gb > 100000 || !Number.isSafeInteger(bytes) || bytes <= 0) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
+        updates.push("quota_bytes=?"); values.push(bytes); changes.quota_bytes = bytes;
+      }
+      if (supplied.includes("device_limit")) {
+        const v = Number(body.device_limit);
+        if (!Number.isInteger(v) || v < 1 || v > 100) return json({ success: false, message: "محدودیت دستگاه نامعتبر است" }, 400);
+        updates.push("device_limit=?"); values.push(v); changes.device_limit = v;
+      }
+      if (supplied.includes("price_minor")) {
+        const v = Number(body.price_minor);
+        if (!Number.isSafeInteger(v) || v < 0 || v > 1000000000) return json({ success: false, message: "قیمت پلن نامعتبر است" }, 400);
+        updates.push("price_minor=?"); values.push(v); changes.price_minor = v;
+      }
+      if (supplied.includes("is_active")) {
+        if (![0, 1, true, false].includes(body.is_active)) return json({ success: false, message: "وضعیت پلن نامعتبر است" }, 400);
+        const v = body.is_active === true || body.is_active === 1 ? 1 : 0;
+        updates.push("is_active=?"); values.push(v); changes.is_active = v;
+      }
+      if (supplied.includes("sort_order")) {
+        const v = Number(body.sort_order);
+        if (!Number.isInteger(v) || v < 0 || v > 100000) return json({ success: false, message: "ترتیب نمایش نامعتبر است" }, 400);
+        updates.push("sort_order=?"); values.push(v); changes.sort_order = v;
+      }
       try {
-        const existing = await env.DB.prepare(`
-          SELECT id, title, price_minor, is_active FROM plans WHERE id=?
-        `).bind(planId).first();
-
+        const existing = await env.DB.prepare("SELECT id, title FROM plans WHERE id=?").bind(planId).first();
         if (!existing) return json({ success: false, message: "Plan not found" }, 404);
-
-        const newPrice = hasPrice ? price : existing.price_minor;
-        const newActive = hasActive ? active : existing.is_active;
-
-        await env.DB.prepare(`
-          UPDATE plans SET price_minor=?, is_active=?, currency='TOMAN', updated_at=?
-          WHERE id=?
-        `).bind(newPrice, newActive, now(), planId).run();
-
-        await writeAudit(env, "OWNER", "PLAN_UPDATED", {
-          planId, title: existing.title,
-          oldPrice: existing.price_minor, newPrice,
-          oldActive: existing.is_active, newActive
-        });
-
-        return json({
-          success: true,
-          plan: { id: planId, price_minor: newPrice, currency: "TOMAN", is_active: newActive }
-        });
+        updates.push("currency='TOMAN'", "updated_at=?"); values.push(now(), planId);
+        await env.DB.prepare("UPDATE plans SET " + updates.join(", ") + " WHERE id=?").bind(...values).run();
+        await writeAudit(env, "OWNER", "PLAN_UPDATED", { planId, title: existing.title, changes });
+        return json({ success: true, plan: { id: planId, ...changes, currency: "TOMAN" } });
       } catch (error) {
         console.error("Plan update:", error);
         return json({ success: false, message: "Plan update failed" }, 500);
