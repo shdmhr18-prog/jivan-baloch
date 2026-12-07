@@ -477,13 +477,19 @@ export default {
           return json({ success: false, message: "ایمیل یا رمز عبور اشتباه است" }, 401);
         }
 
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
         const token = randomHex();
         const expires = timestamp + 86400;
-        await env.DB.prepare(`
-          INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
-          VALUES (?, ?, ?, ?, 0)
-        `).bind(await tokenHash(token), customer.id, timestamp, expires).run();
+        const sessionHash = await tokenHash(token);
+        const loginResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
+            SELECT ?, id, ?, ?, 0 FROM customers
+            WHERE id=? AND email=? AND status='active' AND password_hash=?
+          `).bind(sessionHash, timestamp, expires, customer.id, email, customer.password_hash),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key)
+        ]);
+        if (Number(loginResults?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شوید" }, 409);
 
         return json({
           success: true,
@@ -1372,15 +1378,21 @@ export default {
           return json({ success: false, message: "Invalid login" }, 401);
         }
 
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
-
         const token = randomHex();
         const expires = timestamp + 86400;
-
-        await env.DB.prepare(`
-          INSERT INTO owner_sessions (id, token_hash, expires_at, created_at)
-          VALUES (?, ?, ?, ?)
-        `).bind(crypto.randomUUID(), await tokenHash(token), expires, timestamp).run();
+        const sessionHash = await tokenHash(token);
+        const loginResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO owner_sessions (id, token_hash, expires_at, created_at)
+            SELECT ?, ?, ?, ? WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id=1 AND email=? AND password_hash=?
+            )
+          `).bind(crypto.randomUUID(), sessionHash, expires, timestamp, email, account.password_hash),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key)
+        ]);
+        if (Number(loginResults?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات مالک هم‌زمان تغییر کرده؛ دوباره وارد شوید" }, 409);
 
         return json({ success: true, expiresAt: expires }, 200, {
           "Set-Cookie": ownerCookie(token, 86400)
@@ -1492,15 +1504,22 @@ export default {
           return json({ success: false, message: "Invalid login" }, 401);
         }
 
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
-
         const token = randomHex();
         const expires = timestamp + 86400;
-
-        await env.DB.prepare(`
-          INSERT INTO staff_sessions (token_hash, staff_id, created_at, expires_at, revoked)
-          VALUES (?, ?, ?, ?, 0)
-        `).bind(await tokenHash(token), account.id, timestamp, expires).run();
+        const sessionHash = await tokenHash(token);
+        const loginResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_sessions (token_hash, staff_id, created_at, expires_at, revoked)
+            SELECT ?, a.id, ?, ?, 0 FROM staff_accounts a
+            LEFT JOIN staff_accounts m ON m.id=a.manager_id
+            WHERE a.id=? AND a.email=? AND a.password_hash=? AND a.status='active'
+              AND (a.role='MANAGER' OR
+                (a.role='ADMIN' AND m.id IS NOT NULL AND m.role='MANAGER' AND m.status='active'))
+          `).bind(sessionHash, timestamp, expires, account.id, email, account.password_hash),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key)
+        ]);
+        if (Number(loginResults?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت حساب هم‌زمان تغییر کرده؛ دوباره وارد شوید" }, 409);
 
         return json({
           success: true,
