@@ -2150,17 +2150,10 @@ export default {
       "/api/owner/tickets"
     ];
 
-    const isOwnerRoute =
-      ownerRoutes.includes(path) ||
-      path.startsWith("/api/owner/staff/") ||
-      path.startsWith("/api/owner/plans/") ||
-      path.startsWith("/api/owner/plan-pricing/") ||
-      path.startsWith("/api/owner/discounts/") ||
-      path.startsWith("/api/owner/customers/") ||
-      path.startsWith("/api/owner/orders/") ||
-      path.startsWith("/api/owner/assignments/") ||
-      path.startsWith("/api/owner/tickets/") ||
-      path.startsWith("/api/owner/expenses");
+    // Every Owner API route in this section is protected by the same session gate.
+    // Keep the allowlist approach out of this boundary: newly added Owner endpoints
+    // must not become public merely because their path was omitted from a list.
+    const isOwnerRoute = path.startsWith("/api/owner/");
 
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
