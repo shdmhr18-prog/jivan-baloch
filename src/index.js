@@ -3380,31 +3380,39 @@ export default {
           staffId, email: staff.email, role: staff.role,
           oldStatus: staff.status, newStatus: body.status
         };
-        const statements = [
+        const detailJson = JSON.stringify(detail);
+        const eventId = crypto.randomUUID();
+        const revokeManagerTree = staff.role === "MANAGER" && body.status === "blocked";
+        const revokeStaff = body.status === "blocked";
+        const results = await env.DB.batch([
           env.DB.prepare(
-            "UPDATE staff_accounts SET status=?, updated_at=? WHERE id=?"
-          ).bind(body.status, timestamp, staffId)
-        ];
-
-        if (body.status === "blocked") {
-          if (staff.role === "MANAGER") {
-            statements.push(env.DB.prepare(`
-              UPDATE staff_sessions SET revoked=1
-              WHERE staff_id=? OR staff_id IN (
+            "UPDATE staff_accounts SET status=?, updated_at=? WHERE id=? AND status=?"
+          ).bind(body.status, timestamp, staffId, staff.status),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'STAFF_STATUS_CHANGED', ? WHERE changes()=1
+          `).bind(timestamp, detailJson),
+          env.DB.prepare(`
+            INSERT INTO security_events
+              (id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'STAFF_STATUS_CHANGED', ?, ?
+            WHERE changes()=1
+          `).bind(eventId, detailJson, timestamp),
+          env.DB.prepare(`
+            UPDATE staff_sessions SET revoked=1
+            WHERE ?=1
+              AND (staff_id=? OR (?=1 AND staff_id IN (
                 SELECT id FROM staff_accounts WHERE manager_id=?
+              )))
+              AND EXISTS (
+                SELECT 1 FROM audit
+                WHERE ts=? AND actor='OWNER' AND action='STAFF_STATUS_CHANGED' AND detail=?
               )
-            `).bind(staffId, staffId));
-          } else {
-            statements.push(env.DB.prepare(
-              "UPDATE staff_sessions SET revoked=1 WHERE staff_id=?"
-            ).bind(staffId));
-          }
-        }
-
-        statements.push(env.DB.prepare(
-          "INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)"
-        ).bind(timestamp,"OWNER","STAFF_STATUS_CHANGED",JSON.stringify(detail)));
-        await env.DB.batch(statements);
+          `).bind(revokeStaff ? 1 : 0, staffId, revokeManagerTree ? 1 : 0,
+            staffId, timestamp, detailJson)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت این حساب هم‌زمان تغییر کرده؛ فهرست را تازه‌سازی کنید" }, 409);
 
         return json({
           success: true,
