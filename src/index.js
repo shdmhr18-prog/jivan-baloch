@@ -1302,6 +1302,7 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!(await staffHasPermission(env, staff.id, "staff.admins.manage", staff.role))) return json({success:false,message:"اجازه مدیریت ادمین‌ها را نداری"},403);
 
         const result = await env.DB.prepare(`
           SELECT id, email, role, manager_id, status, created_at, updated_at
@@ -1322,6 +1323,7 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!(await staffHasPermission(env, staff.id, "staff.admins.manage", staff.role))) return json({success:false,message:"اجازه مدیریت ادمین‌ها را نداری"},403);
 
         const body = await readJson(request);
         if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
@@ -1362,6 +1364,7 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!(await staffHasPermission(env, staff.id, "staff.admins.manage", staff.role))) return json({success:false,message:"اجازه مدیریت ادمین‌ها را نداری"},403);
 
         const adminId = path.slice("/api/manager/admins/".length);
         if (!adminId || adminId.includes("/")) return json({ success: false, message: "Invalid admin ID" }, 400);
@@ -1404,6 +1407,18 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff || staff.role !== "MANAGER") return managerDenied();
+        const requiredPermission =
+          path === "/api/manager/overview" ? "dashboard.view" :
+          path === "/api/manager/orders" ? "orders.view" :
+          path === "/api/manager/customers" ? "customers.view" :
+          path === "/api/manager/subscriptions" ? "subscriptions.view" :
+          path.startsWith("/api/manager/tickets/") && path.endsWith("/messages") ? "tickets.reply" :
+          path.startsWith("/api/manager/tickets/") && method === "PATCH" ? "tickets.manage" :
+          path.startsWith("/api/manager/tickets/") ? "tickets.view" :
+          path === "/api/manager/reports" ? "reports.view" : null;
+        if (requiredPermission && !(await staffHasPermission(env, staff.id, requiredPermission, staff.role)))
+          return json({success:false,message:"این دسترسی توسط مالک برای حساب شما فعال نشده است"},403);
+
 
         // Overview
         if (path === "/api/manager/overview" && method === "GET") {
