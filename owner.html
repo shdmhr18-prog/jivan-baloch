@@ -588,6 +588,16 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
 
    <section id="tab-security" class="tab">
     <div class="heading"><div class="eyebrow">SECURITY COMMAND</div><h1>مرکز <span>امنیت و نشست‌ها</span></h1><p>رویدادهای امنیتی را بررسی کن و در صورت نیاز دسترسی نشست‌های کارکنان را فوراً لغو کن.</p></div>
+    <div class="panel">
+     <div class="panel-head"><h2>تغییر رمز عبور مالک</h2></div>
+     <p class="muted">برای تغییر رمز، رمز فعلی را تأیید کن. نشست فعلی فعال می‌ماند و تمام نشست‌های دیگر مالک لغو می‌شوند.</p>
+     <form id="ownerPasswordForm" class="form-grid">
+      <div><label class="field-label" for="ownerCurrentPassword">رمز فعلی</label><input id="ownerCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
+      <div><label class="field-label" for="ownerNewPassword">رمز جدید</label><input id="ownerNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+      <div><label class="field-label" for="ownerConfirmPassword">تکرار رمز جدید</label><input id="ownerConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+      <div><button class="btn primary" id="ownerPasswordButton" type="submit">تغییر امن رمز</button></div>
+     </form>
+    </div>
     <div class="panel"><div class="panel-head"><h2>نشست‌های کارکنان</h2><button class="btn secondary" id="reloadSecurity">↻ به‌روزرسانی</button></div><div id="securityStaffArea" class="table-wrap"><div class="empty">در حال دریافت نشست‌ها...</div></div></div>
     <div class="panel"><div class="panel-head"><h2>نشست‌های دیگر مالک</h2><button class="btn danger" id="revokeOtherOwnerSessions">لغو همه نشست‌های دیگر</button></div><div id="ownerSessionsArea" class="table-wrap"><div class="empty">در حال دریافت نشست‌ها...</div></div><p class="muted">نشست فعلی که با آن وارد هستی فعال می‌ماند.</p></div>
     <div class="panel"><div class="panel-head"><h2>آخرین رویدادهای امنیتی</h2></div><div id="securityEventsArea" class="table-wrap"><div class="empty">در حال دریافت رویدادها...</div></div></div>
@@ -716,6 +726,16 @@ $("loginForm").addEventListener("submit",async event=>{
  }
 });
 
+$("ownerPasswordForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const currentPassword=$("ownerCurrentPassword").value,newPassword=$("ownerNewPassword").value,confirmPassword=$("ownerConfirmPassword").value;
+  if(newPassword.length<12){toast("رمز جدید باید حداقل ۱۲ کاراکتر باشد.",false);return}
+  if(newPassword!==confirmPassword){toast("تکرار رمز جدید یکسان نیست.",false);return}
+  const button=$("ownerPasswordButton");button.disabled=true;button.textContent="در حال تغییر رمز...";
+  try{const data=await api("/owner/change-password",{method:"POST",body:JSON.stringify({currentPassword,newPassword,confirmPassword})});$("ownerPasswordForm").reset();toast(data.message||"رمز عبور با موفقیت تغییر کرد.")}
+  catch(error){toast(error.message,false)}
+  finally{button.disabled=false;button.textContent="تغییر امن رمز"}
+ });
 $("logout").addEventListener("click",async()=>{
  const button=$("logout");
  button.disabled=true;
