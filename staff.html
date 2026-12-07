@@ -207,6 +207,12 @@ function showDashboard(staff){
  $("welcome").textContent=staff.role==="MANAGER"?"مرکز فرماندهی مدیر":"پنل عملیاتی ادمین";
  $("managerArea").classList.remove("hidden");$("adminArea").classList.add("hidden");
  const permissions=staff.permissions||{};
+ const canReply=permissions["tickets.reply"]===true;
+ const canManageTickets=permissions["tickets.manage"]===true;
+ $("replyForm").classList.toggle("hidden",!canReply&&!canManageTickets);
+ $("replyText").closest(".field").classList.toggle("hidden",!canReply);
+ $("replyButton").classList.toggle("hidden",!canReply);
+ $("ticketToggleButton").classList.toggle("hidden",!canManageTickets);
  document.querySelectorAll("#managerNav button[data-permission]").forEach(button=>{
   const allowed=permissions[button.dataset.permission]===true;
   button.classList.toggle("hidden",!allowed||(staff.role==="ADMIN"&&button.dataset.view==="admins"));
@@ -307,11 +313,16 @@ async function openTicket(id){
  $("ticketDetail").classList.remove("hidden");$("ticketTitle").textContent=d.ticket.subject||"جزئیات تیکت";$("ticketMessages").replaceChildren();
  for(const m of d.messages||[]){
  const box=document.createElement("div");box.className="chat-message";
- const who=document.createElement("small");who.textContent=(m.sender_type==="STAFF"?"پاسخ کارکنان":"پیام مشتری")+" · "+dateValue(m.created_at);
+ const who=document.createElement("small");who.textContent=(String(m.sender_type||"").toLowerCase()==="staff"?"پاسخ کارکنان":"پیام مشتری")+" · "+dateValue(m.created_at);
  const body=document.createElement("div");body.textContent=m.body;box.append(who,body);$("ticketMessages").append(box);
  }
  $("ticketToggleButton").textContent=d.ticket.status==="open"?"بستن تیکت":"باز کردن تیکت";
- $("replyText").disabled=d.ticket.status!=="open";$("replyButton").disabled=d.ticket.status!=="open";
+ const permissions=currentStaff?.permissions||{};
+ const canReply=permissions["tickets.reply"]===true;
+ const canManageTickets=permissions["tickets.manage"]===true;
+ $("replyText").disabled=d.ticket.status!=="open"||!canReply;
+ $("replyButton").disabled=d.ticket.status!=="open"||!canReply;
+ $("ticketToggleButton").disabled=!canManageTickets;
  $("ticketDetail").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){dashboardMessage(e.message,"error")}
 }
