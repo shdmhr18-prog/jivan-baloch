@@ -645,11 +645,14 @@ export default {
         const token = getCookie(request, "jb_customer");
         if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
         const currentHash = await tokenHash(token), timestamp = now();
-        await env.DB.batch([
-          env.DB.prepare("UPDATE customers SET password_hash=?, updated_at=? WHERE id=?").bind(await passwordHash(newPassword), timestamp, customer.id),
-          env.DB.prepare("UPDATE customer_sessions SET revoked=1 WHERE customer_id=? AND token_hash<>? AND revoked=0").bind(customer.id, currentHash),
-          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)").bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }))
+        const newHash = await passwordHash(newPassword);
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE customers SET password_hash=?, updated_at=? WHERE id=? AND password_hash=? AND status='active'").bind(newHash, timestamp, customer.id, account.password_hash),
+          env.DB.prepare("UPDATE customer_sessions SET revoked=1 WHERE customer_id=? AND token_hash<>? AND revoked=0 AND EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(customer.id, currentHash, customer.id, newHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), customer.id, newHash)
         ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
         return json({ success: true, message: "رمز عبور تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند" });
       } catch (error) {
         console.error("Customer password change:", error);
@@ -1288,11 +1291,14 @@ export default {
         const token = getCookie(request, "jb_owner");
         if (!token) return json({ success: false, message: "نشست مالک معتبر پیدا نشد" }, 401);
         const currentHash = await tokenHash(token), timestamp = now();
-        await env.DB.batch([
-          env.DB.prepare("UPDATE owner_account SET password_hash=?, updated_at=? WHERE singleton_id=1").bind(await passwordHash(newPassword), timestamp),
-          env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>?").bind(currentHash),
-          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)").bind(timestamp, "OWNER", "OWNER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }))
+        const newHash = await passwordHash(newPassword);
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE owner_account SET password_hash=?, updated_at=? WHERE singleton_id=1 AND password_hash=?").bind(newHash, timestamp, account.password_hash),
+          env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>? AND EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(currentHash, newHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(timestamp, "OWNER", "OWNER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), newHash)
         ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
         return json({ success: true, message: "رمز مالک تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر لغو شدند" });
       } catch (error) {
         console.error("Owner password change:", error);
@@ -1416,11 +1422,14 @@ export default {
         const token = getCookie(request, "jb_staff");
         if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
         const currentHash = await tokenHash(token), timestamp = now();
-        await env.DB.batch([
-          env.DB.prepare("UPDATE staff_accounts SET password_hash=?, updated_at=? WHERE id=? AND status='active'").bind(await passwordHash(newPassword), timestamp, staff.id),
-          env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND token_hash<>? AND revoked=0").bind(staff.id, currentHash),
-          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)").bind(timestamp, "STAFF:"+staff.id, "STAFF_PASSWORD_CHANGED", JSON.stringify({ role: staff.role, revokedOtherSessions: true }))
+        const newHash = await passwordHash(newPassword);
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE staff_accounts SET password_hash=?, updated_at=? WHERE id=? AND status='active' AND password_hash=?").bind(newHash, timestamp, staff.id, account.password_hash),
+          env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND token_hash<>? AND revoked=0 AND EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(staff.id, currentHash, staff.id, newHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(timestamp, "STAFF:"+staff.id, "STAFF_PASSWORD_CHANGED", JSON.stringify({ role: staff.role, revokedOtherSessions: true }), staff.id, newHash)
         ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
         return json({ success: true, message: "رمز عبور تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند" });
       } catch (error) {
         console.error("Staff password change:", error);
