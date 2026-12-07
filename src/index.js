@@ -2026,7 +2026,8 @@ export default {
       path.startsWith("/api/owner/customers/") ||
       path.startsWith("/api/owner/orders/") ||
       path.startsWith("/api/owner/assignments/") ||
-      path.startsWith("/api/owner/tickets/");
+      path.startsWith("/api/owner/tickets/") ||
+      path.startsWith("/api/owner/expenses");
 
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
@@ -2051,7 +2052,15 @@ export default {
       }
       const toExclusive = toStart === null ? null : toStart + 86400;
       try {
-        const [orders, discounts] = await Promise.all([
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
+        const [orders, discounts, expenses] = await Promise.all([
           env.DB.prepare(`
             SELECT
               COUNT(*) AS total_orders,
@@ -2081,6 +2090,12 @@ export default {
               COALESCE(SUM(discount_amount_minor),0) AS discount_amount
             FROM discount_redemptions
             WHERE (? IS NULL OR created_at>=?) AND (? IS NULL OR created_at<?)
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).first(),
+          env.DB.prepare(`
+            SELECT COUNT(*) AS expense_count, COALESCE(SUM(amount_minor),0) AS expense_amount
+            FROM owner_expenses
+            WHERE deleted_at IS NULL AND currency='TOMAN'
+              AND (? IS NULL OR expense_date>=?) AND (? IS NULL OR expense_date<?)
           `).bind(fromTs, fromTs, toExclusive, toExclusive).first()
         ]);
         const paidAmount = Number(orders?.paid_amount || 0);
@@ -2091,9 +2106,11 @@ export default {
           range: { from: fromDate || null, to: toDate || null },
           orders: orders || {},
           discounts: discounts || {},
+          expenses: expenses || {},
           recorded: {
             grossPaidIncludingOrdersMarkedRefunded: paidAmount + refundedAmount,
-            netAfterFullRefundMarkedOrders: paidAmount
+            netAfterFullRefundMarkedOrders: paidAmount,
+            operatingProfitBeforeUnrecordedCosts: paidAmount - Number(expenses?.expense_amount || 0)
           },
           refundEvidence: "order_status_only",
           paymentProviderSettlementVerified: false,
@@ -2102,6 +2119,93 @@ export default {
       } catch (error) {
         console.error("Owner financial report:", error);
         return json({ success: false, message: "گزارش مالی دریافت نشد" }, 500);
+      }
+    }
+
+    // OWNER EXPENSE LEDGER: owner-only CRUD with soft deletion and audit trail.
+    if (path === "/api/owner/expenses" && method === "GET") {
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
+        const result = await env.DB.prepare(`
+          SELECT id,category,description,amount_minor,currency,expense_date,created_at,updated_at
+          FROM owner_expenses WHERE deleted_at IS NULL
+          ORDER BY expense_date DESC,created_at DESC LIMIT 300
+        `).all();
+        return json({success:true,expenses:result.results||[]});
+      } catch(error) {
+        console.error("Owner expense list:",error);
+        return json({success:false,message:"دریافت دفتر هزینه‌ها انجام نشد"},500);
+      }
+    }
+
+    if (path === "/api/owner/expenses" && (method === "POST" || method === "PATCH")) {
+      if (!sameOrigin(request)) return json({success:false,message:"درخواست نامعتبر است"},403);
+      const body=await readJson(request);
+      if(!body) return json({success:false,message:"اطلاعات نامعتبر است"},400);
+      const categories=["seller_panel","server","traffic","gateway_fee","marketing","other"];
+      const category=String(body.category||"");
+      const description=String(body.description||"").trim().slice(0,240);
+      const amount=Number(body.amount_minor);
+      const dateText=String(body.expense_date||"");
+      if(!categories.includes(category)) return json({success:false,message:"دسته‌بندی هزینه معتبر نیست"},400);
+      if(!description) return json({success:false,message:"شرح هزینه را وارد کن"},400);
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>9000000000000) return json({success:false,message:"مبلغ باید عدد صحیح مثبت به تومان باشد"},400);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return json({success:false,message:"تاریخ هزینه معتبر نیست"},400);
+      const dateMs=Date.parse(dateText+"T00:00:00.000Z");
+      if(!Number.isFinite(dateMs)||new Date(dateMs).toISOString().slice(0,10)!==dateText) return json({success:false,message:"تاریخ هزینه معتبر نیست"},400);
+      const expenseDate=Math.floor(dateMs/1000),timestamp=now(),detail={category,amount_minor:amount};
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
+        const id=method==="POST"?crypto.randomUUID():String(body.id||"");
+        if(method==="PATCH"&&!id) return json({success:false,message:"شناسه هزینه نامعتبر است"},400);
+        const statements=method==="POST"?[
+          env.DB.prepare(`INSERT INTO owner_expenses(id,category,description,amount_minor,currency,expense_date,created_by,created_at,updated_at,deleted_at) VALUES(?,?,?,?,'TOMAN',?,'OWNER',?,?,NULL)`).bind(id,category,description,amount,expenseDate,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)").bind(timestamp,"OWNER","EXPENSE_CREATED",JSON.stringify({...detail,id})),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','EXPENSE_CREATED',?,?)").bind(crypto.randomUUID(),JSON.stringify({...detail,id}),timestamp)
+        ]:[
+          env.DB.prepare(`UPDATE owner_expenses SET category=?,description=?,amount_minor=?,expense_date=?,updated_at=? WHERE id=? AND deleted_at IS NULL`).bind(category,description,amount,expenseDate,timestamp,id),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,?,?,? WHERE changes()=1").bind(timestamp,"OWNER","EXPENSE_UPDATED",JSON.stringify({...detail,id})),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_UPDATED',?,? WHERE EXISTS(SELECT 1 FROM owner_expenses WHERE id=? AND updated_at=? AND deleted_at IS NULL)").bind(crypto.randomUUID(),JSON.stringify({...detail,id}),timestamp,id,timestamp)
+        ];
+        const result=await env.DB.batch(statements);
+        if(method==="PATCH"&&Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"هزینه پیدا نشد یا تغییر کرده است"},404);
+        return json({success:true,id,message:method==="POST"?"هزینه ثبت شد":"هزینه ویرایش شد"},method==="POST"?201:200);
+      } catch(error) {
+        console.error("Owner expense save:",error);
+        return json({success:false,message:"ذخیره هزینه انجام نشد"},500);
+      }
+    }
+
+    if (path === "/api/owner/expenses" && method === "DELETE") {
+      if (!sameOrigin(request)) return json({success:false,message:"درخواست نامعتبر است"},403);
+      const body=await readJson(request),id=String(body?.id||"");
+      if(!id) return json({success:false,message:"شناسه هزینه نامعتبر است"},400);
+      const timestamp=now(),detail=JSON.stringify({id});
+      try {
+        const result=await env.DB.batch([
+          env.DB.prepare("UPDATE owner_expenses SET deleted_at=?,updated_at=? WHERE id=? AND deleted_at IS NULL").bind(timestamp,timestamp,id),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,?,?,? WHERE changes()=1").bind(timestamp,"OWNER","EXPENSE_ARCHIVED",detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_ARCHIVED',?,? WHERE EXISTS(SELECT 1 FROM owner_expenses WHERE id=? AND deleted_at=? AND updated_at=?)").bind(crypto.randomUUID(),detail,timestamp,id,timestamp,timestamp)
+        ]);
+        if(Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"هزینه پیدا نشد یا قبلاً حذف شده است"},404);
+        return json({success:true,message:"هزینه از دفتر فعال بایگانی شد"});
+      } catch(error) {
+        console.error("Owner expense archive:",error);
+        return json({success:false,message:"بایگانی هزینه انجام نشد"},500);
       }
     }
 
