@@ -641,15 +641,17 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
 
    <section id="tab-reports" class="tab">
     <div class="heading">
-     <div class="eyebrow">AUDIT LOG</div>
-     <h1>گزارش <span>فعالیت‌های مدیریتی</span></h1>
-     <p>رویدادها و تغییرات ثبت‌شده در سامانه را بررسی کن.</p>
+     <div class="eyebrow">OWNER ANALYTICS</div>
+     <h1>گزارش <span>عملکرد و فعالیت‌ها</span></h1>
+     <p>آمار مشتریان تخصیص‌یافته، سفارش‌ها، پرداخت‌های ثبت‌شده و فعالیت مدیریتی تیم را بررسی کن.</p>
     </div>
     <div class="panel">
-     <div class="panel-head">
-      <h2>آخرین رویدادهای سیستم</h2>
-      <button class="btn secondary" id="reloadAudit">↻ به‌روزرسانی گزارش</button>
-     </div>
+     <div class="panel-head"><h2>عملکرد مدیرها و ادمین‌ها</h2><button class="btn secondary" id="reloadPerformance">↻ به‌روزرسانی عملکرد</button></div>
+     <p class="muted">مبلغ‌ها بر اساس سفارش‌های پرداخت‌شده و ثبت‌شده در سیستم هستند؛ این گزارش به‌تنهایی تأییدکننده دریافت وجه واقعی از درگاه نیست.</p>
+     <div id="performanceArea" class="table-wrap"><div class="empty">برای دریافت گزارش عملکرد آماده است.</div></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>گزارش رویدادهای مدیریتی و امنیتی</h2><button class="btn secondary" id="reloadAudit">↻ به‌روزرسانی رویدادها</button></div>
      <div id="auditArea" class="table-wrap"><div class="empty">در حال دریافت گزارش‌ها...</div></div>
     </div>
    </section>
@@ -818,7 +820,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   if(tab==="customers")loadCustomers(0);
   if(tab==="orders")loadOrders(0);
   if(tab==="staff")loadStaff();
-  if(tab==="reports")loadAudit();
+  if(tab==="reports"){loadPerformance();loadAudit();}
   if(tab==="preview")loadSitePreview();
  });
 });
@@ -1472,6 +1474,15 @@ async function changeStaffStatus(id,status){
  }catch(error){
   toast(error.message,false);
  }
+}
+
+async function loadPerformance(){
+ const area=$("performanceArea");area.innerHTML='<div class="empty">در حال دریافت آمار عملکرد...</div>';
+ try{
+  const data=await api("/owner/performance"),rows=data.staff||[];
+  if(!rows.length){area.innerHTML='<div class="empty">هنوز کارمندی ثبت نشده است.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>کارمند</th><th>نقش</th><th>وضعیت</th><th>مشتری تخصیص‌یافته</th><th>کل سفارش‌ها</th><th>پرداخت‌شده</th><th>مبلغ پرداخت‌شده (تومان)</th><th>تیکت مشتریان</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+safe(x.email)+'</td><td>'+(x.role==="MANAGER"?"مدیر":"ادمین")+'</td><td>'+(x.status==="active"?"فعال":"مسدود")+'</td><td>'+Number(x.assigned_customers||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.total_orders||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.paid_orders||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.paid_revenue_minor||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.customer_tickets||0).toLocaleString("fa-IR")+'</td></tr>').join("")+'</tbody></table>';
+ }catch(error){area.innerHTML='<div class="empty">'+safe(error.message)+'</div>';}
 }
 
 async function loadAudit(){
