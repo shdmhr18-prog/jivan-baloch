@@ -2692,8 +2692,8 @@ export default {
           const itemCount=Number(groupCount?.total||0);
           if(itemCount<1)return json({success:false,message:"ساختار گروه سفارش معتبر نیست"},409);
 
-          // A grouped checkout is cancelled as one unit. This avoids leaving the
-          // group total and coupon redemption inconsistent after cancelling one line.
+          const auditDetail=JSON.stringify({orderId,groupId,itemCount});
+          const eventId=crypto.randomUUID();
           const results=await env.DB.batch([
             env.DB.prepare(`
               UPDATE orders SET status='cancelled'
@@ -2714,8 +2714,7 @@ export default {
               WHERE id=? AND status='pending' AND changes()=?
                 AND EXISTS (
                   SELECT 1 FROM customer_order_group_items gi
-                  JOIN orders child ON child.id=gi.order_id
-                  WHERE gi.group_id=? 
+                  JOIN orders child ON child.id=gi.order_id WHERE gi.group_id=?
                 ) AND NOT EXISTS (
                   SELECT 1 FROM customer_order_group_items gi
                   JOIN orders child ON child.id=gi.order_id
@@ -2723,41 +2722,69 @@ export default {
                 )
             `).bind(groupId,itemCount,groupId,groupId),
             env.DB.prepare(`
+              INSERT INTO audit(ts,actor,action,detail)
+              SELECT ?, 'OWNER', 'ORDER_GROUP_CANCELLED', ?
+              WHERE changes()=1
+            `).bind(timestamp,auditDetail),
+            env.DB.prepare(`
+              INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+              SELECT ?, 'OWNER', 'OWNER', 'ORDER_GROUP_CANCELLED', ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                  AND action='ORDER_GROUP_CANCELLED' AND detail=?
+              )
+            `).bind(eventId,auditDetail,timestamp,timestamp,auditDetail),
+            env.DB.prepare(`
               UPDATE discount_codes
               SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END,
                   updated_at=?
               WHERE id=(SELECT discount_id FROM discount_redemptions WHERE order_group_id=? LIMIT 1)
-                AND changes()=1
-                AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='cancelled')
-            `).bind(timestamp,groupId,groupId),
+                AND EXISTS (
+                  SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                    AND action='ORDER_GROUP_CANCELLED' AND detail=?
+                )
+            `).bind(timestamp,groupId,timestamp,auditDetail),
             env.DB.prepare(`
               DELETE FROM discount_redemptions
               WHERE order_group_id=?
-                AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='cancelled')
-            `).bind(groupId,groupId)
+                AND EXISTS (
+                  SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                    AND action='ORDER_GROUP_CANCELLED' AND detail=?
+                )
+            `).bind(groupId,timestamp,auditDetail)
           ]);
           if(Number(results[0]?.meta?.changes||0)!==itemCount ||
-             Number(results[1]?.meta?.changes||0)!==1){
+             Number(results[1]?.meta?.changes||0)!==1 ||
+             Number(results[2]?.meta?.changes||0)!==1 ||
+             Number(results[3]?.meta?.changes||0)!==1){
             return json({success:false,message:"یکی از سفارش‌های این گروه پرداخت‌شده یا تغییر وضعیت داده است؛ هیچ لغوی انجام نشد"},409);
           }
-          await writeAudit(env,"OWNER","ORDER_GROUP_CANCELLED",{orderId,groupId,itemCount});
-          await env.DB.prepare(`
-            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
-            VALUES(?,'OWNER','OWNER','ORDER_GROUP_CANCELLED',?,?)
-          `).bind(crypto.randomUUID(),JSON.stringify({orderId,groupId,itemCount}),timestamp).run();
           return json({success:true,message:"تمام اقلام پرداخت‌نشده این گروه سفارش لغو شد",group_id:groupId,cancelled_items:itemCount});
         }
 
-        const cancellation = await env.DB.prepare(
-          "UPDATE orders SET status='cancelled' WHERE id=? AND status='pending' AND paid_at IS NULL"
-        ).bind(orderId).run();
-        if (Number(cancellation.meta?.changes || 0) !== 1)
-          return json({success:false,message:"وضعیت سفارش هم‌زمان تغییر کرده یا سفارش پرداخت شده است؛ دوباره بررسی کن"},409);
-        await writeAudit(env,"OWNER","ORDER_CANCELLED",{orderId});
-        await env.DB.prepare(`
-          INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
-          VALUES(?,'OWNER','OWNER','ORDER_CANCELLED',?,?)
-        `).bind(crypto.randomUUID(),JSON.stringify({orderId}),timestamp).run();
+        const auditDetail=JSON.stringify({orderId});
+        const eventId=crypto.randomUUID();
+        const cancellation=await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE orders SET status='cancelled' WHERE id=? AND status='pending' AND paid_at IS NULL"
+          ).bind(orderId),
+          env.DB.prepare(`
+            INSERT INTO audit(ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'ORDER_CANCELLED', ? WHERE changes()=1
+          `).bind(timestamp,auditDetail),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'ORDER_CANCELLED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                AND action='ORDER_CANCELLED' AND detail=?
+            )
+          `).bind(eventId,auditDetail,timestamp,timestamp,auditDetail)
+        ]);
+        if(Number(cancellation[0]?.meta?.changes||0)!==1 ||
+           Number(cancellation[1]?.meta?.changes||0)!==1 ||
+           Number(cancellation[2]?.meta?.changes||0)!==1)
+          return json({success:false,message:"وضعیت سفارش هم‌زمان تغییر کرده یا ثبت گزارش انجام نشد؛ عملیات لغو نشد"},409);
         return json({success:true,message:"سفارش پرداخت‌نشده لغو شد"});
       } catch(error) {
         console.error("Owner cancel order:",error);
