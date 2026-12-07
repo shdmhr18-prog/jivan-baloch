@@ -3545,13 +3545,21 @@ export default {
       if (!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0) return json({ success: false, message: "حجم واردشده بیش از حد مجاز است" }, 400);
       const planId = crypto.randomUUID(), timestamp = now();
       try {
-        await env.DB.prepare(`
-          INSERT INTO plans
-            (id, title, description, duration_days, quota_bytes, device_limit,
-             price_minor, currency, is_active, sort_order, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
-        `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, price, sortOrder, timestamp, timestamp).run();
-        await writeAudit(env, "OWNER", "PLAN_CREATED", { planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price });
+        const detail = JSON.stringify({ planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price });
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO plans
+              (id, title, description, duration_days, quota_bytes, device_limit,
+               price_minor, currency, is_active, sort_order, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
+          `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, price, sortOrder, timestamp, timestamp),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'PLAN_CREATED', ? WHERE changes() = 1
+          `).bind(timestamp, detail)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "ساخت پلن انجام نشد" }, 409);
         return json({ success: true, plan: { id: planId, title, duration_days: duration, quota_bytes: quotaBytes, device_limit: deviceLimit, price_minor: price, currency: "TOMAN", is_active: 1, sort_order: sortOrder } }, 201);
       } catch (error) {
         console.error("Plan creation:", error);
@@ -3621,8 +3629,19 @@ export default {
         const existing = await env.DB.prepare("SELECT id, title FROM plans WHERE id=?").bind(planId).first();
         if (!existing) return json({ success: false, message: "Plan not found" }, 404);
         updates.push("currency='TOMAN'", "updated_at=?"); values.push(now(), planId);
-        await env.DB.prepare("UPDATE plans SET " + updates.join(", ") + " WHERE id=?").bind(...values).run();
-        await writeAudit(env, "OWNER", "PLAN_UPDATED", { planId, title: existing.title, changes });
+        const timestamp = now();
+        values[values.length - 1] = planId;
+        const detail = JSON.stringify({ planId, title: existing.title, changes });
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE plans SET " + updates.join(", ") + " WHERE id=?")
+            .bind(...values),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'PLAN_UPDATED', ? WHERE changes() = 1
+          `).bind(timestamp, detail)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "پلن تغییر نکرد؛ دوباره فهرست را تازه‌سازی کنید" }, 409);
         return json({ success: true, plan: { id: planId, ...changes, currency: "TOMAN" } });
       } catch (error) {
         console.error("Plan update:", error);
