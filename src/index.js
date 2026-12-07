@@ -1853,7 +1853,9 @@ export default {
           FROM staff_accounts a LEFT JOIN staff_sessions s ON s.staff_id=a.id
           GROUP BY a.id, a.email, a.role ORDER BY a.role, a.email
         `).bind(now()).all();
-        const ownerSessions = await env.DB.prepare("SELECT id, created_at, expires_at FROM owner_sessions WHERE expires_at>? ORDER BY created_at DESC").bind(now()).all();
+        const currentToken = getCookie(request, "jb_owner");
+        const currentHash = currentToken ? await tokenHash(currentToken) : "";
+        const ownerSessions = await env.DB.prepare("SELECT id, created_at, expires_at FROM owner_sessions WHERE token_hash<>? AND expires_at>? ORDER BY created_at DESC").bind(currentHash, now()).all();
         return json({ success: true, events: events.results || [], staff: staffSessions.results || [], ownerSessions: ownerSessions.results || [] });
       } catch (error) {
         console.error("Owner security center:", error);
