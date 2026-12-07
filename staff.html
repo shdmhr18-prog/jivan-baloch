@@ -302,7 +302,7 @@ async function loadTickets(){
  for(const t of items){
  const tr=document.createElement("tr");tr.append(cell(t.subject),cell(t.phone),cell(t.category),cell(fa(t.message_count)));
  const st=document.createElement("td");st.append(statusBadge(t.status));const td=document.createElement("td"),b=document.createElement("button");
- b.className="btn small";b.textContent="مشاهده و پاسخ";b.addEventListener("click",()=>openTicket(t.id));td.append(b);tr.append(st,td);tb.append(tr);
+ b.className="btn small";b.textContent="مشاهده جزئیات";b.addEventListener("click",()=>openTicket(t.id));td.append(b);tr.append(st,td);tb.append(tr);
  }
  if(!items.length)rowEmpty(tb,"تیکتی پیدا نشد.",6);
  }catch(e){dashboardMessage(e.message,"error")}
