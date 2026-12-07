@@ -243,27 +243,26 @@ async function loginLimitIpKey(request, type) {
   return tokenHash(`${type}|${ip}`);
 }
 
-async function recordFailedLogin(env, key, timestamp) {
-  // Atomic upsert: concurrent failed logins cannot overwrite one another's counter.
-  await env.DB.prepare(`
+async function reserveLoginAttempt(env, key, timestamp) {
+  // Atomically admit at most five requests per key in each 15-minute window.
+  // RETURNING yields no row once the limit has already been reached.
+  return env.DB.prepare(`
     INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
     VALUES (?, 1, ?, ?)
     ON CONFLICT(key_hash) DO UPDATE SET
       attempts = CASE
-        WHEN excluded.window_start - owner_login_limits.window_start >= 900 THEN 1
+        WHEN ? - owner_login_limits.window_start >= 900 THEN 1
         ELSE owner_login_limits.attempts + 1
       END,
       window_start = CASE
-        WHEN excluded.window_start - owner_login_limits.window_start >= 900 THEN excluded.window_start
+        WHEN ? - owner_login_limits.window_start >= 900 THEN excluded.window_start
         ELSE owner_login_limits.window_start
       END,
       updated_at = excluded.updated_at
-  `).bind(key, timestamp, timestamp).run();
-
-  const row = await env.DB.prepare(
-    "SELECT attempts FROM owner_login_limits WHERE key_hash = ?"
-  ).bind(key).first();
-  return Number(row?.attempts || 0);
+    WHERE ? - owner_login_limits.window_start >= 900
+       OR owner_login_limits.attempts < 5
+    RETURNING attempts
+  `).bind(key, timestamp, timestamp, timestamp, timestamp, timestamp).first();
 }
 
 async function writeAudit(env, actor, action, detail = {}) {
@@ -379,11 +378,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "CUSTOMER_REGISTER");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
         }
 
@@ -392,8 +388,7 @@ export default {
         ).bind(email).first();
 
         if (existing) {
-          const failedAttempts = await recordFailedLogin(env, key, timestamp);
-          if (failedAttempts >= 5) {
+          if (Number(reservation.attempts) >= 5) {
             return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "این ایمیل قبلاً ثبت‌نام کرده است" }, 409);
@@ -462,11 +457,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "CUSTOMER");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
         }
 
@@ -479,8 +471,7 @@ export default {
           await verifyPassword(password, customer.password_hash);
 
         if (!valid) {
-          const failedAttempts = await recordFailedLogin(env, key, timestamp);
-          if (failedAttempts >= 5) {
+          if (Number(reservation.attempts) >= 5) {
             return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "ایمیل یا رمز عبور اشتباه است" }, 401);
@@ -1192,10 +1183,8 @@ export default {
 
       await ensureLoginTable(env);
       const setupKey = await loginLimitIpKey(request, "OWNER_SETUP");
-      const setupLimit = await env.DB.prepare(
-        "SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?"
-      ).bind(setupKey).first();
-      if (setupLimit && now() - setupLimit.window_start < 900 && setupLimit.attempts >= 5) {
+      const setupReservation = await reserveLoginAttempt(env, setupKey, now());
+      if (!setupReservation) {
         return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
       }
 
@@ -1204,10 +1193,9 @@ export default {
 
       const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
       if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
-        const attempts = await recordFailedLogin(env, setupKey, now());
-        return json({ success: false, message: attempts >= 5
+        return json({ success: false, message: Number(setupReservation.attempts) >= 5
           ? "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید"
-          : "Invalid setup secret" }, attempts >= 5 ? 429 : 403);
+          : "Invalid setup secret" }, Number(setupReservation.attempts) >= 5 ? 429 : 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
@@ -1272,10 +1260,8 @@ export default {
 
       await ensureLoginTable(env);
       const recoveryKey = await loginLimitIpKey(request, "OWNER_RECOVERY");
-      const recoveryLimit = await env.DB.prepare(
-        "SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?"
-      ).bind(recoveryKey).first();
-      if (recoveryLimit && now() - recoveryLimit.window_start < 900 && recoveryLimit.attempts >= 5) {
+      const recoveryReservation = await reserveLoginAttempt(env, recoveryKey, now());
+      if (!recoveryReservation) {
         return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
       }
 
@@ -1284,10 +1270,9 @@ export default {
 
       const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
       if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
-        const attempts = await recordFailedLogin(env, recoveryKey, now());
-        return json({ success: false, message: attempts >= 5
+        return json({ success: false, message: Number(recoveryReservation.attempts) >= 5
           ? "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید"
-          : "Invalid recovery secret" }, attempts >= 5 ? 429 : 403);
+          : "Invalid recovery secret" }, Number(recoveryReservation.attempts) >= 5 ? 429 : 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
@@ -1368,11 +1353,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "OWNER");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
         }
 
@@ -1384,8 +1366,7 @@ export default {
           await verifyPassword(password, account.password_hash);
 
         if (!valid) {
-          const failedAttempts = await recordFailedLogin(env, key, timestamp);
-          if (failedAttempts >= 5) {
+          if (Number(reservation.attempts) >= 5) {
             return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "Invalid login" }, 401);
@@ -1485,11 +1466,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "STAFF");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
         }
 
@@ -1508,8 +1486,7 @@ export default {
         const valid = account && await verifyPassword(password, account.password_hash);
 
         if (!valid) {
-          const failedAttempts = await recordFailedLogin(env, key, timestamp);
-          if (failedAttempts >= 5) {
+          if (Number(reservation.attempts) >= 5) {
             return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "Invalid login" }, 401);
