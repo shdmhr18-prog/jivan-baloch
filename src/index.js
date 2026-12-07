@@ -660,12 +660,19 @@ export default {
           const result = await env.DB.prepare(`
             SELECT ci.id, ci.plan_id, ci.quantity, ci.created_at, ci.updated_at,
               p.title, p.description, p.duration_days, p.quota_bytes,
-              p.price_minor, p.currency
+              CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
+                AND (r.ends_at IS NULL OR r.ends_at>?)
+                THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
+                  WHEN r.auto_discount_percent IS NOT NULL AND r.auto_discount_percent>0
+                  THEN CAST(ROUND(p.price_minor*(100-r.auto_discount_percent)/100.0) AS INTEGER)
+                  ELSE p.price_minor END ELSE p.price_minor END AS price_minor,
+              p.price_minor AS original_price_minor, p.currency
             FROM customer_cart_items ci
             JOIN plans p ON p.id = ci.plan_id
+            LEFT JOIN plan_price_rules r ON r.plan_id=p.id
             WHERE ci.customer_id = ? AND p.is_active = 1
             ORDER BY ci.created_at ASC
-          `).bind(customer.id).all();
+          `).bind(now(), now(), customer.id).all();
           const items = result.results || [];
           const total = items.reduce((sum, item) => sum + Number(item.price_minor || 0) * Number(item.quantity || 1), 0);
           return json({ success: true, items, total, currency: "TOMAN" });
