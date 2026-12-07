@@ -1139,14 +1139,33 @@ export default {
         const hash = await passwordHash(password);
         const timestamp = now();
 
-        await env.DB.prepare(`
-          INSERT INTO owner_account
-            (singleton_id, email, password_hash, created_at, updated_at)
-          VALUES (1, ?, ?, ?, ?)
-        `).bind(email, hash, timestamp, timestamp).run();
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO owner_account
+              (singleton_id, email, password_hash, created_at, updated_at)
+            VALUES (1, ?, ?, ?, ?)
+          `).bind(email, hash, timestamp, timestamp),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'OWNER_ACCOUNT_CREATED', ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(timestamp, JSON.stringify({ email }), email, hash),
+          env.DB.prepare(`
+            INSERT INTO security_events
+              (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_ACCOUNT_CREATED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(crypto.randomUUID(), JSON.stringify({ email }), timestamp, email, hash)
+        ]);
         await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(setupKey).run();
 
-        return json({ success: true, message: "Owner created; setup locked" });
+        return json({ success: true, message: "مالک ساخته شد؛ ثبت اولیه قفل شد" });
       } catch (error) {
         console.error("Owner setup:", error);
         return json({ success: false, message: "Owner setup failed" }, 500);
