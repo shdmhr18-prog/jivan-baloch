@@ -942,6 +942,16 @@ async function toggleDiscount(id,active){
  }catch(error){toast(error.message,false);}
 }
 
+function syncDiscountValueLimit(){
+ const percent=$("discountType").value==="percent";
+ const input=$("discountValue");
+ input.max=percent?"100":"1000000000";
+ input.step="1";
+ input.placeholder=percent?"مثلاً ۲۰":"مثلاً ۵۰۰۰۰";
+}
+$("discountType").addEventListener("change",syncDiscountValueLimit);
+syncDiscountValueLimit();
+
 $("discountForm").addEventListener("submit",async event=>{
  event.preventDefault();
  const button=$("createDiscountButton");
