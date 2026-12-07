@@ -1718,29 +1718,35 @@ export default {
             env.DB.prepare(`
               SELECT date(paid_at,'unixepoch') day,
                 SUM(amount_minor) revenue, COUNT(*) orders
-              FROM orders
-              WHERE status='paid' AND paid_at IS NOT NULL
-                AND paid_at >= unixepoch('now','-30 days')
-              GROUP BY date(paid_at,'unixepoch')
+              FROM orders o
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL
+                AND o.paid_at >= unixepoch('now','-30 days')
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+              GROUP BY date(o.paid_at,'unixepoch')
               ORDER BY day ASC
-            `).all(),
+            `).bind(staff.id).all(),
             env.DB.prepare(`
               SELECT strftime('%Y-%m',paid_at,'unixepoch') month,
                 SUM(amount_minor) revenue, COUNT(*) orders
-              FROM orders
-              WHERE status='paid' AND paid_at IS NOT NULL
-                AND paid_at >= unixepoch('now','-12 months')
-              GROUP BY strftime('%Y-%m',paid_at,'unixepoch')
+              FROM orders o
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL
+                AND o.paid_at >= unixepoch('now','-12 months')
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+              GROUP BY strftime('%Y-%m',o.paid_at,'unixepoch')
               ORDER BY month ASC
-            `).all(),
+            `).bind(staff.id).all(),
             env.DB.prepare(`
-              SELECT status, COUNT(*) total
-              FROM orders GROUP BY status
-            `).all(),
+              SELECT o.status, COUNT(*) total
+              FROM orders o
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+              GROUP BY o.status
+            `).bind(staff.id).all(),
             env.DB.prepare(`
-              SELECT status, COUNT(*) total
-              FROM support_tickets GROUP BY status
-            `).all()
+              SELECT t.status, COUNT(*) total
+              FROM support_tickets t
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)
+              GROUP BY t.status
+            `).bind(staff.id).all()
           ]);
 
           return json({
