@@ -165,6 +165,26 @@ async function staffAuth(request, env) {
   `).bind(hash, now()).first();
 }
 
+const STAFF_PERMISSION_CATALOG = [
+  { key: "dashboard.view", label: "مشاهده داشبورد" },
+  { key: "orders.view", label: "مشاهده سفارش‌ها" },
+  { key: "customers.view", label: "مشاهده مشتریان" },
+  { key: "subscriptions.view", label: "مشاهده اشتراک‌ها" },
+  { key: "tickets.view", label: "مشاهده تیکت‌ها" },
+  { key: "tickets.reply", label: "پاسخ به تیکت‌ها" },
+  { key: "tickets.manage", label: "تغییر وضعیت تیکت‌ها" },
+  { key: "reports.view", label: "مشاهده گزارش‌ها" },
+  { key: "staff.admins.manage", label: "مدیریت ادمین‌های زیرمجموعه" }
+];
+
+async function staffHasPermission(env, staffId, permissionKey, role) {
+  const row = await env.DB.prepare(
+    "SELECT enabled FROM staff_permissions WHERE staff_id=? AND permission_key=?"
+  ).bind(staffId, permissionKey).first();
+  // Preserve current manager behavior until the Owner explicitly configures this staff member.
+  return row ? Number(row.enabled) === 1 : role === "MANAGER";
+}
+
 async function readJson(request) {
   try {
     return await request.json();
@@ -2187,6 +2207,54 @@ export default {
     }
 
     // OWNER BLOCKS OR ACTIVATES STAFF
+    if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET") {
+      const staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length));
+      if(!staffId || staffId.includes("/"))return json({success:false,message:"شناسه کارمند نامعتبر است"},400);
+      try{
+        const staff=await env.DB.prepare("SELECT id,email,role,manager_id,status FROM staff_accounts WHERE id=?").bind(staffId).first();
+        if(!staff)return json({success:false,message:"کارمند پیدا نشد"},404);
+        const result=await env.DB.prepare("SELECT permission_key,enabled,granted_by,updated_at FROM staff_permissions WHERE staff_id=?").bind(staffId).all();
+        const saved=new Map((result.results||[]).map(x=>[x.permission_key,x]));
+        return json({success:true,staff,permissions:STAFF_PERMISSION_CATALOG.map(p=>({...p,enabled:saved.has(p.key)?Number(saved.get(p.key).enabled)===1:staff.role==="MANAGER"}))});
+      }catch(error){console.error("Owner staff permissions:",error);return json({success:false,message:"دریافت مجوزها انجام نشد"},500);}
+    }
+
+    if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "PUT") {
+      if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
+      const staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length));
+      if(!staffId || staffId.includes("/"))return json({success:false,message:"شناسه کارمند نامعتبر است"},400);
+      const body=await readJson(request);
+      if(!Array.isArray(body?.permissions))return json({success:false,message:"فهرست مجوزها نامعتبر است"},400);
+      const staff=await env.DB.prepare("SELECT id,email,role FROM staff_accounts WHERE id=?").bind(staffId).first();
+      if(!staff)return json({success:false,message:"کارمند پیدا نشد"},404);
+      const allowed=new Set(STAFF_PERMISSION_CATALOG.map(p=>p.key));
+      const submitted=new Map();
+      for(const item of body.permissions){
+        if(!item || !allowed.has(item.key) || typeof item.enabled!=="boolean")
+          return json({success:false,message:"یکی از مجوزهای ارسالی نامعتبر است"},400);
+        submitted.set(item.key,item.enabled?1:0);
+      }
+      if(submitted.size!==STAFF_PERMISSION_CATALOG.length)
+        return json({success:false,message:"همه مجوزها باید مشخص شوند"},400);
+      const timestamp=now();
+      try{
+        for(const [key,enabled] of submitted){
+          await env.DB.prepare(`
+            INSERT INTO staff_permissions(staff_id,permission_key,enabled,granted_by,updated_at)
+            VALUES(?,?,?,'OWNER',?)
+            ON CONFLICT(staff_id,permission_key) DO UPDATE SET
+              enabled=excluded.enabled,granted_by='OWNER',updated_at=excluded.updated_at
+          `).bind(staffId,key,enabled,timestamp).run();
+        }
+        await writeAudit(env,"OWNER","STAFF_PERMISSIONS_UPDATED",{staffId,role:staff.role,permissions:Object.fromEntries(submitted)});
+        await env.DB.prepare(`
+          INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+          VALUES(?,'OWNER','OWNER','STAFF_PERMISSIONS_UPDATED',?,?)
+        `).bind(crypto.randomUUID(),JSON.stringify({staffId,permissions:Object.fromEntries(submitted)}),timestamp).run();
+        return json({success:true,message:"مجوزهای کارمند ذخیره شد"});
+      }catch(error){console.error("Save staff permissions:",error);return json({success:false,message:"ذخیره مجوزها انجام نشد"},500);}
+    }
+
     if (path.startsWith("/api/owner/staff/") && method === "PATCH") {
       if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
