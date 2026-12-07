@@ -304,6 +304,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
    <button data-tab="discounts"><span class="nav-icon">٪</span>تخفیف‌ها و کوپن</button>
    <button data-tab="customers"><span class="nav-icon">♙</span>مشتریان</button>
    <button data-tab="orders"><span class="nav-icon">▣</span>سفارش‌ها</button>
+   <button data-tab="tickets"><span class="nav-icon">✉</span>تیکت‌های پشتیبانی</button>
    <button data-tab="staff"><span class="nav-icon">♟</span>مدیریت تیم</button>
    <button data-tab="reports"><span class="nav-icon">▤</span>گزارش‌ها</button>
    <button data-tab="site"><span class="nav-icon">⚙</span>تنظیمات سایت</button>
@@ -527,6 +528,40 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       <button class="btn secondary" id="ordersNext">صفحه بعد</button>
      </div>
      <p class="muted">لغو فقط برای سفارش «در انتظار پرداخت» و بدون زمان پرداخت مجاز است. سفارش پرداخت‌شده از اینجا لغو یا بازپرداخت نمی‌شود؛ بازپرداخت واقعی باید از درگاه پرداخت متصل و ثبت شود.</p>
+    </div>
+   </section>
+
+   <section id="tab-tickets" class="tab">
+    <div class="heading">
+     <div class="eyebrow">SUPPORT COMMAND</div>
+     <h1>مدیریت <span>تیکت‌های پشتیبانی</span></h1>
+     <p>درخواست‌های مشتریان را بررسی کن، پاسخ بده و وضعیت تیکت را باز یا بسته کن. همه پاسخ‌ها و تغییر وضعیت‌ها در گزارش امنیتی ثبت می‌شوند.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست تیکت‌ها</h2><button class="btn secondary" id="reloadTickets">↻ به‌روزرسانی</button></div>
+     <form id="ticketSearchForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="ticketSearch">شناسه، موضوع یا ایمیل مشتری</label><input id="ticketSearch" type="search" placeholder="جست‌وجوی تیکت..."></div>
+       <div><label class="field-label" for="ticketStatus">وضعیت</label><select id="ticketStatus"><option value="">همه وضعیت‌ها</option><option value="open">باز</option><option value="closed">بسته</option></select></div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">اعمال فیلتر</button></div>
+     </form>
+     <p class="muted" id="ticketsCount">—</p>
+     <div id="ticketsArea" class="table-wrap"><div class="empty">برای دریافت تیکت‌ها آماده است.</div></div>
+     <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <button class="btn secondary" id="ticketsPrev">صفحه قبل</button><span class="muted" id="ticketsPage">صفحه ۱</span><button class="btn secondary" id="ticketsNext">صفحه بعد</button>
+     </div>
+    </div>
+    <div class="panel" id="ticketDetailPanel" hidden>
+     <div class="panel-head"><h2 id="ticketDetailTitle">پرونده تیکت</h2><button class="btn secondary" id="closeTicketDetail">بستن پرونده</button></div>
+     <div id="ticketDetailMeta" class="notice-line"></div>
+     <div class="panel-head"><h2>گفت‌وگو</h2><div class="actions"><button class="btn success" id="reopenTicket" type="button" hidden>بازکردن تیکت</button><button class="btn danger" id="closeTicket" type="button">بستن تیکت</button></div></div>
+     <div id="ticketMessages" class="grid" style="gap:8px"></div>
+     <form id="ticketReplyForm" style="margin-top:14px">
+      <label class="field-label" for="ticketReply">پاسخ مالک</label><textarea id="ticketReply" rows="4" maxlength="5000" placeholder="متن پاسخ را بنویس..." required></textarea>
+      <div class="form-actions"><button class="btn" id="sendTicketReply" type="submit">ارسال پاسخ</button></div>
+      <p class="muted">ارسال پاسخ فقط برای تیکت باز امکان‌پذیر است. برای پاسخ به تیکت بسته، ابتدا آن را باز کن.</p>
+     </form>
     </div>
    </section>
 
@@ -1167,6 +1202,82 @@ $("orderSearchForm").addEventListener("submit",e=>{e.preventDefault();loadOrders
 $("reloadOrders").addEventListener("click",()=>loadOrders(orderOffset));
 $("ordersPrev").addEventListener("click",()=>loadOrders(orderOffset-ORDER_PAGE_SIZE));
 $("ordersNext").addEventListener("click",()=>loadOrders(orderOffset+ORDER_PAGE_SIZE));
+
+let ticketOffset=0;
+const TICKET_PAGE_SIZE=25;
+let selectedTicketId=null;
+async function loadTickets(offset=ticketOffset){
+ ticketOffset=Math.max(0,offset);
+ const area=$("ticketsArea");
+ area.innerHTML='<div class="empty">در حال دریافت تیکت‌ها...</div>';
+ try{
+  const q=$("ticketSearch").value.trim(),status=$("ticketStatus").value;
+  const data=await api("/owner/tickets?q="+encodeURIComponent(q)+"&status="+encodeURIComponent(status)+"&limit="+TICKET_PAGE_SIZE+"&offset="+ticketOffset);
+  const rows=data.tickets||[];
+  $("ticketsCount").textContent="تعداد تیکت‌های مطابق فیلتر: "+number(data.total);
+  $("ticketsPage").textContent="صفحه "+number(Math.floor(ticketOffset/TICKET_PAGE_SIZE)+1);
+  $("ticketsPrev").disabled=ticketOffset===0;
+  $("ticketsNext").disabled=ticketOffset+TICKET_PAGE_SIZE>=Number(data.total||0);
+  if(!rows.length){area.innerHTML='<div class="empty">تیکتی با این مشخصات پیدا نشد.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>موضوع</th><th>مشتری</th><th>دسته</th><th>وضعیت</th><th>پیام‌ها</th><th>آخرین بروزرسانی</th><th>عملیات</th></tr></thead><tbody>'+
+   rows.map(t=>'<tr><td><b>'+safe(t.subject)+'</b><br><small>'+safe(t.id)+'</small></td><td>'+safe(t.customer_email||t.customer_name||t.customer_id)+'</td><td>'+safe(t.category||"عمومی")+'</td><td>'+(t.status==="open"?'<span class="pill">باز</span>':'<span class="pill off">بسته</span>')+'</td><td>'+number(t.message_count)+'</td><td>'+(t.last_message_at?safe(new Date(Number(t.last_message_at)*1000).toLocaleString("fa-IR")):"—")+'</td><td><button class="btn secondary" data-ticket-open="'+safe(t.id)+'">مشاهده و پاسخ</button></td></tr>').join("")+
+   '</tbody></table>';
+  area.querySelectorAll("[data-ticket-open]").forEach(b=>b.addEventListener("click",()=>openOwnerTicket(b.dataset.ticketOpen)));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت تیکت‌ها: '+safe(error.message)+'</div>';}
+}
+async function openOwnerTicket(id){
+ selectedTicketId=id;
+ $("ticketDetailPanel").hidden=false;
+ $("ticketDetailTitle").textContent="در حال دریافت پرونده...";
+ $("ticketDetailMeta").textContent="در حال دریافت اطلاعات مشتری و تیکت...";
+ $("ticketMessages").innerHTML='<div class="empty">در حال دریافت گفت‌وگو...</div>';
+ $("ticketReply").value="";
+ try{
+  const data=await api("/owner/tickets/"+encodeURIComponent(id));
+  const t=data.ticket;
+  if(!t)throw new Error("اطلاعات تیکت دریافت نشد");
+  $("ticketDetailTitle").textContent=t.subject||"تیکت پشتیبانی";
+  $("ticketDetailMeta").innerHTML="<b>مشتری:</b> "+safe(t.customer_email||t.customer_name||t.customer_id)+"　 <b>دسته:</b> "+safe(t.category||"عمومی")+"　 <b>وضعیت:</b> "+(t.status==="open"?'<span class="pill">باز</span>':'<span class="pill off">بسته</span>')+"<br><small>شناسه: "+safe(t.id)+"</small>";
+  const messages=data.messages||[];
+  $("ticketMessages").innerHTML=messages.length?messages.map(m=>'<div class="panel span-12" style="margin:0;padding:12px"><div class="panel-head"><b>'+(m.sender_type==="customer"?"پیام مشتری":"پاسخ تیم NEX PING")+'</b><small class="muted">'+(m.created_at?safe(new Date(Number(m.created_at)*1000).toLocaleString("fa-IR")):"—")+'</small></div><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:2">'+safe(m.body)+'</div></div>').join(""):'<div class="empty">هنوز پیامی ثبت نشده است.</div>';
+  const open=t.status==="open";
+  $("closeTicket").hidden=!open;$("reopenTicket").hidden=open;
+  $("ticketReply").disabled=!open;$("sendTicketReply").disabled=!open;
+  $("ticketDetailPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){
+  selectedTicketId=null;
+  $("ticketDetailMeta").textContent="خطا در دریافت تیکت: "+error.message;
+  $("ticketMessages").innerHTML='<div class="empty">پرونده تیکت دریافت نشد.</div>';
+ }
+}
+async function changeOwnerTicketStatus(status){
+ if(!selectedTicketId)return;
+ if(!confirm(status==="closed"?"این تیکت بسته شود؟":"این تیکت دوباره باز شود؟"))return;
+ const button=status==="closed"?$("closeTicket"):$("reopenTicket");button.disabled=true;
+ try{
+  const result=await api("/owner/tickets/"+encodeURIComponent(selectedTicketId),{method:"PATCH",body:JSON.stringify({status})});
+  toast(result.message||"وضعیت تیکت تغییر کرد.");
+  await openOwnerTicket(selectedTicketId);await loadTickets(ticketOffset);
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+}
+$("ticketReplyForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(!selectedTicketId)return;
+ const message=$("ticketReply").value.trim();
+ if(!message||message.length>5000){toast("پاسخ باید بین ۱ تا ۵۰۰۰ کاراکتر باشد.",false);return;}
+ const button=$("sendTicketReply");button.disabled=true;
+ try{
+  await api("/owner/tickets/"+encodeURIComponent(selectedTicketId)+"/messages",{method:"POST",body:JSON.stringify({body:message})});
+  $("ticketReply").value="";toast("پاسخ برای مشتری ارسال شد.");
+  await openOwnerTicket(selectedTicketId);await loadTickets(ticketOffset);
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
+$("closeTicket").addEventListener("click",()=>changeOwnerTicketStatus("closed"));
+$("reopenTicket").addEventListener("click",()=>changeOwnerTicketStatus("open"));
+$("closeTicketDetail").addEventListener("click",()=>{$("ticketDetailPanel").hidden=true;selectedTicketId=null;});
+$("ticketSearchForm").addEventListener("submit",event=>{event.preventDefault();loadTickets(0);});
+$("reloadTickets").addEventListener("click",()=>loadTickets(ticketOffset));
+$("ticketsPrev").addEventListener("click",()=>loadTickets(ticketOffset-TICKET_PAGE_SIZE));
+$("ticketsNext").addEventListener("click",()=>loadTickets(ticketOffset+TICKET_PAGE_SIZE));
 
 let customerOffset=0;
 const CUSTOMER_PAGE_SIZE=25;
