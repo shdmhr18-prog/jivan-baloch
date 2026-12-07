@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07101d">
-<title>JIVAN PING | Staff Center</title>
+<title>NEX PING | Staff Center</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 *{box-sizing:border-box}
@@ -92,13 +92,13 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{t
 
 <div id="managerArea" class="hidden">
 <nav class="nav" id="managerNav">
-<button class="active" data-view="overview">نمای کلی</button>
-<button data-view="orders">سفارش‌ها</button>
-<button data-view="customers">مشتریان</button>
-<button data-view="subscriptions">اشتراک‌ها</button>
-<button data-view="tickets">پشتیبانی</button>
-<button data-view="reports">گزارش‌ها</button>
-<button data-view="admins">ادمین‌های من</button>
+<button class="active" data-view="overview" data-permission="dashboard.view">نمای کلی</button>
+<button data-view="orders" data-permission="orders.view">سفارش‌ها</button>
+<button data-view="customers" data-permission="customers.view">مشتریان</button>
+<button data-view="subscriptions" data-permission="subscriptions.view">اشتراک‌ها</button>
+<button data-view="tickets" data-permission="tickets.view">پشتیبانی</button>
+<button data-view="reports" data-permission="reports.view">گزارش‌ها</button>
+<button data-view="admins" data-permission="staff.admins.manage">ادمین‌های من</button>
 </nav>
 
 <section id="view-overview" class="view active">
@@ -168,10 +168,10 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{t
 </section>
 </div>
 
-<div id="adminArea" class="hidden"><div class="panel"><h2>پنل ادمین</h2><p class="note">حساب شما با نقش ادمین فعال است. ادمین اجازه ساخت مدیر یا ادمین دیگر، تغییر قیمت پلن‌ها یا دسترسی به تنظیمات مالک را ندارد. امکانات عملیاتی مخصوص ادمین هنوز در بک‌اند تعریف نشده‌اند.</p></div></div>
+<div id="adminArea" class="hidden"><div class="panel"><h2>پنل ادمین</h2><p class="note">حساب شما با نقش ادمین فعال است. ادمین اجازه ساخت مدیر یا ادمین دیگر، تغییر قیمت پلن‌ها یا دسترسی به تنظیمات مالک را ندارد. دسترسی‌های عملیاتی این حساب بر اساس مشتریان تخصیص‌یافته و مجوزهایی است که مالک فعال کرده است.</p></div></div>
 </div>
 </section>
-<div class="footer">JIVAN PING · GAMING NETWORK</div>
+<div class="footer">NEX PING · GAMING NETWORK</div>
 </div>
 
 <script>
@@ -200,13 +200,26 @@ async function api(path,options={}){
 }
 function showLogin(){currentStaff=null;$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden")}
 function showDashboard(staff){
- currentStaff=staff;$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
- $("accountEmail").textContent=staff.email;$("roleBadge").textContent=staff.role==="MANAGER"?"مدیر":"ادمین";
- $("welcome").textContent=staff.role==="MANAGER"?"مرکز فرماندهی مدیر":"پنل ادمین";
- $("managerArea").classList.toggle("hidden",staff.role!=="MANAGER");$("adminArea").classList.toggle("hidden",staff.role!=="ADMIN");
- if(staff.role==="MANAGER")loadOverview();
+ currentStaff=staff;
+ $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
+ $("accountEmail").textContent=staff.email;
+ $("roleBadge").textContent=staff.role==="MANAGER"?"مدیر":"ادمین";
+ $("welcome").textContent=staff.role==="MANAGER"?"مرکز فرماندهی مدیر":"پنل عملیاتی ادمین";
+ $("managerArea").classList.remove("hidden");$("adminArea").classList.add("hidden");
+ const permissions=staff.permissions||{};
+ document.querySelectorAll("#managerNav button[data-permission]").forEach(button=>{
+  const allowed=permissions[button.dataset.permission]===true;
+  button.classList.toggle("hidden",!allowed||(staff.role==="ADMIN"&&button.dataset.view==="admins"));
+  const view=$("view-"+button.dataset.view);
+  if(view)view.classList.toggle("hidden",!allowed||(staff.role==="ADMIN"&&button.dataset.view==="admins"));
+ });
+ const first=document.querySelector('#managerNav button[data-view]:not(.hidden)');
+ if(first)activateView(first.dataset.view);
+ else dashboardMessage("مالک هنوز هیچ دسترسی عملیاتی برای این حساب فعال نکرده است.","error");
 }
 function activateView(name){
+ const targetButton=document.querySelector('#managerNav button[data-view="'+name+'"]');
+ if(!targetButton||targetButton.classList.contains("hidden"))return;
  document.querySelectorAll("#managerNav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  $("view-"+name).classList.add("active");
@@ -217,7 +230,7 @@ $("managerNav").addEventListener("click",e=>{const b=e.target.closest("button[da
 
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("loginButton");hideMessage($("loginMessage"));b.disabled=true;b.textContent="در حال ورود...";
- try{const d=await api("/api/staff/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});$("password").value="";showDashboard(d.staff)}
+ try{await api("/api/staff/login",{method:"POST",body:JSON.stringify({email:$("#email").value.trim(),password:$("#password").value})});$("#password").value="";const me=await api("/api/staff/me");showDashboard(me.staff)}
  catch(err){showMessage($("loginMessage"),err.message,"error")}
  finally{b.disabled=false;b.textContent="ورود به پنل"}
 });
