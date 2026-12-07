@@ -2133,66 +2133,6 @@ export default {
       }
     }
 
-    if (path === "/api/owner/staff" && method === "GET") {") + "%";
-      try {
-        const result = await env.DB.prepare(\`
-          SELECT o.id,o.customer_id,c.email,o.plan_id,p.title AS plan_title,
-            o.amount_minor,o.currency,o.status,o.created_at,o.paid_at
-          FROM orders o
-          LEFT JOIN customers c ON c.id=o.customer_id
-          LEFT JOIN plans p ON p.id=o.plan_id
-          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\')
-            AND (?='' OR o.status=?)
-          ORDER BY o.created_at DESC LIMIT ? OFFSET ?
-        \`).bind(q,pattern,pattern,status,status,limit,offset).all();
-        const count = await env.DB.prepare(\`
-          SELECT COUNT(*) AS total FROM orders o
-          LEFT JOIN customers c ON c.id=o.customer_id
-          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\')
-            AND (?='' OR o.status=?)
-        \`).bind(q,pattern,pattern,status,status).first();
-        return json({success:true,orders:result.results||[],total:count?.total||0,limit,offset});
-      } catch(error) {
-        console.error("Owner orders:",error);
-        return json({success:false,message:"دریافت سفارش‌ها انجام نشد"},500);
-      }
-    }
-
-    if (path.startsWith("/api/owner/orders/") && method === "PATCH") {
-      if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
-      let orderId;
-      try { orderId=decodeURIComponent(path.slice("/api/owner/orders/".length)); }
-      catch { return json({success:false,message:"شناسه سفارش نامعتبر است"},400); }
-      if(!orderId || orderId.includes("/"))return json({success:false,message:"شناسه سفارش نامعتبر است"},400);
-      const body=await readJson(request);
-      if(!body || body.status!=="cancelled")return json({success:false,message:"فقط لغو سفارش پرداخت‌نشده مجاز است"},400);
-      try {
-        const order=await env.DB.prepare(
-          "SELECT id,status,paid_at FROM orders WHERE id=?"
-        ).bind(orderId).first();
-        if(!order)return json({success:false,message:"سفارش پیدا نشد"},404);
-        if(order.status!=="pending" || order.paid_at!==null)
-          return json({success:false,message:"این سفارش پرداخت‌شده یا غیرقابل لغو است؛ بازپرداخت واقعی باید از درگاه پرداخت انجام شود"},409);
-        const timestamp=now();
-        await env.DB.prepare(
-          "UPDATE orders SET status='cancelled' WHERE id=? AND status='pending' AND paid_at IS NULL"
-        ).bind(orderId).run();
-        const changed=await env.DB.prepare(
-          "SELECT status FROM orders WHERE id=?"
-        ).bind(orderId).first();
-        if(changed?.status!=="cancelled")return json({success:false,message:"وضعیت سفارش تغییر نکرد؛ دوباره بررسی کن"},409);
-        await writeAudit(env,"OWNER","ORDER_CANCELLED",{orderId});
-        await env.DB.prepare(\`
-          INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
-          VALUES(?,'OWNER','OWNER','ORDER_CANCELLED',?,?)
-        \`).bind(crypto.randomUUID(),JSON.stringify({orderId}),timestamp).run();
-        return json({success:true,message:"سفارش پرداخت‌نشده لغو شد"});
-      } catch(error) {
-        console.error("Owner cancel order:",error);
-        return json({success:false,message:"لغو سفارش انجام نشد"},500);
-      }
-    }
-
     if (path === "/api/owner/staff" && method === "GET") {
       try {
         const result = await env.DB.prepare(`
