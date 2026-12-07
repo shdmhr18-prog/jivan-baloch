@@ -2408,7 +2408,7 @@ export default {
     // OWNER OVERVIEW
     if (path === "/api/owner/overview" && method === "GET") {
       try {
-        const [today, month, year, totalRevenue, customers, orderStats, plans, staff] =
+        const [today, month, year, totalRevenue, customers, orderStats, plans, staff, tickets] =
           await Promise.all([
             env.DB.prepare(`
               SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
@@ -2456,6 +2456,12 @@ export default {
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
                 SUM(CASE WHEN status='blocked' THEN 1 ELSE 0 END) blocked
               FROM staff_accounts
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) open,
+                SUM(CASE WHEN status='closed' THEN 1 ELSE 0 END) closed
+              FROM support_tickets
             `).first()
           ]);
 
@@ -2476,7 +2482,8 @@ export default {
             totalOrders: totalRevenue?.orders || 0
           },
           plans: plans || {},
-          staff: staff || {}
+          staff: staff || {},
+          tickets: tickets || {}
         });
       } catch (error) {
         console.error("Owner overview:", error);
