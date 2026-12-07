@@ -230,7 +230,7 @@ $("managerNav").addEventListener("click",e=>{const b=e.target.closest("button[da
 
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("loginButton");hideMessage($("loginMessage"));b.disabled=true;b.textContent="در حال ورود...";
- try{await api("/api/staff/login",{method:"POST",body:JSON.stringify({email:$("#email").value.trim(),password:$("#password").value})});$("#password").value="";const me=await api("/api/staff/me");showDashboard(me.staff)}
+ try{await api("/api/staff/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});$("#password").value="";const me=await api("/api/staff/me");showDashboard(me.staff)}
  catch(err){showMessage($("loginMessage"),err.message,"error")}
  finally{b.disabled=false;b.textContent="ورود به پنل"}
 });
@@ -339,7 +339,7 @@ async function loadReports(){
  reportRows("dailyReports",d.daily,"day","revenue",money);reportRows("monthlyReports",d.monthly,"month","revenue",money);
  reportRows("orderStatusReports",d.orderStatus,"status","total",fa);
  $("orderStatusReports").querySelectorAll(".chart-row span").forEach(x=>x.textContent=statusText(x.textContent));
- reportRows("supportStatusReports",d.support,"status","total",fa);
+ reportRows("supportStatusReports",d.supportStatus,"status","total",fa);
  $("supportStatusReports").querySelectorAll(".chart-row span").forEach(x=>x.textContent=statusText(x.textContent));
  }catch(e){dashboardMessage(e.message,"error")}
 }
