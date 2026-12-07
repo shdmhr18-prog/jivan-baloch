@@ -209,6 +209,29 @@ async function loginLimitKey(request, email, type = "OWNER") {
   return tokenHash(`${type}|${ip}|${email}`);
 }
 
+async function recordFailedLogin(env, key, timestamp) {
+  // Atomic upsert: concurrent failed logins cannot overwrite one another's counter.
+  await env.DB.prepare(`
+    INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
+    VALUES (?, 1, ?, ?)
+    ON CONFLICT(key_hash) DO UPDATE SET
+      attempts = CASE
+        WHEN excluded.window_start - owner_login_limits.window_start >= 900 THEN 1
+        ELSE owner_login_limits.attempts + 1
+      END,
+      window_start = CASE
+        WHEN excluded.window_start - owner_login_limits.window_start >= 900 THEN excluded.window_start
+        ELSE owner_login_limits.window_start
+      END,
+      updated_at = excluded.updated_at
+  `).bind(key, timestamp, timestamp).run();
+
+  const row = await env.DB.prepare(
+    "SELECT attempts FROM owner_login_limits WHERE key_hash = ?"
+  ).bind(key).first();
+  return Number(row?.attempts || 0);
+}
+
 async function writeAudit(env, actor, action, detail = {}) {
   await env.DB.prepare(`
     INSERT INTO audit (ts, actor, action, detail)
@@ -335,19 +358,9 @@ export default {
         ).bind(email).first();
 
         if (existing) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          const failedAttempts = await recordFailedLogin(env, key, timestamp);
+          if (failedAttempts >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "این ایمیل قبلاً ثبت‌نام کرده است" }, 409);
         }
@@ -432,19 +445,9 @@ export default {
           await verifyPassword(password, customer.password_hash);
 
         if (!valid) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          const failedAttempts = await recordFailedLogin(env, key, timestamp);
+          if (failedAttempts >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "ایمیل یا رمز عبور اشتباه است" }, 401);
         }
@@ -1177,19 +1180,9 @@ export default {
           await verifyPassword(password, account.password_hash);
 
         if (!valid) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          const failedAttempts = await recordFailedLogin(env, key, timestamp);
+          if (failedAttempts >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "Invalid login" }, 401);
         }
@@ -1276,19 +1269,9 @@ export default {
         const valid = account && await verifyPassword(password, account.password_hash);
 
         if (!valid) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          const failedAttempts = await recordFailedLogin(env, key, timestamp);
+          if (failedAttempts >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "Invalid login" }, 401);
         }
