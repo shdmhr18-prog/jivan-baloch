@@ -257,6 +257,18 @@ export default {
       }
     }
 
+    if (path === "/api/site-settings" && method === "GET") {
+      try {
+        const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings").all();
+        const settings = {};
+        for (const row of rows.results || []) settings[row.setting_key] = row.setting_value;
+        return json({ success: true, settings });
+      } catch (error) {
+        console.error("Public site settings:", error);
+        return json({ success: false, message: "تنظیمات سایت دریافت نشد" }, 500);
+      }
+    }
+
     // PUBLIC PLANS
     if (path === "/api/plans" && method === "GET") {
       try {
@@ -1777,6 +1789,7 @@ export default {
     // OWNER-ONLY ROUTES
     const ownerRoutes = [
       "/api/owner/overview",
+      "/api/owner/settings",
       "/api/owner/staff",
       "/api/owner/managers",
       "/api/owner/audit",
@@ -1801,6 +1814,30 @@ export default {
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
+    }
+
+    if (path === "/api/owner/settings" && method === "GET") {
+      try {
+        const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings ORDER BY setting_key").all();
+        const settings = {};
+        for (const row of rows.results || []) settings[row.setting_key] = row.setting_value;
+        return json({ success: true, settings });
+      } catch (error) { console.error("Owner settings read:", error); return json({ success: false, message: "تنظیمات بارگذاری نشد" }, 500); }
+    }
+    if (path === "/api/owner/settings" && method === "PUT") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      const body = await readJson(request);
+      if (!body || !body.settings || typeof body.settings !== "object" || Array.isArray(body.settings)) return json({ success: false, message: "تنظیمات ارسالی معتبر نیست" }, 400);
+      const allowed = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle"]);
+      const entries = Object.entries(body.settings);
+      if (!entries.length || entries.some(([key,value]) => !allowed.has(key) || typeof value !== "string" || value.length > 2000)) return json({ success: false, message: "یکی از تنظیمات نامعتبر است" }, 400);
+      try {
+        const timestamp = now();
+        const statements = entries.map(([key,value]) => env.DB.prepare("INSERT INTO site_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, 'OWNER', ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value, updated_by=excluded.updated_by, updated_at=excluded.updated_at").bind(key,value,timestamp));
+        await env.DB.batch(statements);
+        await writeAudit(env, "OWNER", "SITE_SETTINGS_UPDATED", { keys: entries.map(([key]) => key) });
+        return json({ success: true, updated: entries.map(([key]) => key) });
+      } catch (error) { console.error("Owner settings save:", error); return json({ success: false, message: "ذخیره تنظیمات انجام نشد" }, 500); }
     }
 
     // OWNER DISCOUNTS: CRUD, eligibility rules and live usage reporting.
