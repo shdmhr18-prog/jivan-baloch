@@ -235,7 +235,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
   backdrop-filter:blur(18px)
  }
  .sidebar .brand,.nav-caption,.side-bottom{display:none}
- .nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
  .nav button{flex-direction:column;justify-content:center;gap:4px;padding:7px 1px;text-align:center;font-size:8px}
  .nav-icon{width:25px;height:24px;font-size:12px}
  .nav button.active{box-shadow:inset 0 2px var(--green)}
@@ -299,6 +299,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
    <button data-tab="preview"><span class="nav-icon">◉</span>نمایش سایت</button>
    <button data-tab="plans"><span class="nav-icon">◇</span>پلن‌ها و قیمت</button>
    <button data-tab="discounts"><span class="nav-icon">٪</span>تخفیف‌ها و کوپن</button>
+   <button data-tab="customers"><span class="nav-icon">♙</span>مشتریان</button>
    <button data-tab="staff"><span class="nav-icon">♟</span>مدیریت تیم</button>
    <button data-tab="reports"><span class="nav-icon">▤</span>گزارش‌ها</button>
   </nav>
@@ -430,6 +431,49 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     <div class="panel">
      <div class="panel-head"><h2>فهرست تخفیف‌ها و آمار استفاده</h2><button class="btn secondary" id="reloadDiscounts">↻ به‌روزرسانی</button></div>
      <div id="discountsArea" class="table-wrap"><div class="empty">برای دریافت تخفیف‌ها، این بخش را باز کن.</div></div>
+    </div>
+   </section>
+
+   <section id="tab-customers" class="tab">
+    <div class="heading">
+     <div class="eyebrow">CUSTOMER COMMAND</div>
+     <h1>مدیریت <span>مشتریان</span></h1>
+     <p>جست‌وجوی مشتری، مشاهده سابقه سفارش و اشتراک و تخصیص مسئول پیگیری.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head">
+      <h2>جست‌وجوی مشتریان</h2>
+      <button class="btn secondary" id="reloadCustomers">↻ به‌روزرسانی</button>
+     </div>
+     <form id="customerSearchForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="customerSearch">ایمیل یا شناسه مشتری</label><input id="customerSearch" type="search" placeholder="ایمیل یا شناسه را وارد کن"></div>
+       <div class="form-actions"><button class="btn" type="submit">جست‌وجو</button></div>
+      </div>
+     </form>
+     <p class="muted" id="customerCount">در حال دریافت فهرست مشتریان...</p>
+     <div id="customersArea" class="table-wrap"><div class="empty">در حال دریافت مشتریان...</div></div>
+     <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <button class="btn secondary" id="customersPrev">صفحه قبل</button>
+      <span class="muted" id="customersPage">صفحه ۱</span>
+      <button class="btn secondary" id="customersNext">صفحه بعد</button>
+     </div>
+    </div>
+    <div class="panel" id="customerDetailPanel" hidden>
+     <div class="panel-head">
+      <h2>پرونده مشتری</h2>
+      <button class="btn secondary" id="closeCustomerDetail">بستن پرونده</button>
+     </div>
+     <div id="customerDetailArea"><div class="empty">یک مشتری را انتخاب کن.</div></div>
+     <div class="panel" style="margin-top:14px">
+      <h2>تخصیص مشتری به تیم</h2>
+      <p class="muted">ابتدا مدیر مسئول را انتخاب کن؛ سپس در صورت نیاز ادمین همان مدیر را انتخاب کن.</p>
+      <div class="form-grid">
+       <div><label class="field-label" for="assignManager">مدیر مسئول</label><select id="assignManager"><option value="">در حال بارگذاری...</option></select></div>
+       <div><label class="field-label" for="assignAdmin">ادمین مسئول (اختیاری)</label><select id="assignAdmin"><option value="">بدون ادمین</option></select></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="saveCustomerAssignment">ذخیره تخصیص</button></div>
+     </div>
     </div>
    </section>
 
@@ -604,6 +648,7 @@ const titles={
  plans:"مدیریت پلن‌ها و قیمت‌ها",
  discounts:"مدیریت تخفیف‌ها و کوپن‌ها",
  staff:"مدیریت تیم",
+ customers:"مدیریت مشتریان",
  reports:"گزارش فعالیت"
 };
 
@@ -619,6 +664,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
 
   if(tab==="plans")loadPlans();
   if(tab==="discounts")loadDiscounts();
+  if(tab==="customers")loadCustomers(0);
   if(tab==="staff")loadStaff();
   if(tab==="reports")loadAudit();
   if(tab==="preview")loadSitePreview();
@@ -943,6 +989,86 @@ $("managerForm").addEventListener("submit",async event=>{
   button.disabled=false;
  }
 });
+
+let customerOffset=0;
+const CUSTOMER_PAGE_SIZE=25;
+let selectedCustomerId=null;
+let cachedManagers=[];
+
+async function loadCustomers(offset=customerOffset){
+ customerOffset=Math.max(0,offset);
+ const area=$("customersArea");
+ area.innerHTML='<div class="empty">در حال دریافت مشتریان...</div>';
+ try{
+  const q=$("customerSearch").value.trim();
+  const data=await api("/owner/customers?q="+encodeURIComponent(q)+"&limit="+CUSTOMER_PAGE_SIZE+"&offset="+customerOffset);
+  const rows=data.customers||[];
+  $("customerCount").textContent="یافت‌شده: "+number(data.total)+" مشتری";
+  $("customersPage").textContent="صفحه "+number(Math.floor(customerOffset/CUSTOMER_PAGE_SIZE)+1);
+  $("customersPrev").disabled=customerOffset===0;
+  $("customersNext").disabled=customerOffset+CUSTOMER_PAGE_SIZE>=Number(data.total||0);
+  if(!rows.length){area.innerHTML='<div class="empty">مشتری‌ای با این مشخصات پیدا نشد.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>ایمیل</th><th>وضعیت</th><th>سفارش</th><th>خرید تأییدشده</th><th>اشتراک</th><th>مدیر مسئول</th><th>عملیات</th></tr></thead><tbody>'+
+   rows.map(c=>'<tr><td>'+safe(c.email)+'<br><small>'+safe(c.id)+'</small></td><td>'+(c.status==="active"?'<span class="pill">فعال</span>':'<span class="pill off">'+safe(c.status)+'</span>')+'</td><td>'+number(c.order_count)+'</td><td>'+toman(c.paid_total_minor)+'</td><td>'+number(c.subscription_count)+'</td><td>'+safe(c.manager_id||"تخصیص‌نیافته")+'</td><td><button class="btn secondary" data-customer-open="'+safe(c.id)+'">مشاهده پرونده</button></td></tr>').join("")+
+   '</tbody></table>';
+  area.querySelectorAll("[data-customer-open]").forEach(b=>b.addEventListener("click",()=>openCustomer(b.dataset.customerOpen)));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت مشتریان: '+safe(error.message)+'</div>';}
+}
+
+async function loadAssignmentStaff(){
+ const data=await api("/owner/staff");
+ cachedManagers=(data.staff||[]).filter(x=>x.role==="MANAGER"&&x.status==="active");
+ const select=$("assignManager");
+ select.innerHTML='<option value="">انتخاب مدیر...</option>'+cachedManagers.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.email)+'</option>').join("");
+ $("assignAdmin").innerHTML='<option value="">بدون ادمین</option>';
+}
+
+async function updateAdminChoices(managerId,selectedId=""){
+ const admins=(await api("/owner/staff")).staff||[];
+ const list=admins.filter(x=>x.role==="ADMIN"&&x.status==="active"&&x.manager_id===managerId);
+ $("assignAdmin").innerHTML='<option value="">بدون ادمین</option>'+list.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.email)+'</option>').join("");
+ $("assignAdmin").value=selectedId||"";
+}
+
+async function openCustomer(id){
+ selectedCustomerId=id;
+ $("customerDetailPanel").hidden=false;
+ $("customerDetailArea").innerHTML='<div class="empty">در حال دریافت پرونده مشتری...</div>';
+ try{
+  const [data]=await Promise.all([api("/owner/customers/"+encodeURIComponent(id)),loadAssignmentStaff()]);
+  const c=data.customer;
+  $("customerDetailArea").innerHTML=
+   '<p><b>ایمیل:</b> '+safe(c.email)+'<br><b>شناسه:</b> '+safe(c.id)+'<br><b>وضعیت:</b> '+safe(c.status)+'<br><b>عضویت:</b> '+(c.created_at?new Date(Number(c.created_at)*1000).toLocaleString("fa-IR"):"—")+'</p>'+
+   '<h3>سابقه سفارش‌ها</h3>'+historyTable(data.orders||[],["شناسه","مبلغ","وضعیت","ثبت","پرداخت"],o=>[o.id,toman(o.amount_minor),o.status,o.created_at,o.paid_at])+
+   '<h3>سابقه اشتراک‌ها</h3>'+historyTable(data.subscriptions||[],["شناسه","وضعیت","ایجاد"],x=>[x.id,x.status,x.created_at]);
+  const assignment=data.assignment||null;
+  $("assignManager").value=assignment?.manager_id||"";
+  await updateAdminChoices($("assignManager").value,assignment?.admin_id||"");
+ }catch(error){$("customerDetailArea").innerHTML='<div class="empty">خطا در دریافت پرونده: '+safe(error.message)+'</div>';}
+}
+function historyTable(rows,headers,values){
+ if(!rows.length)return '<div class="empty">موردی ثبت نشده است.</div>';
+ return '<div class="table-wrap"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr>'+values(row).map((v,i)=>'<td>'+safe(i===3||i===2&&typeof v==="number"?new Date(Number(v)*1000).toLocaleString("fa-IR"):v??"—")+'</td>').join("")+'</tr>').join("")+
+ '</tbody></table></div>';
+}
+$("assignManager").addEventListener("change",()=>updateAdminChoices($("assignManager").value));
+$("saveCustomerAssignment").addEventListener("click",async()=>{
+ if(!selectedCustomerId){toast("ابتدا یک مشتری را انتخاب کن.",false);return;}
+ const managerId=$("assignManager").value;
+ if(!managerId){toast("انتخاب مدیر مسئول الزامی است.",false);return;}
+ const button=$("saveCustomerAssignment");button.disabled=true;
+ try{
+  await api("/owner/assignments/"+encodeURIComponent(selectedCustomerId),{method:"PUT",body:JSON.stringify({manager_id:managerId,admin_id:$("assignAdmin").value||null})});
+  toast("مسئول پیگیری مشتری ذخیره شد.");
+  await openCustomer(selectedCustomerId);await loadCustomers(customerOffset);
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
+$("customerSearchForm").addEventListener("submit",e=>{e.preventDefault();loadCustomers(0);});
+$("reloadCustomers").addEventListener("click",()=>loadCustomers(customerOffset));
+$("customersPrev").addEventListener("click",()=>loadCustomers(customerOffset-CUSTOMER_PAGE_SIZE));
+$("customersNext").addEventListener("click",()=>loadCustomers(customerOffset+CUSTOMER_PAGE_SIZE));
+$("closeCustomerDetail").addEventListener("click",()=>{$("customerDetailPanel").hidden=true;selectedCustomerId=null;});
 
 async function loadStaff(){
  const area=$("staffArea");
