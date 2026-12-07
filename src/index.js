@@ -1930,18 +1930,25 @@ export default {
             return json({ success: false, message: "Status must be open or closed" }, 400);
           }
 
-          const result = await env.DB.prepare(`
-            UPDATE support_tickets SET status=?, updated_at=? WHERE id=?
-              AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?)
-          `).bind(body.status, now(), id, staff.id).run();
-
-          if (!result.meta?.changes) return json({ success: false, message: "Ticket not found" }, 404);
-
-          await writeAudit(env, `MANAGER:${staff.id}`, "TICKET_STATUS_CHANGED", {
-            ticketId: id, status: body.status
-          });
-
-          return json({ success: true, message: "Ticket updated" });
+          const timestamp=now(),actor=`MANAGER:${staff.id}`;
+          const detail=JSON.stringify({ticketId:id,status:body.status});
+          const results=await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE support_tickets SET status=?, updated_at=? WHERE id=?
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?)
+            `).bind(body.status,timestamp,id,staff.id),
+            env.DB.prepare(`
+              INSERT INTO audit(ts,actor,action,detail)
+              SELECT ?,?,'TICKET_STATUS_CHANGED',? WHERE changes()=1
+            `).bind(timestamp,actor,detail),
+            env.DB.prepare(`
+              INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+              SELECT ?,'STAFF',?,'TICKET_STATUS_CHANGED',?,? WHERE changes()=1
+            `).bind(crypto.randomUUID(),staff.id,detail,timestamp)
+          ]);
+          if(Number(results?.[0]?.meta?.changes||0)!==1)
+            return json({success:false,message:"Ticket not found"},404);
+          return json({success:true,message:"Ticket updated"});
         }
 
         // Reports
@@ -3133,13 +3140,18 @@ export default {
         const id = crypto.randomUUID();
         const timestamp = now();
 
-        await env.DB.prepare(`
-          INSERT INTO staff_accounts
-            (id, email, password_hash, role, manager_id, status, created_at, updated_at)
-          VALUES (?, ?, ?, 'MANAGER', NULL, 'active', ?, ?)
-        `).bind(id, email, await passwordHash(password), timestamp, timestamp).run();
-
-        await writeAudit(env, "OWNER", "MANAGER_CREATED", { staffId: id, email });
+        const detail=JSON.stringify({staffId:id,email});
+        const results=await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_accounts
+              (id, email, password_hash, role, manager_id, status, created_at, updated_at)
+            VALUES (?, ?, ?, 'MANAGER', NULL, 'active', ?, ?)
+          `).bind(id,email,await passwordHash(password),timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,'MANAGER_CREATED',?)").bind(timestamp,"OWNER",detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','MANAGER_CREATED',?,?)").bind(crypto.randomUUID(),detail,timestamp)
+        ]);
+        if(Number(results?.[0]?.meta?.changes||0)!==1)
+          return json({success:false,message:"ایجاد مدیر انجام نشد"},409);
 
         return json({
           success: true,
