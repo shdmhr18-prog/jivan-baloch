@@ -1427,24 +1427,28 @@ export default {
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending,
                 SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) paid
-              FROM orders
-            `).first(),
+              FROM orders o
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
-                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
-              FROM customers
-            `).first(),
+                SUM(CASE WHEN c.status='active' THEN 1 ELSE 0 END) active
+              FROM customers c
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.manager_id=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
-                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
-                SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending
-              FROM subscriptions
-            `).first(),
+                SUM(CASE WHEN s.status='active' THEN 1 ELSE 0 END) active,
+                SUM(CASE WHEN s.status='pending' THEN 1 ELSE 0 END) pending
+              FROM subscriptions s
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.manager_id=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
-                SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) open
-              FROM support_tickets
-            `).first(),
+                SUM(CASE WHEN t.status='open' THEN 1 ELSE 0 END) open
+              FROM support_tickets t
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
@@ -1477,8 +1481,8 @@ export default {
           const status = url.searchParams.get("status") || "";
           const allowed = ["pending", "paid", "cancelled", "refunded", "failed"];
 
-          let where = "WHERE 1=1";
-          const values = [];
+          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)";
+          const values = [staff.id];
 
           if (allowed.includes(status)) {
             where += " AND o.status = ?";
@@ -1519,10 +1523,12 @@ export default {
         if (path === "/api/manager/customers" && method === "GET") {
           const { page, limit, offset } = pageParams(url);
           const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
-          const where = q
-            ? "WHERE phone LIKE ? OR display_name LIKE ? OR email LIKE ?"
-            : "";
-          const values = q ? [`%${q}%`, `%${q}%`, `%${q}%`] : [];
+          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=customers.id AND a.manager_id=?)";
+          const values = [staff.id];
+          if (q) {
+            where += " AND (phone LIKE ? OR display_name LIKE ? OR email LIKE ?)";
+            values.push(`%${q}%`, `%${q}%`, `%${q}%`);
+          }
 
           const result = await env.DB.prepare(`
             SELECT c.id, c.phone, c.display_name, c.email, c.status,
@@ -1556,11 +1562,12 @@ export default {
             FROM subscriptions s
             LEFT JOIN customers c ON c.id=s.customer_id
             LEFT JOIN plans p ON p.id=s.plan_id
+            WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.manager_id=?)
             ORDER BY s.created_at DESC
             LIMIT ? OFFSET ?
-          `).bind(limit, offset).all();
+          `).bind(staff.id, limit, offset).all();
 
-          const count = await env.DB.prepare("SELECT COUNT(*) total FROM subscriptions").first();
+          const count = await env.DB.prepare("SELECT COUNT(*) total FROM subscriptions s WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.manager_id=?)").bind(staff.id).first();
 
           return json({
             success: true,
@@ -1575,8 +1582,8 @@ export default {
           const status = url.searchParams.get("status");
           const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
 
-          let where = "WHERE 1=1";
-          const values = [];
+          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)";
+          const values = [staff.id];
 
           if (status === "open" || status === "closed") {
             where += " AND t.status=?";
@@ -1934,7 +1941,8 @@ export default {
             env.DB.prepare(`
               SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
               FROM orders WHERE status='paid' AND paid_at IS NOT NULL
-            `).first(),
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=orders.customer_id AND a.manager_id=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
