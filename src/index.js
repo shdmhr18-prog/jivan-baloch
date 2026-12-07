@@ -1564,13 +1564,18 @@ export default {
         const id = crypto.randomUUID();
         const timestamp = now();
 
-        await env.DB.prepare(`
-          INSERT INTO staff_accounts
-            (id, email, password_hash, role, manager_id, status, created_at, updated_at)
-          VALUES (?, ?, ?, 'ADMIN', ?, 'active', ?, ?)
-        `).bind(id, email, await passwordHash(password), staff.id, timestamp, timestamp).run();
-
-        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_CREATED", { staffId: id, email });
+        const detail=JSON.stringify({staffId:id,email,managerId:staff.id});
+        const results=await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_accounts
+              (id, email, password_hash, role, manager_id, status, created_at, updated_at)
+            VALUES (?, ?, ?, 'ADMIN', ?, 'active', ?, ?)
+          `).bind(id,email,await passwordHash(password),staff.id,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)").bind(timestamp,`MANAGER:${staff.id}`,"ADMIN_CREATED",detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'STAFF',?,'ADMIN_CREATED',?,?)").bind(crypto.randomUUID(),staff.id,detail,timestamp)
+        ]);
+        if(Number(results?.[0]?.meta?.changes||0)!==1)
+          return json({success:false,message:"ایجاد ادمین انجام نشد"},409);
 
         return json({
           success: true,
@@ -1608,25 +1613,29 @@ export default {
 
         if (!admin) return json({ success: false, message: "Admin not found" }, 404);
 
-        const timestamp = now();
-        const statements = [
+        const timestamp=now(),actor=`MANAGER:${staff.id}`;
+        const detail=JSON.stringify({staffId:adminId,oldStatus:admin.status,newStatus:body.status});
+        const results=await env.DB.batch([
           env.DB.prepare(`
-            UPDATE staff_accounts SET status = ?, updated_at = ?
-            WHERE id = ? AND role = 'ADMIN' AND manager_id = ?
-          `).bind(body.status, timestamp, adminId, staff.id)
-        ];
-        if (body.status === "blocked") {
-          statements.push(env.DB.prepare(
-            "UPDATE staff_sessions SET revoked = 1 WHERE staff_id = ?"
-          ).bind(adminId));
-        }
-        statements.push(env.DB.prepare(
-          "INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)"
-        ).bind(timestamp, `MANAGER:${staff.id}`, "ADMIN_STATUS_CHANGED",
-          JSON.stringify({ staffId: adminId, oldStatus: admin.status, newStatus: body.status })));
-        await env.DB.batch(statements);
-
-        return json({ success: true, admin: { id: adminId, email: admin.email, status: body.status } });
+            UPDATE staff_accounts SET status=?,updated_at=?
+            WHERE id=? AND role='ADMIN' AND manager_id=? AND status=?
+          `).bind(body.status,timestamp,adminId,staff.id,admin.status),
+          env.DB.prepare(`
+            INSERT INTO audit(ts,actor,action,detail)
+            SELECT ?,?,'ADMIN_STATUS_CHANGED',? WHERE changes()=1
+          `).bind(timestamp,actor,detail),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?,'STAFF',?,'ADMIN_STATUS_CHANGED',?,? WHERE changes()=1
+          `).bind(crypto.randomUUID(),staff.id,detail,timestamp),
+          env.DB.prepare(`
+            UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND ?
+              AND EXISTS(SELECT 1 FROM audit WHERE ts=? AND actor=? AND action='ADMIN_STATUS_CHANGED' AND detail=?)
+          `).bind(adminId,body.status==="blocked"?1:0,timestamp,actor,detail)
+        ]);
+        if(Number(results?.[0]?.meta?.changes||0)!==1)
+          return json({success:false,message:"وضعیت ادمین هم‌زمان تغییر کرده؛ دوباره تلاش کن"},409);
+        return json({success:true,admin:{id:adminId,email:admin.email,status:body.status}});
       } catch (error) {
         console.error("Admin status:", error);
         return json({ success: false, message: "Could not update admin" }, 500);
