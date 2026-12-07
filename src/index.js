@@ -2085,20 +2085,29 @@ export default {
           if (!staffId || staffId.length > 128) return json({ success: false, message: "شناسه کارمند معتبر نیست" }, 400);
           const staff = await env.DB.prepare("SELECT id, email, role FROM staff_accounts WHERE id=?").bind(staffId).first();
           if (!staff) return json({ success: false, message: "کارمند پیدا نشد" }, 404);
-          const result = await env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND revoked=0").bind(staffId).run();
-          const count = Number(result.meta?.changes || 0);
-          await writeAudit(env, "OWNER", "STAFF_SESSIONS_REVOKED", { staffId, email: staff.email, role: staff.role });
-          await env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','STAFF_SESSIONS_REVOKED',?,?)").bind(crypto.randomUUID(), JSON.stringify({ staffId, email: staff.email, role: staff.role }), timestamp).run();
+          const detail = { staffId, email: staff.email, role: staff.role };
+          const results = await env.DB.batch([
+            env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND revoked=0").bind(staffId),
+            env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)")
+              .bind(timestamp, "OWNER", "STAFF_SESSIONS_REVOKED", JSON.stringify(detail)),
+            env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','STAFF_SESSIONS_REVOKED',?,?)")
+              .bind(crypto.randomUUID(), JSON.stringify(detail), timestamp)
+          ]);
+          const count = Number(results?.[0]?.meta?.changes || 0);
           return json({ success: true, revoked: count, message: "نشست‌های کارمند لغو شد" });
         }
         if (body.action === "revoke_other_owner_sessions") {
           const token = getCookie(request, "jb_owner");
           if (!token) return json({ success: false, message: "نشست مالک پیدا نشد" }, 401);
           const currentHash = await tokenHash(token);
-          const result = await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>?").bind(currentHash).run();
-          const count = Number(result.meta?.changes || 0);
-          await writeAudit(env, "OWNER", "OTHER_OWNER_SESSIONS_REVOKED", { count });
-          await env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','OTHER_OWNER_SESSIONS_REVOKED',?,?)").bind(crypto.randomUUID(), JSON.stringify({ count }), timestamp).run();
+          const results = await env.DB.batch([
+            env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>?").bind(currentHash),
+            env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)")
+              .bind(timestamp, "OWNER", "OTHER_OWNER_SESSIONS_REVOKED", JSON.stringify({ action: "revoke_other_owner_sessions" })),
+            env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','OTHER_OWNER_SESSIONS_REVOKED',?,?)")
+              .bind(crypto.randomUUID(), JSON.stringify({ action: "revoke_other_owner_sessions" }), timestamp)
+          ]);
+          const count = Number(results?.[0]?.meta?.changes || 0);
           return json({ success: true, revoked: count, message: "نشست‌های دیگر مالک لغو شد؛ نشست فعلی فعال ماند" });
         }
         return json({ success: false, message: "عملیات امنیتی ناشناخته است" }, 400);
