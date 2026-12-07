@@ -659,9 +659,9 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       <div class="stat span-3"><span>تخفیف اعمال‌شده</span><strong id="financeDiscount">—</strong><small id="financeDiscountCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های علامت‌خورده بازپرداخت</span><strong id="financeRefunded">—</strong><small id="financeRefundedCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های لغوشده</span><strong id="financeCancelled">—</strong><small id="financeCancelledCount">—</small></div>
-      <div class="stat span-3"><span>مبلغ خالص ثبت‌شده</span><strong id="financeNet">—</strong><small>پس از کسر سفارش‌های کاملِ علامت‌خورده بازپرداخت</small></div>
+      <div class="stat span-3"><span>مبلغ پرداخت‌شده ثبت‌شده</span><strong id="financeNet">—</strong><small>مبلغ سفارش‌های با وضعیت فعلی paid و زمان پرداخت ثبت‌شده</small></div>
       <div class="stat span-3"><span>هزینه‌های ثبت‌شده</span><strong id="financeExpenses">—</strong><small id="financeExpenseCount">—</small></div>
-      <div class="stat span-3"><span>سود عملیاتی ثبت‌شده</span><strong id="financeProfit">—</strong><small>فروش پرداخت‌شده منهای هزینه‌های ثبت‌شده</small></div>
+      <div class="stat span-3"><span>مانده پس از هزینه‌های ثبت‌شده</span><strong id="financeProfit">—</strong><small>فروش دارای وضعیت paid منهای هزینه‌های ثبت‌شده؛ نه سود حسابداری نهایی</small></div>
      </div>
      <p class="muted" id="financeNote">این گزارش بر اساس داده‌های داخلی و به تومان است؛ تأیید تسویه بانکی یا بازگشت وجه از درگاه نیست. مبلغ سفارش پس از اعمال تخفیف ذخیره می‌شود و تخفیف فقط برای اطلاع جداگانه نمایش داده شده تا دوباره از فروش کسر نشود. بازه تاریخ بر اساس روز UTC است. سفارش‌های پرداخت‌شده بدون زمان پرداخت جداگانه علامت‌گذاری می‌شوند.</p>
     </div>
@@ -1546,7 +1546,7 @@ async function loadFinancialReport(){
   $("financeRefundedCount").textContent=number(o.refunded_marked_orders)+" سفارش با وضعیت بازپرداخت‌شده";
   $("financeCancelled").textContent=toman(o.cancelled_amount);
   $("financeCancelledCount").textContent=number(o.cancelled_orders)+" سفارش لغوشده";
-  $("financeNet").textContent=toman(r.netAfterFullRefundMarkedOrders);
+  $("financeNet").textContent=toman(r.paidOrderAmountExcludingRefundMarkedStatus);
   $("financeExpenses").textContent=toman(data.expenses?.expense_amount);
   $("financeExpenseCount").textContent=number(data.expenses?.expense_count)+" هزینه ثبت‌شده";
   $("financeProfit").textContent=toman(r.operatingProfitBeforeUnrecordedCosts);
