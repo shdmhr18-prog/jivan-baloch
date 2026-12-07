@@ -702,6 +702,8 @@ async function loadPlans(){
      <th>قیمت اصلی (تومان)</th>
      <th>قیمت ویژه (تومان)</th>
      <th>تخفیف خودکار ٪</th>
+     <th>شروع قیمت ویژه</th>
+     <th>پایان قیمت ویژه</th>
      <th>وضعیت</th>
      <th>عملیات</th>
     </tr>
@@ -715,6 +717,8 @@ async function loadPlans(){
       <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
       <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
+      <td><input type="datetime-local" id="pricestart-${safe(p.id)}" value="${p.price_starts_at?new Date(Number(p.price_starts_at)*1000).toISOString().slice(0,16):""}"></td>
+      <td><input type="datetime-local" id="priceend-${safe(p.id)}" value="${p.price_ends_at?new Date(Number(p.price_ends_at)*1000).toISOString().slice(0,16):""}"></td>
       <td>${Number(p.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
       <td>
        <div class="actions">
@@ -833,6 +837,11 @@ async function savePlanPricing(id){
  if(!specialInput||!percentInput)return;
  const special=specialInput.value.trim();
  const percent=percentInput.value.trim();
+ const startValue=$("pricestart-"+id).value;
+ const endValue=$("priceend-"+id).value;
+ const starts=startValue?Math.floor(new Date(startValue).getTime()/1000):null;
+ const ends=endValue?Math.floor(new Date(endValue).getTime()/1000):null;
+ if(starts&&ends&&ends<=starts){toast("پایان باید بعد از شروع باشد.",false);return;}
  if(special!==""&&percent!==""){
   toast("فقط یکی را انتخاب کن: قیمت ویژه یا درصد تخفیف خودکار.",false);return;
  }
@@ -848,7 +857,7 @@ async function savePlanPricing(id){
    body:JSON.stringify({
     special_price_minor:special===""?null:Number(special),
     auto_discount_percent:percent===""?null:Number(percent),
-    is_active:1
+    starts_at:starts,ends_at:ends,is_active:1
    })
   });
   toast("قیمت ویژه یا تخفیف خودکار ذخیره شد.");
