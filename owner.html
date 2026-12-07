@@ -348,6 +348,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       <div class="stat span-3"><span>کل سفارش‌ها</span><strong id="orders">—</strong><small>تمام سفارش‌ها</small></div>
       <div class="stat span-3"><span>سفارش‌های پرداخت‌شده</span><strong id="paidOrders">—</strong><small>پرداخت‌های تأییدشده</small></div>
       <div class="stat span-3"><span>پلن‌های فعال</span><strong id="activePlans">—</strong><small>پلن‌های قابل خرید</small></div>
+      <div class="stat span-3"><span>تیکت‌های باز</span><strong id="openTickets">—</strong><small>در انتظار پاسخ پشتیبانی</small></div>
      </div>
     </div>
 
@@ -372,7 +373,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
 
     <div class="panel">
      <div class="panel-head"><h2>دسترسی‌های موجود در این نسخه</h2></div>
-     <p class="muted">اتصال‌های فعال این مرکز: مدیریت پلن و قیمت، تخفیف و کوپن، جست‌وجو و پرونده مشتریان، تخصیص مشتری به تیم، مشاهده و لغو امن سفارش‌های پرداخت‌نشده، مدیریت مدیرها و ادمین‌ها، مجوزهای اختصاصی، تنظیمات سایت، گزارش‌ها و کنترل نشست‌های امنیتی. مدیریت مستقل تیکت‌های پشتیبانی از پنل مالک هنوز در این نسخه اضافه نشده است؛ ابزارهای پشتیبانی کارکنان و مشتریان جداگانه هستند.</p>
+     <p class="muted">اتصال‌های فعال این مرکز: مدیریت پلن و قیمت، تخفیف و کوپن، جست‌وجو و پرونده مشتریان، تخصیص مشتری به تیم، مشاهده و لغو امن سفارش‌های پرداخت‌نشده، مدیریت مدیرها و ادمین‌ها، مجوزهای اختصاصی، تنظیمات سایت، گزارش‌ها، کنترل نشست‌های امنیتی و مدیریت مستقیم تیکت‌های پشتیبانی شامل پاسخ‌گویی و باز/بسته‌کردن تیکت.</p>
     </div>
    </section>
 
@@ -851,6 +852,7 @@ async function loadOverview(){
  $("orders").textContent=number(orders.total);
  $("paidOrders").textContent=number(orders.paid);
  $("activePlans").textContent=number(plans.active);
+  $("openTickets").textContent=number((data.tickets||{}).open);
 
  $("revenueToday").textContent=toman(revenue.today);
  $("revenueMonth").textContent=toman(revenue.month);
