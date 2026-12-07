@@ -2177,7 +2177,7 @@ export default {
         ]:[
           env.DB.prepare(`UPDATE owner_expenses SET category=?,description=?,amount_minor=?,expense_date=?,updated_at=? WHERE id=? AND deleted_at IS NULL`).bind(category,description,amount,expenseDate,timestamp,id),
           env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,?,?,? WHERE changes()=1").bind(timestamp,"OWNER","EXPENSE_UPDATED",JSON.stringify({...detail,id})),
-          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_UPDATED',?,? WHERE EXISTS(SELECT 1 FROM owner_expenses WHERE id=? AND updated_at=? AND deleted_at IS NULL)").bind(crypto.randomUUID(),JSON.stringify({...detail,id}),timestamp,id,timestamp)
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_UPDATED',?,? WHERE changes()=1").bind(crypto.randomUUID(),JSON.stringify({...detail,id}),timestamp)
         ];
         const result=await env.DB.batch(statements);
         if(method==="PATCH"&&Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"هزینه پیدا نشد یا تغییر کرده است"},404);
@@ -2204,7 +2204,7 @@ export default {
         const result=await env.DB.batch([
           env.DB.prepare("UPDATE owner_expenses SET deleted_at=?,updated_at=? WHERE id=? AND deleted_at IS NULL").bind(timestamp,timestamp,id),
           env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,?,?,? WHERE changes()=1").bind(timestamp,"OWNER","EXPENSE_ARCHIVED",detail),
-          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_ARCHIVED',?,? WHERE EXISTS(SELECT 1 FROM owner_expenses WHERE id=? AND deleted_at=? AND updated_at=?)").bind(crypto.randomUUID(),detail,timestamp,id,timestamp,timestamp)
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_ARCHIVED',?,? WHERE changes()=1").bind(crypto.randomUUID(),detail,timestamp)
         ]);
         if(Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"هزینه پیدا نشد یا قبلاً حذف شده است"},404);
         return json({success:true,message:"هزینه از دفتر فعال بایگانی شد"});
