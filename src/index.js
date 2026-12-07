@@ -2306,6 +2306,72 @@ export default {
         if(order.status!=="pending" || order.paid_at!==null)
           return json({success:false,message:"این سفارش پرداخت‌شده یا غیرقابل لغو است؛ بازپرداخت واقعی باید از درگاه پرداخت انجام شود"},409);
         const timestamp=now();
+        const groupItem=await env.DB.prepare(
+          "SELECT group_id FROM customer_order_group_items WHERE order_id=?"
+        ).bind(orderId).first();
+
+        if(groupItem?.group_id){
+          const groupId=groupItem.group_id;
+          const groupCount=await env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM customer_order_group_items WHERE group_id=?"
+          ).bind(groupId).first();
+          const itemCount=Number(groupCount?.total||0);
+          if(itemCount<1)return json({success:false,message:"ساختار گروه سفارش معتبر نیست"},409);
+
+          // A grouped checkout is cancelled as one unit. This avoids leaving the
+          // group total and coupon redemption inconsistent after cancelling one line.
+          const results=await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE orders SET status='cancelled'
+              WHERE id IN (SELECT order_id FROM customer_order_group_items WHERE group_id=?)
+                AND status='pending' AND paid_at IS NULL
+                AND (SELECT COUNT(*) FROM customer_order_group_items WHERE group_id=?)
+                    = (SELECT COUNT(*) FROM orders WHERE id IN
+                        (SELECT order_id FROM customer_order_group_items WHERE group_id=?))
+                AND NOT EXISTS (
+                  SELECT 1 FROM customer_order_group_items gi
+                  JOIN orders other ON other.id=gi.order_id
+                  WHERE gi.group_id=? AND (other.status!='pending' OR other.paid_at IS NOT NULL)
+                )
+            `).bind(groupId,groupId,groupId,groupId),
+            env.DB.prepare(`
+              UPDATE customer_order_groups SET status='cancelled'
+              WHERE id=? AND EXISTS (
+                SELECT 1 FROM customer_order_group_items gi
+                JOIN orders child ON child.id=gi.order_id
+                WHERE gi.group_id=? 
+              ) AND NOT EXISTS (
+                SELECT 1 FROM customer_order_group_items gi
+                JOIN orders child ON child.id=gi.order_id
+                WHERE gi.group_id=? AND child.status!='cancelled'
+              )
+            `).bind(groupId,groupId,groupId),
+            env.DB.prepare(`
+              UPDATE discount_codes
+              SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END,
+                  updated_at=?
+              WHERE id=(SELECT discount_id FROM discount_redemptions WHERE order_group_id=? LIMIT 1)
+                AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='cancelled')
+            `).bind(timestamp,groupId,groupId),
+            env.DB.prepare(`
+              DELETE FROM discount_redemptions
+              WHERE order_group_id=?
+                AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='cancelled')
+                AND changes()=1
+            `).bind(groupId,groupId)
+          ]);
+          if(Number(results[0]?.meta?.changes||0)!==itemCount ||
+             Number(results[1]?.meta?.changes||0)!==1){
+            return json({success:false,message:"یکی از سفارش‌های این گروه پرداخت‌شده یا تغییر وضعیت داده است؛ هیچ لغوی انجام نشد"},409);
+          }
+          await writeAudit(env,"OWNER","ORDER_GROUP_CANCELLED",{orderId,groupId,itemCount});
+          await env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            VALUES(?,'OWNER','OWNER','ORDER_GROUP_CANCELLED',?,?)
+          `).bind(crypto.randomUUID(),JSON.stringify({orderId,groupId,itemCount}),timestamp).run();
+          return json({success:true,message:"تمام اقلام پرداخت‌نشده این گروه سفارش لغو شد",group_id:groupId,cancelled_items:itemCount});
+        }
+
         const cancellation = await env.DB.prepare(
           "UPDATE orders SET status='cancelled' WHERE id=? AND status='pending' AND paid_at IS NULL"
         ).bind(orderId).run();
