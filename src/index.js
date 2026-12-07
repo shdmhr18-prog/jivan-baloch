@@ -2001,6 +2001,7 @@ export default {
     // OWNER-ONLY ROUTES
     const ownerRoutes = [
       "/api/owner/overview",
+      "/api/owner/performance",
       "/api/owner/settings",
       "/api/owner/security",
       "/api/owner/staff",
@@ -2488,6 +2489,35 @@ export default {
       } catch (error) {
         console.error("Owner overview:", error);
         return json({ success: false, message: "Could not load dashboard overview" }, 500);
+      }
+    }
+
+    // OWNER STAFF PERFORMANCE: aggregate operational metrics without exposing credentials.
+    if (path === "/api/owner/performance" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT a.id, a.email, a.role, a.status, a.created_at,
+            (SELECT COUNT(*) FROM staff_customer_assignments x WHERE
+              (a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)) AS assigned_customers,
+            (SELECT COUNT(*) FROM orders o WHERE EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=o.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS total_orders,
+            (SELECT COUNT(*) FROM orders o WHERE o.status='paid' AND o.paid_at IS NOT NULL AND EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=o.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS paid_orders,
+            (SELECT COALESCE(SUM(o.amount_minor),0) FROM orders o WHERE o.status='paid' AND o.paid_at IS NOT NULL AND EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=o.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS paid_revenue_minor,
+            (SELECT COUNT(*) FROM support_tickets t WHERE EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=t.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS customer_tickets
+          FROM staff_accounts a
+          ORDER BY CASE a.role WHEN 'MANAGER' THEN 0 ELSE 1 END, a.created_at DESC LIMIT 500
+        `).all();
+        return json({ success: true, currency: "TOMAN", generatedAt: now(), staff: result.results || [] });
+      } catch (error) {
+        console.error("Owner staff performance:", error);
+        return json({ success: false, message: "گزارش عملکرد کارکنان دریافت نشد" }, 500);
       }
     }
 
