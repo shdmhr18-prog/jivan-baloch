@@ -699,7 +699,9 @@ async function loadPlans(){
      <th>نام پلن</th>
      <th>مدت</th>
      <th>حجم</th>
-     <th>قیمت (تومان)</th>
+     <th>قیمت اصلی (تومان)</th>
+     <th>قیمت ویژه (تومان)</th>
+     <th>تخفیف خودکار ٪</th>
      <th>وضعیت</th>
      <th>عملیات</th>
     </tr>
@@ -711,10 +713,13 @@ async function loadPlans(){
       <td>${number(p.duration_days)} روز</td>
       <td>${(Number(p.quota_bytes||0)/1073741824).toLocaleString("fa-IR",{maximumFractionDigits:2})} GB</td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
+      <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
+      <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
       <td>${Number(p.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
       <td>
        <div class="actions">
-        <button class="btn" data-save-plan="${safe(p.id)}">ذخیره قیمت</button>
+        <button class="btn" data-save-plan="${safe(p.id)}">ذخیره قیمت اصلی</button>
+        <button class="btn secondary" data-save-pricing="${safe(p.id)}">ذخیره قیمت ویژه / تخفیف</button>
         <button class="btn ${Number(p.is_active)===1?"danger":"success"}" data-toggle-plan="${safe(p.id)}" data-active="${Number(p.is_active)===1?1:0}">
          ${Number(p.is_active)===1?"غیرفعال‌سازی":"فعال‌سازی"}
         </button>
@@ -727,6 +732,10 @@ async function loadPlans(){
 
   area.querySelectorAll("[data-save-plan]").forEach(button=>{
    button.addEventListener("click",()=>savePlan(button.dataset.savePlan));
+  });
+
+  area.querySelectorAll("[data-save-pricing]").forEach(button=>{
+   button.addEventListener("click",()=>savePlanPricing(button.dataset.savePricing));
   });
 
   area.querySelectorAll("[data-toggle-plan]").forEach(button=>{
@@ -817,6 +826,35 @@ $("discountForm").addEventListener("submit",async event=>{
 });
 
 $("reloadDiscounts").addEventListener("click",loadDiscounts);
+
+async function savePlanPricing(id){
+ const specialInput=$("special-"+id);
+ const percentInput=$("autopercent-"+id);
+ if(!specialInput||!percentInput)return;
+ const special=specialInput.value.trim();
+ const percent=percentInput.value.trim();
+ if(special!==""&&percent!==""){
+  toast("فقط یکی را انتخاب کن: قیمت ویژه یا درصد تخفیف خودکار.",false);return;
+ }
+ if(special!==""&&(!Number.isSafeInteger(Number(special))||Number(special)<0)){
+  toast("قیمت ویژه معتبر نیست.",false);return;
+ }
+ if(percent!==""&&(!Number.isInteger(Number(percent))||Number(percent)<1||Number(percent)>90)){
+  toast("درصد تخفیف خودکار باید بین ۱ تا ۹۰ باشد.",false);return;
+ }
+ try{
+  await api("/owner/plan-pricing/"+encodeURIComponent(id),{
+   method:"PATCH",
+   body:JSON.stringify({
+    special_price_minor:special===""?null:Number(special),
+    auto_discount_percent:percent===""?null:Number(percent),
+    is_active:1
+   })
+  });
+  toast("قیمت ویژه یا تخفیف خودکار ذخیره شد.");
+  await loadPlans();
+ }catch(error){toast(error.message,false);}
+}
 
 async function savePlan(id){
  const input=$("price-"+id);
