@@ -398,10 +398,22 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
      <p>قیمت پلن‌ها را به تومان تغییر بده؛ تغییرات ذخیره‌شده از طریق سرور در صفحه خرید نمایش داده می‌شوند.</p>
     </div>
     <div class="panel">
-     <div class="panel-head">
-      <h2>فهرست پلن‌ها</h2>
-      <button class="btn secondary" id="reloadPlans">↻ بارگذاری مجدد</button>
-     </div>
+     <div class="panel-head"><h2>ساخت پلن جدید</h2><span class="pill">بدون حذف اطلاعات قبلی</span></div>
+     <form id="createPlanForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="newPlanTitle">نام پلن</label><input id="newPlanTitle" maxlength="100" placeholder="مثلاً پلن گیمینگ ۳۰ روزه" required></div>
+       <div><label class="field-label" for="newPlanDescription">توضیحات</label><input id="newPlanDescription" maxlength="500" placeholder="اختیاری"></div>
+       <div><label class="field-label" for="newPlanQuota">حجم (GB)</label><input id="newPlanQuota" type="number" min="0.1" max="100000" step="0.1" value="10" required></div>
+       <div><label class="field-label" for="newPlanDuration">مدت (روز)</label><input id="newPlanDuration" type="number" min="1" max="3650" value="30" required></div>
+       <div><label class="field-label" for="newPlanDevices">محدودیت دستگاه</label><input id="newPlanDevices" type="number" min="1" max="100" value="1" required></div>
+       <div><label class="field-label" for="newPlanPrice">قیمت اصلی (تومان)</label><input id="newPlanPrice" type="number" min="0" max="1000000000" step="1000" required></div>
+       <div><label class="field-label" for="newPlanSort">ترتیب نمایش</label><input id="newPlanSort" type="number" min="0" max="100000" value="0"></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="createPlanButton" type="submit">＋ ساخت و انتشار پلن</button></div>
+     </form>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست پلن‌ها و ویرایش مشخصات</h2><button class="btn secondary" id="reloadPlans">↻ بارگذاری مجدد</button></div>
      <div id="plansArea" class="table-wrap"><div class="empty">در حال دریافت پلن‌ها...</div></div>
     </div>
    </section>
@@ -814,9 +826,10 @@ async function loadPlans(){
    <tbody>
     ${plans.map(p=>`
      <tr>
-      <td>${safe(p.title||p.id)}</td>
-      <td>${number(p.duration_days)} روز</td>
-      <td>${(Number(p.quota_bytes||0)/1073741824).toLocaleString("fa-IR",{maximumFractionDigits:2})} GB</td>
+      <td><input type="text" maxlength="100" id="title-${safe(p.id)}" value="${safe(p.title||"")}" aria-label="نام پلن"><textarea id="description-${safe(p.id)}" maxlength="500" aria-label="توضیحات پلن" placeholder="توضیحات">${safe(p.description||"")}</textarea><small>${safe(p.id)}</small></td>
+      <td><input type="number" min="1" max="3650" id="duration-${safe(p.id)}" value="${Number(p.duration_days||30)}"></td>
+      <td><input type="number" min="0.1" max="100000" step="0.1" id="quota-${safe(p.id)}" value="${(Number(p.quota_bytes||0)/1073741824).toFixed(2)}"></td>
+      <td><input type="number" min="1" max="100" id="devices-${safe(p.id)}" value="${Number(p.device_limit||1)}"></td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
       <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
@@ -825,7 +838,7 @@ async function loadPlans(){
       <td>${Number(p.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
       <td>
        <div class="actions">
-        <button class="btn" data-save-plan="${safe(p.id)}">ذخیره قیمت اصلی</button>
+        <button class="btn" data-save-plan="${safe(p.id)}">ذخیره مشخصات و قیمت اصلی</button>
         <button class="btn secondary" data-save-pricing="${safe(p.id)}">ذخیره قیمت ویژه / تخفیف</button>
         <button class="btn ${Number(p.is_active)===1?"danger":"success"}" data-toggle-plan="${safe(p.id)}" data-active="${Number(p.is_active)===1?1:0}">
          ${Number(p.is_active)===1?"غیرفعال‌سازی":"فعال‌سازی"}
@@ -969,25 +982,19 @@ async function savePlanPricing(id){
 }
 
 async function savePlan(id){
- const input=$("price-"+id);
- if(!input)return;
-
- const price=Number(input.value);
- if(!Number.isSafeInteger(price)||price<0||price>1000000000){
-  toast("قیمت واردشده معتبر نیست.",false);
-  return;
+ const title=$("title-"+id)?.value.trim()||"",description=$("description-"+id)?.value||"";
+ const duration=Number($("duration-"+id)?.value),quota=Number($("quota-"+id)?.value);
+ const devices=Number($("devices-"+id)?.value),price=Number($("price-"+id)?.value);
+ if(!title||!Number.isInteger(duration)||duration<1||!Number.isFinite(quota)||quota<=0||
+    !Number.isInteger(devices)||devices<1||!Number.isSafeInteger(price)||price<0||price>1000000000){
+  toast("نام، مدت، حجم، دستگاه یا قیمت واردشده معتبر نیست.",false);return;
  }
-
  try{
-  await api("/owner/plans/"+encodeURIComponent(id),{
-   method:"PATCH",
-   body:JSON.stringify({price_minor:price})
-  });
-  toast("قیمت پلن با موفقیت ذخیره شد.");
-  await loadPlans();
- }catch(error){
-  toast(error.message,false);
- }
+  await api("/owner/plans/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({
+   title,description,duration_days:duration,quota_gb:quota,device_limit:devices,price_minor:price
+  })});
+  toast("مشخصات و قیمت اصلی پلن ذخیره شد.");await loadPlans();
+ }catch(error){toast(error.message,false);}
 }
 
 async function togglePlan(id,active){
@@ -1009,6 +1016,21 @@ async function togglePlan(id,active){
   toast(error.message,false);
  }
 }
+
+$("createPlanForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("createPlanButton");button.disabled=true;
+ try{
+  await api("/owner/plans",{method:"POST",body:JSON.stringify({
+   title:$("newPlanTitle").value.trim(),description:$("newPlanDescription").value,
+   quota_gb:Number($("newPlanQuota").value),duration_days:Number($("newPlanDuration").value),
+   device_limit:Number($("newPlanDevices").value),price_minor:Number($("newPlanPrice").value),
+   sort_order:Number($("newPlanSort").value||0)
+  })});
+  $("createPlanForm").reset();$("newPlanQuota").value="10";$("newPlanDuration").value="30";
+  $("newPlanDevices").value="1";$("newPlanSort").value="0";
+  toast("پلن جدید ساخته و در سایت منتشر شد.");await loadPlans();loadOverview().catch(()=>{});
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
 
 $("managerForm").addEventListener("submit",async event=>{
  event.preventDefault();
