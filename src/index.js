@@ -2725,11 +2725,13 @@ export default {
             "INSERT INTO discount_customer_rules (discount_id, customer_id) VALUES (?, ?)"
           ).bind(id, customerId));
         }
-        await env.DB.batch(statements);
-        await writeAudit(env, "OWNER", "DISCOUNT_CREATED", {
+        statements.push(env.DB.prepare(
+          "INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)"
+        ).bind(timestamp, "OWNER", "DISCOUNT_CREATED", JSON.stringify({
           discountId: id, code, discountType, discountValue, appliesToAll,
           planCount: planIds.length, customerCount: customerIds.length
-        });
+        })));
+        await env.DB.batch(statements);
         return json({ success: true, discount: { id, code, discount_type: discountType,
           discount_value: discountValue, min_order_minor: minOrder, max_discount_minor: maxDiscount,
           max_uses: maxUses, per_customer_limit: perCustomer, starts_at: startsAt,
@@ -2974,20 +2976,23 @@ export default {
             return json({success:false,message:"ادمین باید فعال و متعلق به همین مدیر باشد"},400);
         }
         const timestamp=now();
-        await env.DB.prepare(`
-          INSERT INTO staff_customer_assignments
-            (customer_id,manager_id,admin_id,assigned_by,created_at,updated_at)
-          VALUES(?,?,?,'OWNER',?,?)
-          ON CONFLICT(customer_id) DO UPDATE SET
-            manager_id=excluded.manager_id,admin_id=excluded.admin_id,
-            assigned_by='OWNER',updated_at=excluded.updated_at
-        `).bind(customerId,managerId,adminId,timestamp,timestamp).run();
-        await writeAudit(env,"OWNER","CUSTOMER_ASSIGNED",{customerId,managerId,adminId});
-        await env.DB.prepare(`
-          INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
-          VALUES(?,?,?,?,?,?)
-        `).bind(crypto.randomUUID(),"OWNER","OWNER","CUSTOMER_ASSIGNED",
-          JSON.stringify({customerId,managerId,adminId}),timestamp).run();
+        const assignmentDetail = JSON.stringify({customerId,managerId,adminId});
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_customer_assignments
+              (customer_id,manager_id,admin_id,assigned_by,created_at,updated_at)
+            VALUES(?,?,?,'OWNER',?,?)
+            ON CONFLICT(customer_id) DO UPDATE SET
+              manager_id=excluded.manager_id,admin_id=excluded.admin_id,
+              assigned_by='OWNER',updated_at=excluded.updated_at
+          `).bind(customerId,managerId,adminId,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)")
+            .bind(timestamp,"OWNER","CUSTOMER_ASSIGNED",assignmentDetail),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            VALUES(?,?,?,?,?,?)
+          `).bind(crypto.randomUUID(),"OWNER","OWNER","CUSTOMER_ASSIGNED",assignmentDetail,timestamp)
+        ]);
         return json({success:true,assignment:{customer_id:customerId,manager_id:managerId,admin_id:adminId}});
       }catch(error){
         console.error("Owner customer assignment:",error);
@@ -3409,20 +3414,23 @@ export default {
         if (nextStarts !== null && nextEnds !== null && nextEnds <= nextStarts)
           return json({ success: false, message: "Invalid pricing rule dates" }, 400);
         const timestamp = now();
-        await env.DB.prepare(`
-          INSERT INTO plan_price_rules
-            (plan_id, special_price_minor, auto_discount_percent, starts_at, ends_at, is_active, updated_by, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, 'OWNER', ?)
-          ON CONFLICT(plan_id) DO UPDATE SET
-            special_price_minor=excluded.special_price_minor,
-            auto_discount_percent=excluded.auto_discount_percent,
-            starts_at=excluded.starts_at, ends_at=excluded.ends_at,
-            is_active=excluded.is_active, updated_by='OWNER', updated_at=excluded.updated_at
-        `).bind(planId, nextSpecial, nextPercent, nextStarts, nextEnds, nextActive, timestamp).run();
-        await writeAudit(env, "OWNER", "PLAN_PRICE_RULE_UPDATED", {
-          planId, specialPrice: nextSpecial, autoDiscountPercent: nextPercent,
-          startsAt: nextStarts, endsAt: nextEnds, isActive: nextActive
-        });
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO plan_price_rules
+              (plan_id, special_price_minor, auto_discount_percent, starts_at, ends_at, is_active, updated_by, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'OWNER', ?)
+            ON CONFLICT(plan_id) DO UPDATE SET
+              special_price_minor=excluded.special_price_minor,
+              auto_discount_percent=excluded.auto_discount_percent,
+              starts_at=excluded.starts_at, ends_at=excluded.ends_at,
+              is_active=excluded.is_active, updated_by='OWNER', updated_at=excluded.updated_at
+          `).bind(planId, nextSpecial, nextPercent, nextStarts, nextEnds, nextActive, timestamp),
+          env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)")
+            .bind(timestamp, "OWNER", "PLAN_PRICE_RULE_UPDATED", JSON.stringify({
+              planId, specialPrice: nextSpecial, autoDiscountPercent: nextPercent,
+              startsAt: nextStarts, endsAt: nextEnds, isActive: nextActive
+            }))
+        ]);
         return json({ success: true, pricing: {
           plan_id: planId, special_price_minor: nextSpecial,
           auto_discount_percent: nextPercent, starts_at: nextStarts,
