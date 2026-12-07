@@ -2221,7 +2221,7 @@ export default {
       const amount=Number(body.cost_per_gb_minor);
       const dateText=String(body.effective_date||"");
       if(!Number.isSafeInteger(amount)||amount<=0||amount>9000000000000) return json({success:false,message:"هزینه هر گیگابایت باید عدد صحیح مثبت به تومان باشد"},400);
-      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)) return json({success:false,message:"تاریخ شروع اعتبار معتبر نیست"},400);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return json({success:false,message:"تاریخ شروع اعتبار معتبر نیست"},400);
       const dateMs=Date.parse(dateText+"T00:00:00.000Z");
       if(!Number.isFinite(dateMs)||new Date(dateMs).toISOString().slice(0,10)!==dateText) return json({success:false,message:"تاریخ شروع اعتبار معتبر نیست"},400);
       const timestamp=now(),id=crypto.randomUUID(),effectiveFrom=Math.floor(dateMs/1000);
