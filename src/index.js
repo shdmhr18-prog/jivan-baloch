@@ -2011,7 +2011,8 @@ export default {
       "/api/owner/discounts",
       "/api/owner/customers",
       "/api/owner/orders",
-      "/api/owner/assignments"
+      "/api/owner/assignments",
+      "/api/owner/tickets"
     ];
 
     const isOwnerRoute =
@@ -2022,11 +2023,166 @@ export default {
       path.startsWith("/api/owner/discounts/") ||
       path.startsWith("/api/owner/customers/") ||
       path.startsWith("/api/owner/orders/") ||
-      path.startsWith("/api/owner/assignments/");
+      path.startsWith("/api/owner/assignments/") ||
+      path.startsWith("/api/owner/tickets/");
 
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
+    }
+
+    // OWNER SUPPORT TICKET COMMAND CENTER
+    if (path === "/api/owner/tickets" && method === "GET") {
+      try {
+        const { limit, offset } = pageParams(url);
+        const status = String(url.searchParams.get("status") || "").trim();
+        const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+        const where = [];
+        const values = [];
+        if (status && ["open", "closed"].includes(status)) {
+          where.push("t.status = ?");
+          values.push(status);
+        }
+        if (q) {
+          where.push("(t.id LIKE ? OR t.subject LIKE ? OR c.email LIKE ? OR c.display_name LIKE ?)");
+          const term = "%" + q + "%";
+          values.push(term, term, term, term);
+        }
+        const clause = where.length ? "WHERE " + where.join(" AND ") : "";
+        const [rows, count] = await Promise.all([
+          env.DB.prepare(`
+            SELECT t.id, t.customer_id, t.subject, t.category, t.status,
+              t.created_at, t.updated_at, c.email AS customer_email,
+              c.display_name AS customer_name,
+              (SELECT COUNT(*) FROM support_messages m WHERE m.ticket_id=t.id) AS message_count,
+              (SELECT MAX(created_at) FROM support_messages m WHERE m.ticket_id=t.id) AS last_message_at
+            FROM support_tickets t
+            LEFT JOIN customers c ON c.id=t.customer_id
+            ${clause}
+            ORDER BY CASE WHEN t.status='open' THEN 0 ELSE 1 END, t.updated_at DESC
+            LIMIT ? OFFSET ?
+          `).bind(...values, limit, offset).all(),
+          env.DB.prepare(`
+            SELECT COUNT(*) AS total FROM support_tickets t
+            LEFT JOIN customers c ON c.id=t.customer_id
+            ${clause}
+          `).bind(...values).first()
+        ]);
+        return json({ success: true, tickets: rows.results || [], total: Number(count?.total || 0), limit, offset });
+      } catch (error) {
+        console.error("Owner ticket list:", error);
+        return json({ success: false, message: "فهرست تیکت‌ها دریافت نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/tickets/") && path.endsWith("/messages") && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      let ticketId;
+      try { ticketId = decodeURIComponent(path.slice("/api/owner/tickets/".length, -"/messages".length)); }
+      catch { return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400); }
+      if (!ticketId || ticketId.includes("/")) return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
+      const body = await readJson(request);
+      const message = typeof body?.body === "string" ? body.body.trim() : "";
+      if (!message || message.length > 5000) return json({ success: false, message: "متن پاسخ باید بین ۱ تا ۵۰۰۰ کاراکتر باشد" }, 400);
+      try {
+        const ticket = await env.DB.prepare("SELECT id, status FROM support_tickets WHERE id=?").bind(ticketId).first();
+        if (!ticket) return json({ success: false, message: "تیکت پیدا نشد" }, 404);
+        if (ticket.status !== "open") return json({ success: false, message: "ابتدا تیکت را باز کنید تا پاسخ ارسال شود" }, 409);
+        const timestamp = now(), messageId = crypto.randomUUID();
+        const detail = { ticketId, messageId };
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
+            SELECT ?, id, 'staff', 'OWNER', ?, ?
+            FROM support_tickets WHERE id=? AND status='open'
+          `).bind(messageId, message, timestamp, ticketId),
+          env.DB.prepare(`
+            UPDATE support_tickets SET updated_at=?
+            WHERE id=? AND status='open'
+              AND EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, ticketId, messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'OWNER_TICKET_REPLY', ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, JSON.stringify(detail), messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_TICKET_REPLY', ?, ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(crypto.randomUUID(), JSON.stringify(detail), timestamp, messageId, ticketId)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت تیکت تغییر کرده؛ دوباره بارگذاری کن" }, 409);
+        return json({ success: true, message: "پاسخ مالک ارسال شد", sentMessage: {
+          id: messageId, ticket_id: ticketId, sender_type: "staff", sender_id: "OWNER",
+          body: message, created_at: timestamp
+        } }, 201);
+      } catch (error) {
+        console.error("Owner ticket reply:", error);
+        return json({ success: false, message: "ارسال پاسخ انجام نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/tickets/") && method === "GET" && !path.endsWith("/messages")) {
+      let ticketId;
+      try { ticketId = decodeURIComponent(path.slice("/api/owner/tickets/".length)); }
+      catch { return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400); }
+      if (!ticketId || ticketId.includes("/")) return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
+      try {
+        const ticket = await env.DB.prepare(`
+          SELECT t.*, c.email AS customer_email, c.display_name AS customer_name
+          FROM support_tickets t LEFT JOIN customers c ON c.id=t.customer_id
+          WHERE t.id=?
+        `).bind(ticketId).first();
+        if (!ticket) return json({ success: false, message: "تیکت پیدا نشد" }, 404);
+        const messages = await env.DB.prepare(`
+          SELECT id, ticket_id, sender_type, sender_id, body, created_at
+          FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC
+        `).bind(ticketId).all();
+        return json({ success: true, ticket, messages: messages.results || [] });
+      } catch (error) {
+        console.error("Owner ticket detail:", error);
+        return json({ success: false, message: "جزئیات تیکت دریافت نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/tickets/") && method === "PATCH" && !path.endsWith("/messages")) {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      let ticketId;
+      try { ticketId = decodeURIComponent(path.slice("/api/owner/tickets/".length)); }
+      catch { return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400); }
+      if (!ticketId || ticketId.includes("/")) return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
+      const body = await readJson(request);
+      if (!body || !["open", "closed"].includes(body.status))
+        return json({ success: false, message: "وضعیت تیکت باید باز یا بسته باشد" }, 400);
+      try {
+        const ticket = await env.DB.prepare("SELECT id, status FROM support_tickets WHERE id=?").bind(ticketId).first();
+        if (!ticket) return json({ success: false, message: "تیکت پیدا نشد" }, 404);
+        if (ticket.status === body.status)
+          return json({ success: true, unchanged: true, message: "وضعیت تیکت از قبل همین است" });
+        const timestamp = now(), detail = { ticketId, oldStatus: ticket.status, status: body.status };
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE support_tickets SET status=?, updated_at=? WHERE id=? AND status=?")
+            .bind(body.status, timestamp, ticketId, ticket.status),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'OWNER_TICKET_STATUS_CHANGED', ?
+            WHERE EXISTS (SELECT 1 FROM support_tickets WHERE id=? AND status=?)
+          `).bind(timestamp, JSON.stringify(detail), ticketId, body.status),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_TICKET_STATUS_CHANGED', ?, ?
+            WHERE EXISTS (SELECT 1 FROM support_tickets WHERE id=? AND status=?)
+          `).bind(crypto.randomUUID(), JSON.stringify(detail), timestamp, ticketId, body.status)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت تیکت هم‌زمان تغییر کرده؛ دوباره تلاش کن" }, 409);
+        return json({ success: true, message: body.status === "closed" ? "تیکت بسته شد" : "تیکت دوباره باز شد" });
+      } catch (error) {
+        console.error("Owner ticket status:", error);
+        return json({ success: false, message: "تغییر وضعیت تیکت انجام نشد" }, 500);
+      }
     }
 
     if (path === "/api/owner/settings" && method === "GET") {
