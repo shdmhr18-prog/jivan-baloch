@@ -1456,10 +1456,11 @@ export default {
               WHERE role='ADMIN' AND manager_id=?
             `).bind(staff.id).first(),
             env.DB.prepare(`
-              SELECT COALESCE(SUM(amount_minor),0) total
-              FROM orders
-              WHERE status='paid' AND paid_at IS NOT NULL
-            `).first()
+              SELECT COALESCE(SUM(o.amount_minor),0) total
+              FROM orders o
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+            `).bind(staff.id).first()
           ]);
 
           return json({
@@ -1523,7 +1524,7 @@ export default {
         if (path === "/api/manager/customers" && method === "GET") {
           const { page, limit, offset } = pageParams(url);
           const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
-          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=customers.id AND a.manager_id=?)";
+          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.manager_id=?)";
           const values = [staff.id];
           if (q) {
             where += " AND (phone LIKE ? OR display_name LIKE ? OR email LIKE ?)";
@@ -1629,8 +1630,8 @@ export default {
             SELECT t.*, c.phone, c.display_name
             FROM support_tickets t
             LEFT JOIN customers c ON c.id=t.customer_id
-            WHERE t.id=?
-          `).bind(id).first();
+            WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)
+          `).bind(id,staff.id).first();
 
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
 
@@ -1663,8 +1664,9 @@ export default {
           }
 
           const ticket = await env.DB.prepare(`
-            SELECT id, status FROM support_tickets WHERE id=?
-          `).bind(id).first();
+            SELECT id, status FROM support_tickets
+            WHERE id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.manager_id=?)
+          `).bind(id,staff.id).first();
 
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
           if (ticket.status !== "open") return json({ success: false, message: "Ticket is closed" }, 409);
@@ -1698,7 +1700,8 @@ export default {
 
           const result = await env.DB.prepare(`
             UPDATE support_tickets SET status=?, updated_at=? WHERE id=?
-          `).bind(body.status, now(), id).run();
+              AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.manager_id=?)
+          `).bind(body.status, now(), id, staff.id).run();
 
           if (!result.meta?.changes) return json({ success: false, message: "Ticket not found" }, 404);
 
