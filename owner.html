@@ -340,7 +340,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     <div class="panel">
      <div class="panel-head">
       <h2>وضعیت کلی سامانه</h2>
-      <button class="btn secondary" id="refreshAll">↻ به‌روزرسانی</button>
+      <div class="actions"><small class="muted" id="overviewUpdated">آخرین دریافت: هنوز انجام نشده</small><button class="btn secondary" id="refreshAll">↻ به‌روزرسانی</button></div>
      </div>
      <div class="grid">
       <div class="stat span-3"><span>کل مشتریان</span><strong id="customers">—</strong><small>حساب‌های ثبت‌شده</small></div>
@@ -832,9 +832,13 @@ async function loadOverview(){
 async function refreshAll(){
  if(dashboardLoading)return;
  dashboardLoading=true;
+ const button=$("refreshAll");
+ button.disabled=true;
+ button.textContent="در حال دریافت...";
  $("connection").textContent="در حال دریافت اطلاعات از سرور...";
  try{
   await loadOverview();
+  $("overviewUpdated").textContent="آخرین دریافت: "+new Date().toLocaleString("fa-IR");
   $("connection").textContent="● اتصال برقرار است؛ اطلاعات داشبورد به‌روزرسانی شد.";
   $("connection").style.borderColor="#287b5c";
   $("connection").style.color="#b8ffe0";
@@ -845,6 +849,8 @@ async function refreshAll(){
   toast(error.message,false);
  }finally{
   dashboardLoading=false;
+  button.disabled=false;
+  button.textContent="↻ به‌روزرسانی";
  }
 }
 
