@@ -1791,6 +1791,7 @@ export default {
     const ownerRoutes = [
       "/api/owner/overview",
       "/api/owner/settings",
+      "/api/owner/security",
       "/api/owner/staff",
       "/api/owner/managers",
       "/api/owner/audit",
@@ -1839,6 +1840,59 @@ export default {
         await writeAudit(env, "OWNER", "SITE_SETTINGS_UPDATED", { keys: entries.map(([key]) => key) });
         return json({ success: true, updated: entries.map(([key]) => key) });
       } catch (error) { console.error("Owner settings save:", error); return json({ success: false, message: "ذخیره تنظیمات انجام نشد" }, 500); }
+    }
+
+    // OWNER SECURITY CENTER
+    if (path === "/api/owner/security" && method === "GET") {
+      try {
+        const events = await env.DB.prepare("SELECT id, actor_type, actor_id, event_type, ip_address, detail, created_at FROM security_events ORDER BY created_at DESC LIMIT 100").all();
+        const staffSessions = await env.DB.prepare(`
+          SELECT a.id AS staff_id, a.email, a.role,
+            COUNT(CASE WHEN s.revoked=0 AND s.expires_at>? THEN 1 END) AS active_sessions,
+            MAX(s.created_at) AS latest_login
+          FROM staff_accounts a LEFT JOIN staff_sessions s ON s.staff_id=a.id
+          GROUP BY a.id, a.email, a.role ORDER BY a.role, a.email
+        `).bind(now()).all();
+        const ownerSessions = await env.DB.prepare("SELECT id, created_at, expires_at FROM owner_sessions WHERE expires_at>? ORDER BY created_at DESC").bind(now()).all();
+        return json({ success: true, events: events.results || [], staff: staffSessions.results || [], ownerSessions: ownerSessions.results || [] });
+      } catch (error) {
+        console.error("Owner security center:", error);
+        return json({ success: false, message: "اطلاعات امنیتی دریافت نشد" }, 500);
+      }
+    }
+
+    if (path === "/api/owner/security" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      const body = await readJson(request);
+      if (!body || typeof body.action !== "string") return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+      const timestamp = now();
+      try {
+        if (body.action === "revoke_staff_sessions") {
+          const staffId = String(body.staffId || "").trim();
+          if (!staffId || staffId.length > 128) return json({ success: false, message: "شناسه کارمند معتبر نیست" }, 400);
+          const staff = await env.DB.prepare("SELECT id, email, role FROM staff_accounts WHERE id=?").bind(staffId).first();
+          if (!staff) return json({ success: false, message: "کارمند پیدا نشد" }, 404);
+          const result = await env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND revoked=0").bind(staffId).run();
+          const count = Number(result.meta?.changes || 0);
+          await writeAudit(env, "OWNER", "STAFF_SESSIONS_REVOKED", { staffId, email: staff.email, role: staff.role });
+          await env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','STAFF_SESSIONS_REVOKED',?,?)").bind(crypto.randomUUID(), JSON.stringify({ staffId, email: staff.email, role: staff.role }), timestamp).run();
+          return json({ success: true, revoked: count, message: "نشست‌های کارمند لغو شد" });
+        }
+        if (body.action === "revoke_other_owner_sessions") {
+          const token = getCookie(request, "jb_owner");
+          if (!token) return json({ success: false, message: "نشست مالک پیدا نشد" }, 401);
+          const currentHash = await tokenHash(token);
+          const result = await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>?").bind(currentHash).run();
+          const count = Number(result.meta?.changes || 0);
+          await writeAudit(env, "OWNER", "OTHER_OWNER_SESSIONS_REVOKED", { count });
+          await env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','OTHER_OWNER_SESSIONS_REVOKED',?,?)").bind(crypto.randomUUID(), JSON.stringify({ count }), timestamp).run();
+          return json({ success: true, revoked: count, message: "نشست‌های دیگر مالک لغو شد؛ نشست فعلی فعال ماند" });
+        }
+        return json({ success: false, message: "عملیات امنیتی ناشناخته است" }, 400);
+      } catch (error) {
+        console.error("Owner security action:", error);
+        return json({ success: false, message: "عملیات امنیتی انجام نشد" }, 500);
+      }
     }
 
     // OWNER DISCOUNTS: CRUD, eligibility rules and live usage reporting.
