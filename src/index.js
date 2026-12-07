@@ -2060,7 +2060,7 @@ export default {
           created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
         )`).run();
         await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
-        const [orders, discounts, expenses] = await Promise.all([
+        const [orders, discounts, expenses, planSales, customerSales] = await Promise.all([
           env.DB.prepare(`
             SELECT
               COUNT(*) AS total_orders,
@@ -2096,7 +2096,45 @@ export default {
             FROM owner_expenses
             WHERE deleted_at IS NULL AND currency='TOMAN'
               AND (? IS NULL OR expense_date>=?) AND (? IS NULL OR expense_date<?)
-          `).bind(fromTs, fromTs, toExclusive, toExclusive).first()
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).first(),
+          env.DB.prepare(`
+            WITH paid_lines AS (
+              SELECT o.id AS order_id,
+                COALESCE(gi.plan_id,o.plan_id) AS plan_id,
+                COALESCE(gi.plan_title,p.title,'پلن حذف‌شده') AS plan_title,
+                COALESCE(gi.quantity,1) AS quantity,
+                COALESCE(gi.line_total,o.amount_minor) AS revenue_minor,
+                COALESCE(p.quota_bytes,0) AS quota_bytes
+              FROM orders o
+              LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
+              LEFT JOIN plans p ON p.id=COALESCE(gi.plan_id,o.plan_id)
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
+                AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
+            )
+            SELECT plan_id,plan_title,COUNT(DISTINCT order_id) AS paid_orders,
+              SUM(quantity) AS units_sold,SUM(revenue_minor) AS revenue_minor,
+              SUM(quantity*quota_bytes) AS quota_bytes_sold
+            FROM paid_lines
+            GROUP BY plan_id,plan_title
+            ORDER BY revenue_minor DESC,units_sold DESC LIMIT 100
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).all(),
+          env.DB.prepare(`
+            WITH paid_lines AS (
+              SELECT o.id AS order_id,o.customer_id,
+                COALESCE(gi.line_total,o.amount_minor) AS revenue_minor
+              FROM orders o
+              LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
+                AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
+            )
+            SELECT c.id AS customer_id,c.email,c.display_name,
+              COUNT(DISTINCT paid_lines.order_id) AS paid_orders,
+              SUM(paid_lines.revenue_minor) AS revenue_minor
+            FROM paid_lines
+            JOIN customers c ON c.id=paid_lines.customer_id
+            GROUP BY c.id,c.email,c.display_name
+            ORDER BY revenue_minor DESC LIMIT 100
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).all()
         ]);
         const paidAmount = Number(orders?.paid_amount || 0);
         return json({
@@ -2106,6 +2144,8 @@ export default {
           orders: orders || {},
           discounts: discounts || {},
           expenses: expenses || {},
+          salesByPlan: planSales.results || [],
+          salesByCustomer: customerSales.results || [],
           recorded: {
             paidOrderAmountExcludingRefundMarkedStatus: paidAmount,
             operatingProfitBeforeUnrecordedCosts: paidAmount - Number(expenses?.expense_amount || 0)
