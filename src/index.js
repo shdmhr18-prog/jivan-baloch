@@ -2052,8 +2052,7 @@ export default {
             env.DB.prepare(`
               SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
               FROM orders WHERE status='paid' AND paid_at IS NOT NULL
-                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=orders.customer_id AND a.manager_id=?)
-            `).bind(staff.id).first(),
+            `).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
