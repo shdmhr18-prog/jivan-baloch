@@ -507,6 +507,12 @@ function safe(value){
  }[c]));
 }
 
+function localDateTime(value){
+ const d=new Date(Number(value)*1000);
+ const pad=n=>String(n).padStart(2,"0");
+ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+
 function number(value){
  const n=Number(value??0);
  return Number.isFinite(n)?n.toLocaleString("fa-IR"):"۰";
@@ -717,8 +723,8 @@ async function loadPlans(){
       <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
       <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
-      <td><input type="datetime-local" id="pricestart-${safe(p.id)}" value="${p.price_starts_at?new Date(Number(p.price_starts_at)*1000).toISOString().slice(0,16):""}"></td>
-      <td><input type="datetime-local" id="priceend-${safe(p.id)}" value="${p.price_ends_at?new Date(Number(p.price_ends_at)*1000).toISOString().slice(0,16):""}"></td>
+      <td><input type="datetime-local" id="pricestart-${safe(p.id)}" value="${p.price_starts_at?localDateTime(p.price_starts_at):""}"></td>
+      <td><input type="datetime-local" id="priceend-${safe(p.id)}" value="${p.price_ends_at?localDateTime(p.price_ends_at):""}"></td>
       <td>${Number(p.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
       <td>
        <div class="actions">
