@@ -298,6 +298,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
    <button class="active" data-tab="overview"><span class="nav-icon">⌂</span>نمای کلی</button>
    <button data-tab="preview"><span class="nav-icon">◉</span>نمایش سایت</button>
    <button data-tab="plans"><span class="nav-icon">◇</span>پلن‌ها و قیمت</button>
+   <button data-tab="discounts"><span class="nav-icon">٪</span>تخفیف‌ها و کوپن</button>
    <button data-tab="staff"><span class="nav-icon">♟</span>مدیریت تیم</button>
    <button data-tab="reports"><span class="nav-icon">▤</span>گزارش‌ها</button>
   </nav>
@@ -397,6 +398,38 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       <button class="btn secondary" id="reloadPlans">↻ بارگذاری مجدد</button>
      </div>
      <div id="plansArea" class="table-wrap"><div class="empty">در حال دریافت پلن‌ها...</div></div>
+    </div>
+   </section>
+
+   <section id="tab-discounts" class="tab">
+    <div class="heading">
+     <div class="eyebrow">DISCOUNT COMMAND</div>
+     <h1>مدیریت <span>تخفیف‌ها و کوپن‌ها</span></h1>
+     <p>کدهای تخفیف را بساز، محدودیت تعیین کن، فوراً فعال یا غیرفعال کن و میزان استفاده را ببین.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>ساخت تخفیف جدید</h2><span class="pill">اتصال مستقیم به دیتابیس</span></div>
+     <form id="discountForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="discountCode">کد تخفیف</label><input id="discountCode" maxlength="32" placeholder="مثلاً NEX20" required></div>
+       <div><label class="field-label" for="discountType">نوع تخفیف</label><select id="discountType"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></div>
+       <div><label class="field-label" for="discountValue">مقدار تخفیف</label><input id="discountValue" type="number" min="1" max="100" required></div>
+       <div><label class="field-label" for="discountMin">حداقل مبلغ خرید (تومان)</label><input id="discountMin" type="number" min="0" value="0"></div>
+       <div><label class="field-label" for="discountCap">سقف مبلغ تخفیف (تومان، اختیاری)</label><input id="discountCap" type="number" min="1" placeholder="بدون سقف"></div>
+       <div><label class="field-label" for="discountMaxUses">حداکثر دفعات استفاده (اختیاری)</label><input id="discountMaxUses" type="number" min="1" placeholder="نامحدود"></div>
+       <div><label class="field-label" for="discountPerCustomer">محدودیت هر مشتری (اختیاری)</label><input id="discountPerCustomer" type="number" min="1" placeholder="نامحدود"></div>
+       <div><label class="field-label" for="discountStarts">شروع تخفیف (اختیاری)</label><input id="discountStarts" type="datetime-local"></div>
+       <div><label class="field-label" for="discountExpires">پایان تخفیف (اختیاری)</label><input id="discountExpires" type="datetime-local"></div>
+       <div><label class="field-label" for="discountPlans">شناسه پلن‌ها (با کاما، در صورت انتخاب پلن‌های خاص)</label><input id="discountPlans" placeholder="خالی بماند = همه پلن‌ها"></div>
+       <div><label class="field-label" for="discountCustomers">شناسه مشتریان (با کاما، اختیاری)</label><input id="discountCustomers" placeholder="خالی بماند = همه مشتریان"></div>
+      </div>
+      <p class="muted">اگر شناسه پلن وارد کنی، تخفیف فقط روی همان پلن‌ها اعمال می‌شود. در غیر این صورت همه پلن‌ها مشمول هستند. محدودیت مشتری نیز در صورت واردکردن شناسه‌ها فعال می‌شود.</p>
+      <div class="form-actions"><button class="btn" id="createDiscountButton" type="submit">＋ ساخت و فعال‌سازی تخفیف</button></div>
+     </form>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست تخفیف‌ها و آمار استفاده</h2><button class="btn secondary" id="reloadDiscounts">↻ به‌روزرسانی</button></div>
+     <div id="discountsArea" class="table-wrap"><div class="empty">برای دریافت تخفیف‌ها، این بخش را باز کن.</div></div>
     </div>
    </section>
 
@@ -563,6 +596,7 @@ const titles={
  overview:"داشبورد مرکزی مالک",
  preview:"پیش‌نمایش سایت",
  plans:"مدیریت پلن‌ها و قیمت‌ها",
+ discounts:"مدیریت تخفیف‌ها و کوپن‌ها",
  staff:"مدیریت تیم",
  reports:"گزارش فعالیت"
 };
@@ -578,6 +612,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   $("pageTitle").textContent=titles[tab];
 
   if(tab==="plans")loadPlans();
+  if(tab==="discounts")loadDiscounts();
   if(tab==="staff")loadStaff();
   if(tab==="reports")loadAudit();
   if(tab==="preview")loadSitePreview();
@@ -704,6 +739,84 @@ async function loadPlans(){
   area.innerHTML='<div class="empty">خطا در دریافت پلن‌ها: '+safe(error.message)+'</div>';
  }
 }
+
+async function loadDiscounts(){
+ const area=$("discountsArea");
+ area.innerHTML='<div class="empty">در حال دریافت کدهای تخفیف...</div>';
+ try{
+  const data=await api("/owner/discounts");
+  const list=data.discounts||[];
+  if(!list.length){area.innerHTML='<div class="empty">هنوز کد تخفیفی ساخته نشده است.</div>';return;}
+  area.innerHTML=`
+   <table>
+    <thead><tr><th>کد</th><th>نوع و مقدار</th><th>حداقل خرید</th><th>استفاده</th><th>مجموع تخفیف</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+    <tbody>${list.map(d=>`
+     <tr>
+      <td><b>${safe(d.code)}</b></td>
+      <td>${d.discount_type==="percent"?number(d.discount_value)+"٪":toman(d.discount_value)}</td>
+      <td>${toman(d.min_order_minor)}</td>
+      <td>${number(d.usage_count)} ${d.max_uses?"/ "+number(d.max_uses):"/ نامحدود"}</td>
+      <td>${toman(d.total_discount_minor)}</td>
+      <td>${Number(d.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
+      <td><button class="btn ${Number(d.is_active)===1?"danger":"success"}" data-discount-id="${safe(d.id)}" data-discount-active="${Number(d.is_active)===1?1:0}">${Number(d.is_active)===1?"غیرفعال‌کردن فوری":"فعال‌سازی"}</button></td>
+     </tr>
+    `).join("")}</tbody>
+   </table>`;
+  area.querySelectorAll("[data-discount-id]").forEach(button=>{
+   button.addEventListener("click",()=>toggleDiscount(button.dataset.discountId,button.dataset.discountActive==="1"));
+  });
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت تخفیف‌ها: '+safe(error.message)+'</div>';}
+}
+
+async function toggleDiscount(id,active){
+ if(!confirm(active?"این کد تخفیف فوراً غیرفعال شود؟":"این کد تخفیف فعال شود؟"))return;
+ try{
+  await api("/owner/discounts/"+encodeURIComponent(id),{
+   method:"PATCH",body:JSON.stringify({is_active:active?0:1})
+  });
+  toast("وضعیت کد تخفیف تغییر کرد.");
+  await loadDiscounts();
+ }catch(error){toast(error.message,false);}
+}
+
+$("discountForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=$("createDiscountButton");
+ const type=$("discountType").value;
+ const value=Number($("discountValue").value);
+ if(!Number.isSafeInteger(value)||value<1||(type==="percent"&&value>100)){
+  toast(type==="percent"?"درصد تخفیف باید بین ۱ تا ۱۰۰ باشد.":"مبلغ تخفیف معتبر نیست.",false);return;
+ }
+ const toTimestamp=id=>{const v=$(id).value;return v?Math.floor(new Date(v).getTime()/1000):null;};
+ const starts=toTimestamp("discountStarts"),expires=toTimestamp("discountExpires");
+ if(starts&&expires&&expires<=starts){toast("زمان پایان باید بعد از زمان شروع باشد.",false);return;}
+ const splitIds=id=>$(id).value.split(",").map(x=>x.trim()).filter(Boolean);
+ const planIds=splitIds("discountPlans"),customerIds=splitIds("discountCustomers");
+ button.disabled=true;
+ try{
+  await api("/owner/discounts",{
+   method:"POST",
+   body:JSON.stringify({
+    code:$("discountCode").value.trim().toUpperCase(),
+    discount_type:type,discount_value:value,
+    min_order_minor:Number($("discountMin").value||0),
+    max_discount_minor:$("discountCap").value||null,
+    max_uses:$("discountMaxUses").value||null,
+    per_customer_limit:$("discountPerCustomer").value||null,
+    starts_at:starts,expires_at:expires,
+    applies_to_all:planIds.length===0,
+    plan_ids:planIds,customer_ids:customerIds
+   })
+  });
+  $("discountForm").reset();
+  $("discountMin").value="0";
+  toast("کد تخفیف ساخته و فعال شد.");
+  await loadDiscounts();
+ }catch(error){toast(error.message,false);}
+ finally{button.disabled=false;}
+});
+
+$("reloadDiscounts").addEventListener("click",loadDiscounts);
 
 async function savePlan(id){
  const input=$("price-"+id);
