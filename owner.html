@@ -307,6 +307,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
    <button data-tab="staff"><span class="nav-icon">♟</span>مدیریت تیم</button>
    <button data-tab="reports"><span class="nav-icon">▤</span>گزارش‌ها</button>
    <button data-tab="site"><span class="nav-icon">⚙</span>تنظیمات سایت</button>
+   <button data-tab="security"><span class="nav-icon">♜</span>امنیت و نشست‌ها</button>
   </nav>
   <div class="side-bottom">
    <div class="owner-card">
@@ -585,6 +586,13 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     </div>
    </section>
 
+   <section id="tab-security" class="tab">
+    <div class="heading"><div class="eyebrow">SECURITY COMMAND</div><h1>مرکز <span>امنیت و نشست‌ها</span></h1><p>رویدادهای امنیتی را بررسی کن و در صورت نیاز دسترسی نشست‌های کارکنان را فوراً لغو کن.</p></div>
+    <div class="panel"><div class="panel-head"><h2>نشست‌های کارکنان</h2><button class="btn secondary" id="reloadSecurity">↻ به‌روزرسانی</button></div><div id="securityStaffArea" class="table-wrap"><div class="empty">در حال دریافت نشست‌ها...</div></div></div>
+    <div class="panel"><div class="panel-head"><h2>نشست‌های دیگر مالک</h2><button class="btn danger" id="revokeOtherOwnerSessions">لغو همه نشست‌های دیگر</button></div><div id="ownerSessionsArea" class="table-wrap"><div class="empty">در حال دریافت نشست‌ها...</div></div><p class="muted">نشست فعلی که با آن وارد هستی فعال می‌ماند.</p></div>
+    <div class="panel"><div class="panel-head"><h2>آخرین رویدادهای امنیتی</h2></div><div id="securityEventsArea" class="table-wrap"><div class="empty">در حال دریافت رویدادها...</div></div></div>
+   </section>
+
    <section id="tab-reports" class="tab">
     <div class="heading">
      <div class="eyebrow">AUDIT LOG</div>
@@ -733,7 +741,8 @@ const titles={
  customers:"مدیریت مشتریان",
  orders:"مدیریت سفارش‌ها",
  reports:"گزارش فعالیت",
- site:"تنظیمات سایت"
+ site:"تنظیمات سایت",
+ security:"مرکز امنیت و نشست‌ها"
 };
 
 document.querySelectorAll("[data-tab]").forEach(button=>{
@@ -748,6 +757,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
 
   if(tab==="plans")loadPlans();
   if(tab==="site")loadSiteSettings().catch(error=>toast(error.message,false));
+  if(tab==="security")loadSecurityCenter().catch(error=>toast(error.message,false));
   if(tab==="discounts")loadDiscounts();
   if(tab==="customers")loadCustomers(0);
   if(tab==="orders")loadOrders(0);
@@ -1335,6 +1345,24 @@ async function loadAudit(){
   area.innerHTML='<div class="empty">خطا در دریافت گزارش‌ها: '+safe(error.message)+'</div>';
  }
 }
+
+async function loadSecurityCenter(){
+ const data=await api("/owner/security"),staff=data.staff||[],owners=data.ownerSessions||[],events=data.events||[];
+ $("securityStaffArea").innerHTML=staff.length?'<table><thead><tr><th>کارمند</th><th>نقش</th><th>نشست فعال</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody>'+staff.map(x=>'<tr><td>'+safe(x.email)+'</td><td>'+safe(x.role)+'</td><td>'+number(x.active_sessions)+'</td><td>'+(x.latest_login?safe(new Date(Number(x.latest_login)*1000).toLocaleString("fa-IR")):"—")+'</td><td><button class="btn danger" data-revoke-staff="'+safe(x.staff_id)+'">لغو نشست‌ها</button></td></tr>').join("")+'</tbody></table>':'<div class="empty">کارمندی ثبت نشده است.</div>';
+ $("ownerSessionsArea").innerHTML=owners.length?'<table><thead><tr><th>شناسه نشست</th><th>زمان ایجاد</th><th>انقضا</th></tr></thead><tbody>'+owners.map(x=>'<tr><td>'+safe(String(x.id).slice(0,8))+'…</td><td>'+safe(new Date(Number(x.created_at)*1000).toLocaleString("fa-IR"))+'</td><td>'+safe(new Date(Number(x.expires_at)*1000).toLocaleString("fa-IR"))+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">نشست دیگری برای مالک ثبت نشده است.</div>';
+ $("securityEventsArea").innerHTML=events.length?'<table><thead><tr><th>زمان</th><th>نوع رویداد</th><th>عامل</th><th>جزئیات</th></tr></thead><tbody>'+events.map(x=>'<tr><td>'+safe(new Date(Number(x.created_at)*1000).toLocaleString("fa-IR"))+'</td><td>'+safe(x.event_type)+'</td><td>'+safe(x.actor_type)+': '+safe(x.actor_id||"—")+'</td><td>'+safe(x.detail||"—")+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">رویداد امنیتی ثبت نشده است.</div>';
+ document.querySelectorAll("[data-revoke-staff]").forEach(button=>button.addEventListener("click",async()=>{
+  if(!confirm("تمام نشست‌های این کارمند لغو شود؟"))return;
+  button.disabled=true;try{const result=await api("/owner/security",{method:"POST",body:JSON.stringify({action:"revoke_staff_sessions",staffId:button.dataset.revokeStaff})});toast(result.message||"نشست‌ها لغو شد.");await loadSecurityCenter();}catch(e){toast(e.message,false);}finally{button.disabled=false;}
+ }));
+}
+$("reloadSecurity").addEventListener("click",()=>loadSecurityCenter().catch(e=>toast(e.message,false)));
+$("revokeOtherOwnerSessions").addEventListener("click",async()=>{
+ if(!confirm("همه نشست‌های دیگر مالک لغو شوند؟ نشست فعلی فعال می‌ماند."))return;
+ const b=$("revokeOtherOwnerSessions");b.disabled=true;
+ try{const result=await api("/owner/security",{method:"POST",body:JSON.stringify({action:"revoke_other_owner_sessions"})});toast(result.message||"نشست‌ها لغو شد.");await loadSecurityCenter();}
+ catch(e){toast(e.message,false);}finally{b.disabled=false;}
+});
 
 async function loadSiteSettings(){
  const data=await api("/owner/settings"),s=data.settings||{};
