@@ -371,7 +371,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
 
     <div class="panel">
      <div class="panel-head"><h2>دسترسی‌های موجود در این نسخه</h2></div>
-     <p class="muted">مدیریت پلن‌ها و قیمت‌ها، ساخت و مسدودسازی حساب کارکنان، مشاهده گزارش فعالیت و پیش‌نمایش سایت در این پنل متصل هستند. مدیریت مستقیم مشتریان، سفارش‌ها و تیکت‌های پشتیبانی هنوز به APIهای اختصاصی مالک در سرور نیاز دارد.</p>
+     <p class="muted">اتصال‌های فعال این مرکز: مدیریت پلن و قیمت، تخفیف و کوپن، جست‌وجو و پرونده مشتریان، تخصیص مشتری به تیم، مشاهده و لغو امن سفارش‌های پرداخت‌نشده، مدیریت مدیرها و ادمین‌ها، مجوزهای اختصاصی، تنظیمات سایت، گزارش‌ها و کنترل نشست‌های امنیتی. مدیریت مستقل تیکت‌های پشتیبانی از پنل مالک هنوز در این نسخه اضافه نشده است؛ ابزارهای پشتیبانی کارکنان و مشتریان جداگانه هستند.</p>
     </div>
    </section>
 
@@ -1304,13 +1304,26 @@ let selectedPermissionStaffId=null;
 async function loadStaffPermissions(id){
  selectedPermissionStaffId=id;
  $("staffPermissionPanel").hidden=false;
-  $("staffPermissionsArea").innerHTML=(data.permissions||[]).map(p=>'<label class="permission-option"><input type="checkbox" data-permission-key="'+safe(p.key)+'" '+(p.enabled?"checked":"")+' '+(data.staff.role==="ADMIN"&&p.key==="staff.admins.manage"?"disabled":"")+'><span>'+safe(p.label)+(data.staff.role==="ADMIN"&&p.key==="staff.admins.manage"?" · فقط مدیر":"")+'</span></label>').join("");
+ $("staffPermissionTarget").textContent="در حال دریافت مجوزها...";
+ $("staffPermissionsArea").innerHTML='<div class="empty">در حال دریافت مجوزهای اختصاصی...</div>';
+ $("saveStaffPermissions").disabled=true;
  try{
   const data=await api("/owner/staff/"+encodeURIComponent(id)+"/permissions");
+  if(!data.staff)throw new Error("اطلاعات کارمند دریافت نشد");
   $("staffPermissionTarget").textContent=data.staff.email+" · "+(data.staff.role==="MANAGER"?"مدیر":"ادمین");
-  $("staffPermissionsArea").innerHTML=(data.permissions||[]).map(p=>'<label class="permission-option"><input type="checkbox" data-permission-key="'+safe(p.key)+'" '+(p.enabled?"checked":"")+'><span>'+safe(p.label)+'</span></label>').join("");
+  $("staffPermissionsArea").innerHTML=(data.permissions||[]).map(p=>{
+   const restricted=data.staff.role==="ADMIN"&&p.key==="staff.admins.manage";
+   return '<label class="permission-option"><input type="checkbox" data-permission-key="'+safe(p.key)+'" '+(p.enabled?"checked":"")+' '+(restricted?"disabled":"")+'><span>'+safe(p.label)+(restricted?" · فقط مدیر":"")+'</span></label>';
+  }).join("");
+  if(!Array.isArray(data.permissions)||!data.permissions.length)throw new Error("فهرست مجوزها خالی است");
+  $("saveStaffPermissions").disabled=false;
   $("staffPermissionPanel").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){$("staffPermissionsArea").innerHTML='<div class="empty">خطا در دریافت مجوزها: '+safe(error.message)+'</div>';}
+ }catch(error){
+  selectedPermissionStaffId=null;
+  $("staffPermissionsArea").innerHTML='<div class="empty">خطا در دریافت مجوزها: '+safe(error.message)+'</div>';
+ }finally{
+  if(selectedPermissionStaffId)$("saveStaffPermissions").disabled=false;
+ }
 }
 $("closeStaffPermissions").addEventListener("click",()=>{$("staffPermissionPanel").hidden=true;selectedPermissionStaffId=null;});
 $("saveStaffPermissions").addEventListener("click",async()=>{
