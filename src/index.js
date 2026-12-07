@@ -1455,19 +1455,23 @@ export default {
 
         if (!admin) return json({ success: false, message: "Admin not found" }, 404);
 
-        await env.DB.prepare(`
-          UPDATE staff_accounts SET status = ?, updated_at = ?
-          WHERE id = ? AND role = 'ADMIN' AND manager_id = ?
-        `).bind(body.status, now(), adminId, staff.id).run();
-
+        const timestamp = now();
+        const statements = [
+          env.DB.prepare(`
+            UPDATE staff_accounts SET status = ?, updated_at = ?
+            WHERE id = ? AND role = 'ADMIN' AND manager_id = ?
+          `).bind(body.status, timestamp, adminId, staff.id)
+        ];
         if (body.status === "blocked") {
-          await env.DB.prepare("UPDATE staff_sessions SET revoked = 1 WHERE staff_id = ?")
-            .bind(adminId).run();
+          statements.push(env.DB.prepare(
+            "UPDATE staff_sessions SET revoked = 1 WHERE staff_id = ?"
+          ).bind(adminId));
         }
-
-        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_STATUS_CHANGED", {
-          staffId: adminId, oldStatus: admin.status, newStatus: body.status
-        });
+        statements.push(env.DB.prepare(
+          "INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)"
+        ).bind(timestamp, `MANAGER:${staff.id}`, "ADMIN_STATUS_CHANGED",
+          JSON.stringify({ staffId: adminId, oldStatus: admin.status, newStatus: body.status })));
+        await env.DB.batch(statements);
 
         return json({ success: true, admin: { id: adminId, email: admin.email, status: body.status } });
       } catch (error) {
@@ -2493,19 +2497,24 @@ export default {
         return json({success:false,message:"همه مجوزها باید مشخص شوند"},400);
       const timestamp=now();
       try{
+        const permissionDetail = {staffId,role:staff.role,permissions:Object.fromEntries(submitted)};
+        const statements = [];
         for(const [key,enabled] of submitted){
-          await env.DB.prepare(`
+          statements.push(env.DB.prepare(`
             INSERT INTO staff_permissions(staff_id,permission_key,enabled,granted_by,updated_at)
             VALUES(?,?,?,'OWNER',?)
             ON CONFLICT(staff_id,permission_key) DO UPDATE SET
               enabled=excluded.enabled,granted_by='OWNER',updated_at=excluded.updated_at
-          `).bind(staffId,key,enabled,timestamp).run();
+          `).bind(staffId,key,enabled,timestamp));
         }
-        await writeAudit(env,"OWNER","STAFF_PERMISSIONS_UPDATED",{staffId,role:staff.role,permissions:Object.fromEntries(submitted)});
-        await env.DB.prepare(`
+        statements.push(env.DB.prepare(
+          "INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)"
+        ).bind(timestamp,"OWNER","STAFF_PERMISSIONS_UPDATED",JSON.stringify(permissionDetail)));
+        statements.push(env.DB.prepare(`
           INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
           VALUES(?,'OWNER','OWNER','STAFF_PERMISSIONS_UPDATED',?,?)
-        `).bind(crypto.randomUUID(),JSON.stringify({staffId,permissions:Object.fromEntries(submitted)}),timestamp).run();
+        `).bind(crypto.randomUUID(),JSON.stringify(permissionDetail),timestamp));
+        await env.DB.batch(statements);
         return json({success:true,message:"مجوزهای کارمند ذخیره شد"});
       }catch(error){console.error("Save staff permissions:",error);return json({success:false,message:"ذخیره مجوزها انجام نشد"},500);}
     }
@@ -2528,29 +2537,36 @@ export default {
 
         if (!staff) return json({ success: false, message: "Staff account not found" }, 404);
 
-        await env.DB.prepare(`
-          UPDATE staff_accounts SET status=?, updated_at=? WHERE id=?
-        `).bind(body.status, now(), staffId).run();
+        const timestamp = now();
+        const detail = {
+          staffId, email: staff.email, role: staff.role,
+          oldStatus: staff.status, newStatus: body.status
+        };
+        const statements = [
+          env.DB.prepare(
+            "UPDATE staff_accounts SET status=?, updated_at=? WHERE id=?"
+          ).bind(body.status, timestamp, staffId)
+        ];
 
         if (body.status === "blocked") {
           if (staff.role === "MANAGER") {
-            await env.DB.prepare(`
+            statements.push(env.DB.prepare(`
               UPDATE staff_sessions SET revoked=1
               WHERE staff_id=? OR staff_id IN (
                 SELECT id FROM staff_accounts WHERE manager_id=?
               )
-            `).bind(staffId, staffId).run();
+            `).bind(staffId, staffId));
           } else {
-            await env.DB.prepare(`
-              UPDATE staff_sessions SET revoked=1 WHERE staff_id=?
-            `).bind(staffId).run();
+            statements.push(env.DB.prepare(
+              "UPDATE staff_sessions SET revoked=1 WHERE staff_id=?"
+            ).bind(staffId));
           }
         }
 
-        await writeAudit(env, "OWNER", "STAFF_STATUS_CHANGED", {
-          staffId, email: staff.email, role: staff.role,
-          oldStatus: staff.status, newStatus: body.status
-        });
+        statements.push(env.DB.prepare(
+          "INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)"
+        ).bind(timestamp,"OWNER","STAFF_STATUS_CHANGED",JSON.stringify(detail)));
+        await env.DB.batch(statements);
 
         return json({
           success: true,
