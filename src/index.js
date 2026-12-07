@@ -2,7 +2,13 @@ const encoder = new TextEncoder();
 const PBKDF2_ITERATIONS = 100000;
 
 function json(data, status = 200, headers = {}) {
-  return Response.json(data, { status, headers });
+  const responseHeaders = new Headers({
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    ...headers
+  });
+  return Response.json(data, { status, headers: responseHeaders });
 }
 
 function now() {
@@ -185,10 +191,33 @@ async function staffHasPermission(env, staffId, permissionKey, role) {
   return row ? Number(row.enabled) === 1 : role === "MANAGER";
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = 131072) {
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks = [];
+  let total = 0;
   try {
-    return await request.json();
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(part.value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
+    try { await reader.cancel(); } catch {}
     return null;
   }
 }
