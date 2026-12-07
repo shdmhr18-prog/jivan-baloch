@@ -1218,7 +1218,7 @@ let selectedPermissionStaffId=null;
 async function loadStaffPermissions(id){
  selectedPermissionStaffId=id;
  $("staffPermissionPanel").hidden=false;
- $("staffPermissionsArea").innerHTML='<div class="empty">در حال دریافت مجوزها...</div>';
+  $("staffPermissionsArea").innerHTML=(data.permissions||[]).map(p=>'<label class="permission-option"><input type="checkbox" data-permission-key="'+safe(p.key)+'" '+(p.enabled?"checked":"")+' '+(data.staff.role==="ADMIN"&&p.key==="staff.admins.manage"?"disabled":"")+'><span>'+safe(p.label)+(data.staff.role==="ADMIN"&&p.key==="staff.admins.manage"?" · فقط مدیر":"")+'</span></label>').join("");
  try{
   const data=await api("/owner/staff/"+encodeURIComponent(id)+"/permissions");
   $("staffPermissionTarget").textContent=data.staff.email+" · "+(data.staff.role==="MANAGER"?"مدیر":"ادمین");
