@@ -2001,6 +2001,7 @@ export default {
     // OWNER-ONLY ROUTES
     const ownerRoutes = [
       "/api/owner/overview",
+      "/api/owner/finance",
       "/api/owner/performance",
       "/api/owner/settings",
       "/api/owner/security",
@@ -2030,6 +2031,78 @@ export default {
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
+    }
+
+    // OWNER FINANCIAL REPORT: database-recorded amounts only; no external settlement claim.
+    if (path === "/api/owner/finance" && method === "GET") {
+      const fromDate = url.searchParams.get("from") || "";
+      const toDate = url.searchParams.get("to") || "";
+      const parseDate = value => {
+        if (!value) return null;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+        const timestamp = Date.parse(value + "T00:00:00.000Z");
+        if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) return NaN;
+        return Math.floor(timestamp / 1000);
+      };
+      const fromTs = parseDate(fromDate);
+      const toStart = parseDate(toDate);
+      if (Number.isNaN(fromTs) || Number.isNaN(toStart) || (fromTs !== null && toStart !== null && fromTs > toStart)) {
+        return json({ success: false, message: "بازه تاریخ معتبر نیست" }, 400);
+      }
+      const toExclusive = toStart === null ? null : toStart + 86400;
+      try {
+        const [orders, discounts] = await Promise.all([
+          env.DB.prepare(`
+            SELECT
+              COUNT(*) AS total_orders,
+              SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending_orders,
+              SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled_orders,
+              SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed_orders,
+              SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END) AS refunded_marked_orders,
+              SUM(CASE WHEN status='paid' AND paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_orders,
+              SUM(CASE WHEN status='paid' AND paid_at IS NULL THEN 1 ELSE 0 END) AS paid_missing_timestamp_orders,
+              COALESCE(SUM(CASE WHEN status='pending' THEN amount_minor ELSE 0 END),0) AS pending_amount,
+              COALESCE(SUM(CASE WHEN status='cancelled' THEN amount_minor ELSE 0 END),0) AS cancelled_amount,
+              COALESCE(SUM(CASE WHEN status='failed' THEN amount_minor ELSE 0 END),0) AS failed_amount,
+              COALESCE(SUM(CASE WHEN status='refunded' THEN amount_minor ELSE 0 END),0) AS refunded_marked_amount,
+              COALESCE(SUM(CASE WHEN status='paid' AND paid_at IS NOT NULL THEN amount_minor ELSE 0 END),0) AS paid_amount
+            FROM orders
+            WHERE currency='TOMAN'
+              AND (
+                (status='paid' AND paid_at IS NOT NULL
+                  AND (? IS NULL OR paid_at>=?) AND (? IS NULL OR paid_at<?))
+                OR
+                ((status!='paid' OR paid_at IS NULL)
+                  AND (? IS NULL OR created_at>=?) AND (? IS NULL OR created_at<?))
+              )
+          `).bind(fromTs, fromTs, toExclusive, toExclusive, fromTs, fromTs, toExclusive, toExclusive).first(),
+          env.DB.prepare(`
+            SELECT COUNT(*) AS redemption_count,
+              COALESCE(SUM(discount_amount_minor),0) AS discount_amount
+            FROM discount_redemptions
+            WHERE (? IS NULL OR created_at>=?) AND (? IS NULL OR created_at<?)
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).first()
+        ]);
+        const paidAmount = Number(orders?.paid_amount || 0);
+        const refundedAmount = Number(orders?.refunded_marked_amount || 0);
+        return json({
+          success: true,
+          currency: "TOMAN",
+          range: { from: fromDate || null, to: toDate || null },
+          orders: orders || {},
+          discounts: discounts || {},
+          recorded: {
+            grossPaidIncludingOrdersMarkedRefunded: paidAmount + refundedAmount,
+            netAfterFullRefundMarkedOrders: paidAmount
+          },
+          refundEvidence: "order_status_only",
+          paymentProviderSettlementVerified: false,
+          note: "مبالغ از رکوردهای داخلی سفارش و تخفیف خوانده شده‌اند؛ وضعیت refunded فقط علامت ثبت‌شده در سفارش است و تأیید بازگشت وجه از بانک یا درگاه محسوب نمی‌شود."
+        });
+      } catch (error) {
+        console.error("Owner financial report:", error);
+        return json({ success: false, message: "گزارش مالی دریافت نشد" }, 500);
+      }
     }
 
     // OWNER SUPPORT TICKET COMMAND CENTER
