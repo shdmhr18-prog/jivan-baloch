@@ -684,7 +684,10 @@ export default {
       const customer = await customerAuth(request, env);
       if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
 
+      let reservedDiscountId = null;
       try {
+        const checkoutBody = await readJson(request) || {};
+        const couponCode = String(checkoutBody.coupon_code || "").trim().toUpperCase();
         await env.DB.prepare(`
           CREATE TABLE IF NOT EXISTS customer_order_groups (
             id TEXT PRIMARY KEY,
@@ -732,12 +735,106 @@ export default {
           return json({ success: false, message: "اطلاعات قیمت یکی از پلن‌ها معتبر نیست" }, 409);
         }
 
-        const total = items.reduce((sum, item) => sum + Number(item.price_minor) * Number(item.quantity), 0);
+        const timestamp = now();
+        const baseItems = items.map(item => ({
+          ...item,
+          unitPrice: Number(item.price_minor),
+          lineTotal: Number(item.price_minor) * Number(item.quantity),
+          discountShare: 0
+        }));
+        const baseTotal = baseItems.reduce((sum, item) => sum + item.lineTotal, 0);
+        if (!Number.isSafeInteger(baseTotal) || baseTotal < 0) {
+          return json({ success: false, message: "مبلغ سفارش معتبر نیست" }, 409);
+        }
+
+        let appliedDiscount = null;
+        let discountAmount = 0;
+        if (couponCode) {
+          if (!/^[A-Z0-9_-]{3,32}$/.test(couponCode))
+            return json({ success: false, message: "کد تخفیف معتبر نیست" }, 400);
+          const coupon = await env.DB.prepare(`
+            SELECT * FROM discount_codes WHERE code=? COLLATE NOCASE
+          `).bind(couponCode).first();
+          if (!coupon || Number(coupon.is_active) !== 1)
+            return json({ success: false, message: "کد تخفیف پیدا نشد یا غیرفعال است" }, 400);
+          if (coupon.starts_at && Number(coupon.starts_at) > timestamp)
+            return json({ success: false, message: "زمان استفاده از این کد هنوز شروع نشده است" }, 400);
+          if (coupon.expires_at && Number(coupon.expires_at) <= timestamp)
+            return json({ success: false, message: "مهلت استفاده از این کد تمام شده است" }, 400);
+          if (baseTotal < Number(coupon.min_order_minor || 0))
+            return json({ success: false, message: "مبلغ خرید به حداقل لازم برای این تخفیف نرسیده است" }, 400);
+          if (coupon.max_uses !== null && Number(coupon.usage_count) >= Number(coupon.max_uses))
+            return json({ success: false, message: "ظرفیت استفاده از این کد تخفیف تمام شده است" }, 400);
+          if (coupon.per_customer_limit !== null) {
+            const used = await env.DB.prepare(`
+              SELECT COUNT(*) AS total FROM discount_redemptions
+              WHERE discount_id=? AND customer_id=?
+            `).bind(coupon.id, customer.id).first();
+            if (Number(used?.total || 0) >= Number(coupon.per_customer_limit))
+              return json({ success: false, message: "سقف استفاده شما از این کد تخفیف تمام شده است" }, 400);
+          }
+          const customerRuleCount = await env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM discount_customer_rules WHERE discount_id=?"
+          ).bind(coupon.id).first();
+          if (Number(customerRuleCount?.total || 0) > 0) {
+            const allowedCustomer = await env.DB.prepare(
+              "SELECT 1 AS allowed FROM discount_customer_rules WHERE discount_id=? AND customer_id=?"
+            ).bind(coupon.id, customer.id).first();
+            if (!allowedCustomer) return json({ success: false, message: "این کد برای حساب شما فعال نیست" }, 403);
+          }
+
+          let eligibleItems = baseItems;
+          if (Number(coupon.applies_to_all) !== 1) {
+            const rules = await env.DB.prepare(
+              "SELECT plan_id FROM discount_plan_rules WHERE discount_id=?"
+            ).bind(coupon.id).all();
+            const allowedPlans = new Set((rules.results || []).map(x => x.plan_id));
+            eligibleItems = baseItems.filter(item => allowedPlans.has(item.plan_id));
+            if (!eligibleItems.length)
+              return json({ success: false, message: "این کد برای پلن‌های سبد خرید شما قابل استفاده نیست" }, 400);
+          }
+
+          const eligibleSubtotal = eligibleItems.reduce((sum, item) => sum + item.lineTotal, 0);
+          discountAmount = coupon.discount_type === "percent"
+            ? Math.floor(eligibleSubtotal * Number(coupon.discount_value) / 100)
+            : Math.min(eligibleSubtotal, Number(coupon.discount_value));
+          if (coupon.max_discount_minor !== null)
+            discountAmount = Math.min(discountAmount, Number(coupon.max_discount_minor));
+          discountAmount = Math.max(0, Math.min(eligibleSubtotal, Math.floor(discountAmount)));
+          if (discountAmount <= 0)
+            return json({ success: false, message: "مبلغ تخفیف قابل اعمال نیست" }, 400);
+
+          let allocated = 0;
+          for (const item of eligibleItems) {
+            item.discountShare = Math.floor(discountAmount * item.lineTotal / eligibleSubtotal);
+            allocated += item.discountShare;
+          }
+          let remainder = discountAmount - allocated;
+          for (const item of eligibleItems) {
+            if (remainder <= 0) break;
+            if (item.discountShare < item.lineTotal) {
+              item.discountShare++;
+              remainder--;
+            }
+          }
+          appliedDiscount = { id: coupon.id, code: coupon.code };
+          const reserve = await env.DB.prepare(`
+            UPDATE discount_codes SET usage_count=usage_count+1, updated_at=?
+            WHERE id=? AND is_active=1
+              AND (starts_at IS NULL OR starts_at<=?)
+              AND (expires_at IS NULL OR expires_at>?)
+              AND (max_uses IS NULL OR usage_count<max_uses)
+          `).bind(timestamp, coupon.id, timestamp, timestamp).run();
+          if (!reserve.meta?.changes)
+            return json({ success: false, message: "ظرفیت این کد هم‌اکنون تکمیل شده است؛ دوباره تلاش کنید" }, 409);
+          reservedDiscountId = coupon.id;
+        }
+
+        const total = baseTotal - discountAmount;
         if (!Number.isSafeInteger(total) || total < 0) {
           return json({ success: false, message: "مبلغ سفارش معتبر نیست" }, 409);
         }
 
-        const timestamp = now();
         const groupId = crypto.randomUUID();
         const statements = [
           env.DB.prepare(`
@@ -749,7 +846,8 @@ export default {
         for (const item of items) {
           const orderId = crypto.randomUUID();
           const unitPrice = Number(item.price_minor);
-          const lineTotal = unitPrice * Number(item.quantity);
+          const pricedItem = baseItems.find(x => x.plan_id === item.plan_id);
+          const lineTotal = pricedItem ? pricedItem.lineTotal - pricedItem.discountShare : unitPrice * Number(item.quantity);
           statements.push(env.DB.prepare(`
             INSERT INTO orders (id, customer_id, plan_id, amount_minor, currency, status, created_at, paid_at)
             VALUES (?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL)
@@ -761,7 +859,20 @@ export default {
           `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal));
         }
 
-        await env.DB.batch(statements);
+        if (appliedDiscount) {
+          statements.push(env.DB.prepare(`
+            INSERT INTO discount_redemptions
+              (id, discount_id, customer_id, order_group_id, order_id, discount_amount_minor, created_at)
+            VALUES (?, ?, ?, ?, NULL, ?, ?)
+          `).bind(crypto.randomUUID(), appliedDiscount.id, customer.id, groupId, discountAmount, timestamp));
+        }
+
+        try {
+          await env.DB.batch(statements);
+          reservedDiscountId = null;
+        } catch (batchError) {
+          throw batchError;
+        }
         await env.DB.prepare("DELETE FROM customer_cart_items WHERE customer_id = ?")
           .bind(customer.id).run();
 
@@ -769,10 +880,21 @@ export default {
           success: true,
           message: "سفارش ثبت شد و در انتظار پرداخت است",
           order: { id: groupId, total_amount: total, currency: "TOMAN", status: "pending", item_count: items.length },
+          discount: appliedDiscount ? { code: appliedDiscount.code, amount_minor: discountAmount } : null,
           payment_required: true,
           payment_configured: false
         }, 201);
       } catch (error) {
+        if (reservedDiscountId) {
+          try {
+            await env.DB.prepare(`
+              UPDATE discount_codes SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END,
+                updated_at=? WHERE id=?
+            `).bind(now(), reservedDiscountId).run();
+          } catch (rollbackError) {
+            console.error("Discount reservation rollback:", rollbackError);
+          }
+        }
         console.error("Customer checkout:", error);
         return json({ success: false, message: "ثبت سفارش انجام نشد؛ سبد خرید شما حفظ شده است" }, 500);
       }
