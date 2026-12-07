@@ -855,7 +855,7 @@ export default {
 
           const eligibleSubtotal = eligibleItems.reduce((sum, item) => sum + item.lineTotal, 0);
           discountAmount = coupon.discount_type === "percent"
-            ? Math.floor(eligibleSubtotal * Number(coupon.discount_value) / 100)
+            ? Number((BigInt(eligibleSubtotal) * BigInt(Number(coupon.discount_value))) / 100n)
             : Math.min(eligibleSubtotal, Number(coupon.discount_value));
           if (coupon.max_discount_minor !== null)
             discountAmount = Math.min(discountAmount, Number(coupon.max_discount_minor));
@@ -865,7 +865,9 @@ export default {
 
           let allocated = 0;
           for (const item of eligibleItems) {
-            item.discountShare = Math.floor(discountAmount * item.lineTotal / eligibleSubtotal);
+            item.discountShare = Number(
+              (BigInt(discountAmount) * BigInt(item.lineTotal)) / BigInt(eligibleSubtotal)
+            );
             allocated += item.discountShare;
           }
           let remainder = discountAmount - allocated;
