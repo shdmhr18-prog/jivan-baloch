@@ -667,11 +667,21 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     </div>
     <div class="panel">
      <div class="panel-head"><h2>فروش پلن‌ها و درآمد مشتریان</h2><span class="muted">فقط سفارش‌های دارای وضعیت paid و زمان پرداخت ثبت‌شده</span></div>
-     <p class="muted">درآمد پلن‌ها بر اساس مبلغ نهایی ذخیره‌شده پس از تخفیف محاسبه می‌شود. «درآمد به‌ازای هر گیگابایت فروخته‌شده» شاخص فروش است، نه هزینه تمام‌شده یا سود. هزینه هر گیگابایت هنوز باید با فاکتور واقعی تأمین‌کننده ثبت و تخصیص داده شود.</p>
+     <p class="muted">درآمد پلن‌ها بر اساس مبلغ نهایی ذخیره‌شده پس از تخفیف محاسبه می‌شود. هزینه ترافیک با نرخ تاریخی ثبت‌شده و حجم پلن برآورد می‌شود؛ اگر برای تاریخ سفارش نرخ ثبت نشده باشد، سود آن ردیف کامل نمایش داده نمی‌شود.</p>
      <h3>فروش و درآمد هر پلن</h3>
      <div id="financePlanSales" class="table-wrap"><div class="empty">برای نمایش گزارش، مالی را تازه‌سازی کن.</div></div>
      <h3 style="margin-top:22px">درآمد ثبت‌شده هر مشتری</h3>
      <div id="financeCustomerSales" class="table-wrap"><div class="empty">برای نمایش گزارش، مالی را تازه‌سازی کن.</div></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>نرخ تاریخی هزینه خرید ترافیک</h2><button class="btn secondary" id="reloadCostRates" type="button">↻ تازه‌سازی نرخ‌ها</button></div>
+     <p class="muted">نرخ واقعی خرید هر گیگابایت را از فاکتور فروشنده وارد کن. هر نرخ از تاریخ انتخاب‌شده به بعد اعمال می‌شود و نرخ‌های قدیمی حذف یا بازنویسی نمی‌شوند. این هزینه بر اساس حجم پلن فروخته‌شده برآورد می‌شود، نه مصرف لحظه‌ای مشتری؛ هزینه‌های سرور، کارمزد و سایر مخارج جدا هستند.</p>
+     <form id="costRateForm" class="grid" style="margin:14px 0">
+      <label>هزینه خرید هر گیگابایت (تومان)<input id="costRateAmount" type="number" min="1" step="1" required placeholder="فقط مبلغ واقعی فاکتور"></label>
+      <label>تاریخ شروع اعتبار<input id="costRateDate" type="date" required></label>
+      <div style="display:flex;gap:10px;align-items:end"><button class="btn" id="saveCostRate" type="submit">ثبت نرخ جدید</button></div>
+     </form>
+     <div id="costRateHistory" class="table-wrap"><div class="empty">در حال دریافت تاریخچه نرخ‌ها…</div></div>
     </div>
     <div class="panel">
      <div class="panel-head"><h2>دفتر هزینه‌های مالک</h2><button class="btn secondary" id="reloadExpenses">↻ تازه‌سازی هزینه‌ها</button></div>
@@ -1536,6 +1546,23 @@ async function submitExpense(event){
  const body={id,category:$("expenseCategory").value,amount_minor:Number($("expenseAmount").value),expense_date:$("expenseDate").value,description:$("expenseDescription").value};
  try{await api("/owner/expenses",{method:id?"PATCH":"POST",body:JSON.stringify(body)});resetExpenseForm();await loadExpenses();await loadFinancialReport();toast("هزینه ذخیره شد");}catch(error){toast(error.message,false);}
 }
+async function loadCostRates(){
+ const area=$("costRateHistory");if(!area)return;
+ area.innerHTML='<div class="empty">در حال دریافت نرخ‌ها…</div>';
+ try{
+  const data=await api("/owner/cost-rates"),rows=data.rates||[];
+  area.innerHTML=rows.length?'<table><thead><tr><th>شروع اعتبار</th><th>هزینه هر GB (تومان)</th><th>ثبت شده در</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+safe(new Date(Number(x.effective_from)*1000).toLocaleDateString("fa-IR"))+'</td><td>'+toman(x.cost_per_gb_minor)+'</td><td>'+safe(new Date(Number(x.created_at)*1000).toLocaleString("fa-IR"))+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">هنوز نرخ هزینه‌ای ثبت نشده است؛ تا ثبت نرخ، حاشیه سود کامل محاسبه نمی‌شود.</div>';
+ }catch(error){area.innerHTML='<div class="empty">خطا: '+safe(error.message)+'</div>';}
+}
+async function submitCostRate(event){
+ event.preventDefault();
+ const amount=Number($("costRateAmount").value),date=$("costRateDate").value;
+ try{
+  await api("/owner/cost-rates",{method:"POST",body:JSON.stringify({cost_per_gb_minor:amount,effective_date:date})});
+  $("costRateAmount").value="";await loadCostRates();await loadFinancialReport();toast("نرخ جدید با تاریخ اعتبار ثبت شد");
+ }catch(error){toast(error.message,false);}
+}
+
 async function loadFinancialReport(){
  const button=$("reloadFinance");if(button)button.disabled=true;
  try{
@@ -1559,8 +1586,8 @@ async function loadFinancialReport(){
   $("financeExpenseCount").textContent=number(data.expenses?.expense_count)+" هزینه ثبت‌شده";
   $("financeProfit").textContent=toman(r.operatingProfitBeforeUnrecordedCosts);
   const planRows=data.salesByPlan||[],customerRows=data.salesByCustomer||[];
-  $("financePlanSales").innerHTML=planRows.length?'<table><thead><tr><th>پلن</th><th>تعداد فروش</th><th>حجم فروخته‌شده</th><th>درآمد ثبت‌شده</th><th>درآمد به‌ازای هر گیگابایت</th></tr></thead><tbody>'+planRows.map(x=>{const gb=Number(x.quota_bytes_sold||0)/1073741824;const perGb=gb>0?Number(x.revenue_minor||0)/gb:null;return '<tr><td>'+safe(x.plan_title||"پلن حذف‌شده")+'</td><td>'+number(x.units_sold)+' واحد / '+number(x.paid_orders)+' سفارش</td><td>'+(gb>0?gb.toLocaleString("fa-IR",{maximumFractionDigits:2})+" GB":"نامشخص")+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+(perGb===null?"—":toman(Math.round(perGb)))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه فروش پرداخت‌شده‌ای برای پلن‌ها ثبت نشده است.</div>';
-  $("financeCustomerSales").innerHTML=customerRows.length?'<table><thead><tr><th>مشتری</th><th>سفارش پرداخت‌شده</th><th>درآمد ثبت‌شده</th><th>سود</th></tr></thead><tbody>'+customerRows.map(x=>'<tr><td>'+safe(x.display_name||x.email||x.customer_id)+'</td><td>'+number(x.paid_orders)+'</td><td>'+toman(x.revenue_minor)+'</td><td>قابل محاسبه نیست؛ هزینه مشتری تخصیص داده نشده</td></tr>').join("")+'</tbody></table>':'<div class="empty">در این بازه درآمد پرداخت‌شده‌ای برای مشتریان ثبت نشده است.</div>';
+  $("financePlanSales").innerHTML=planRows.length?'<table><thead><tr><th>پلن</th><th>فروش</th><th>حجم فروخته‌شده</th><th>درآمد</th><th>درآمد به‌ازای GB</th><th>هزینه ترافیک برآوردی</th><th>حاشیه پس از ترافیک</th></tr></thead><tbody>'+planRows.map(x=>{const gb=Number(x.quota_bytes_sold||0)/1073741824;const perGb=gb>0?Number(x.revenue_minor||0)/gb:null;const missing=Number(x.orders_without_cost_rate||0);const cost=Number(x.estimated_traffic_cost_minor||0);const margin=Number(x.cost_covered_revenue_minor||0)-cost;return '<tr><td>'+safe(x.plan_title||"پلن حذف‌شده")+'</td><td>'+number(x.units_sold)+' واحد / '+number(x.paid_orders)+' سفارش</td><td>'+(gb>0?gb.toLocaleString("fa-IR",{maximumFractionDigits:2})+" GB":"نامشخص")+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+(perGb===null?"—":toman(Math.round(perGb)))+'</td><td>'+toman(cost)+(missing?" (ناقص)":"")+'</td><td>'+(missing?"ناقص؛ "+number(missing)+" سفارش بدون نرخ":toman(margin))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه فروش پرداخت‌شده‌ای برای پلن‌ها ثبت نشده است.</div>';
+  $("financeCustomerSales").innerHTML=customerRows.length?'<table><thead><tr><th>مشتری</th><th>سفارش پرداخت‌شده</th><th>درآمد</th><th>هزینه ترافیک برآوردی</th><th>حاشیه پس از ترافیک</th></tr></thead><tbody>'+customerRows.map(x=>{const missing=Number(x.orders_without_cost_rate||0);const cost=Number(x.estimated_traffic_cost_minor||0);const margin=Number(x.cost_covered_revenue_minor||0)-cost;return '<tr><td>'+safe(x.display_name||x.email||x.customer_id)+'</td><td>'+number(x.paid_orders)+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+toman(cost)+(missing?" (ناقص)":"")+'</td><td>'+(missing?"ناقص؛ "+number(missing)+" سفارش بدون نرخ":toman(margin))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه درآمد پرداخت‌شده‌ای برای مشتریان ثبت نشده است.</div>';
   const warning=Number(o.paid_missing_timestamp_orders||0);
   $("financeNote").textContent=data.note+(warning?" هشدار: "+number(warning)+" سفارش وضعیت paid دارند اما زمان paid_at ندارند و در مبلغ پرداخت‌شده حساب نشده‌اند.":"");
  }catch(error){$("financeNote").textContent="خطا در دریافت گزارش مالی: "+error.message;toast(error.message,false);}
@@ -1649,8 +1676,11 @@ $("reloadStaff").addEventListener("click",loadStaff);
 $("reloadAudit").addEventListener("click",loadAudit);
 $("reloadPerformance").addEventListener("click",loadPerformance);
 $("reloadFinance").addEventListener("click",loadFinancialReport);
+loadCostRates();
 $("reloadExpenses").addEventListener("click",loadExpenses);
 $("expenseForm").addEventListener("submit",submitExpense);
+$("costRateForm").addEventListener("submit",submitCostRate);
+$("reloadCostRates").addEventListener("click",loadCostRates);
 $("cancelExpenseEdit").addEventListener("click",resetExpenseForm);
 $("applyFinanceRange").addEventListener("click",loadFinancialReport);
 $("clearFinanceRange").addEventListener("click",()=>{$("financeFrom").value="";$("financeTo").value="";loadFinancialReport();});
