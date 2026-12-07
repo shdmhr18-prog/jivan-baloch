@@ -2325,6 +2325,7 @@ export default {
               UPDATE orders SET status='cancelled'
               WHERE id IN (SELECT order_id FROM customer_order_group_items WHERE group_id=?)
                 AND status='pending' AND paid_at IS NULL
+                AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='pending')
                 AND (SELECT COUNT(*) FROM customer_order_group_items WHERE group_id=?)
                     = (SELECT COUNT(*) FROM orders WHERE id IN
                         (SELECT order_id FROM customer_order_group_items WHERE group_id=?))
@@ -2333,24 +2334,26 @@ export default {
                   JOIN orders other ON other.id=gi.order_id
                   WHERE gi.group_id=? AND (other.status!='pending' OR other.paid_at IS NOT NULL)
                 )
-            `).bind(groupId,groupId,groupId,groupId),
+            `).bind(groupId,groupId,groupId,groupId,groupId),
             env.DB.prepare(`
               UPDATE customer_order_groups SET status='cancelled'
-              WHERE id=? AND EXISTS (
-                SELECT 1 FROM customer_order_group_items gi
-                JOIN orders child ON child.id=gi.order_id
-                WHERE gi.group_id=? 
-              ) AND NOT EXISTS (
-                SELECT 1 FROM customer_order_group_items gi
-                JOIN orders child ON child.id=gi.order_id
-                WHERE gi.group_id=? AND child.status!='cancelled'
-              )
-            `).bind(groupId,groupId,groupId),
+              WHERE id=? AND status='pending' AND changes()=?
+                AND EXISTS (
+                  SELECT 1 FROM customer_order_group_items gi
+                  JOIN orders child ON child.id=gi.order_id
+                  WHERE gi.group_id=? 
+                ) AND NOT EXISTS (
+                  SELECT 1 FROM customer_order_group_items gi
+                  JOIN orders child ON child.id=gi.order_id
+                  WHERE gi.group_id=? AND child.status!='cancelled'
+                )
+            `).bind(groupId,itemCount,groupId,groupId),
             env.DB.prepare(`
               UPDATE discount_codes
               SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END,
                   updated_at=?
               WHERE id=(SELECT discount_id FROM discount_redemptions WHERE order_group_id=? LIMIT 1)
+                AND changes()=1
                 AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='cancelled')
             `).bind(timestamp,groupId,groupId),
             env.DB.prepare(`
