@@ -89,6 +89,17 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{t
 <div class="panel">
 <div class="top"><div><h2 id="welcome">پنل کارکنان</h2><p id="accountEmail"></p></div><div><span id="roleBadge" class="role"></span><button id="logoutButton" class="btn secondary small">خروج</button></div></div>
 <div id="dashboardMessage" class="message hidden" role="status"></div>
+<div class="panel section">
+ <div class="section-head"><h3>امنیت حساب کارمندی</h3></div>
+ <p class="note">رمز فعلی را برای تغییر رمز تأیید کن. نشست فعلی فعال می‌ماند و نشست‌های دیگر این حساب بسته می‌شوند.</p>
+ <form id="staffPasswordForm" class="grid">
+  <div class="field"><label for="staffCurrentPassword">رمز فعلی</label><input id="staffCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
+  <div class="field"><label for="staffNewPassword">رمز جدید</label><input id="staffNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+  <div class="field"><label for="staffConfirmPassword">تکرار رمز جدید</label><input id="staffConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+  <div><button id="staffPasswordButton" class="btn primary" type="submit">تغییر رمز عبور</button></div>
+ </form>
+ <div id="staffPasswordMessage" class="message hidden" role="status"></div>
+</div>
 
 <div id="managerArea" class="hidden">
 <nav class="nav" id="managerNav">
@@ -240,6 +251,16 @@ $("loginForm").addEventListener("submit",async e=>{
  catch(err){showMessage($("loginMessage"),err.message,"error")}
  finally{b.disabled=false;b.textContent="ورود به پنل"}
 });
+$("staffPasswordForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const currentPassword=$("staffCurrentPassword").value,newPassword=$("staffNewPassword").value,confirmPassword=$("staffConfirmPassword").value;
+  if(newPassword.length<12){showMessage($("staffPasswordMessage"),"رمز جدید باید حداقل ۱۲ کاراکتر باشد.","error");return}
+  if(newPassword!==confirmPassword){showMessage($("staffPasswordMessage"),"تکرار رمز جدید یکسان نیست.","error");return}
+  const button=$("staffPasswordButton");button.disabled=true;button.textContent="در حال تغییر...";
+  try{const data=await api("/api/staff/change-password",{method:"POST",body:JSON.stringify({currentPassword,newPassword,confirmPassword})});$("staffPasswordForm").reset();showMessage($("staffPasswordMessage"),data.message||"رمز عبور تغییر کرد.","success")}
+  catch(error){showMessage($("staffPasswordMessage"),error.message,"error")}
+  finally{button.disabled=false;button.textContent="تغییر رمز عبور"}
+ });
 $("logoutButton").addEventListener("click",async()=>{
  const b=$("logoutButton");b.disabled=true;
  try{await api("/api/staff/logout",{method:"POST"});showLogin()}
