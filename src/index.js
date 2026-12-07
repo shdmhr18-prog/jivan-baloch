@@ -2759,11 +2759,15 @@ export default {
         const existing = await env.DB.prepare("SELECT id, code, is_active FROM discount_codes WHERE id=?")
           .bind(discountId).first();
         if (!existing) return json({ success: false, message: "کد تخفیف پیدا نشد" }, 404);
-        await env.DB.prepare("UPDATE discount_codes SET is_active=?, updated_at=? WHERE id=?")
-          .bind(active, now(), discountId).run();
-        await writeAudit(env, "OWNER", "DISCOUNT_STATUS_CHANGED", {
-          discountId, code: existing.code, oldStatus: existing.is_active, newStatus: active
-        });
+        const timestamp = now();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE discount_codes SET is_active=?, updated_at=? WHERE id=?")
+            .bind(active, timestamp, discountId),
+          env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)")
+            .bind(timestamp, "OWNER", "DISCOUNT_STATUS_CHANGED", JSON.stringify({
+              discountId, code: existing.code, oldStatus: existing.is_active, newStatus: active
+            }))
+        ]);
         return json({ success: true, discount: { id: discountId, code: existing.code, is_active: active } });
       } catch (error) {
         console.error("Discount status:", error);
