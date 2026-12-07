@@ -808,7 +808,10 @@ export default {
       let pendingReservationStatements = [];
       let expectedRedemptionId = null;
       try {
-        const checkoutBody = await readJson(request) || {};
+        const checkoutBody = await readJson(request);
+        if (!checkoutBody || typeof checkoutBody !== "object" || Array.isArray(checkoutBody)) {
+          return json({ success: false, message: "درخواست ثبت سفارش نامعتبر است؛ دوباره تلاش کنید" }, 400);
+        }
         const couponCode = String(checkoutBody.coupon_code || "").trim().toUpperCase();
         await env.DB.prepare(`
           CREATE TABLE IF NOT EXISTS customer_order_groups (
