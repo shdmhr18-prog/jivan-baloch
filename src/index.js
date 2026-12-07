@@ -1959,7 +1959,7 @@ export default {
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
       const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
       try {
-        const pattern = "%" + q.replace(/[\\%_]/g, "\\const pattern = "%" + q.replace(/[\\%_]/g, "\\    // OWNER STAFF LIST") + "%";") + "%";
+        const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
         const result = await env.DB.prepare(`
           SELECT c.id, c.email, c.status, c.created_at,
             a.manager_id, a.admin_id,
