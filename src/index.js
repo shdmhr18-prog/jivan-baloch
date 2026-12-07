@@ -523,6 +523,53 @@ export default {
     }
 
 
+    // CUSTOMER PROFILE UPDATE: the identity and session are taken only from the authenticated cookie.
+    if (path === "/api/customer/me" && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      try {
+        const customer = await customerAuth(request, env);
+        if (!customer) return json({ success: false, message: "ابتدا وارد حساب مشتری شوید" }, 401);
+        const body = await readJson(request);
+        if (!body || typeof body.display_name !== "string")
+          return json({ success: false, message: "نام واردشده معتبر نیست" }, 400);
+        const displayName = body.display_name.trim();
+        if (!displayName || displayName.length > 80)
+          return json({ success: false, message: "نام باید بین ۱ تا ۸۰ کاراکتر باشد" }, 400);
+        const token = getCookie(request, "jb_customer");
+        if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        const detail = JSON.stringify({ customerId: customer.id, displayNameChanged: true });
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            UPDATE customers SET display_name=?, updated_at=?
+            WHERE id=? AND status='active'
+              AND EXISTS (
+                SELECT 1 FROM customer_sessions
+                WHERE customer_id=? AND token_hash=? AND expires_at>? AND revoked=0
+              )
+          `).bind(displayName, timestamp, customer.id, customer.id, currentHash, timestamp),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?,?,?,? WHERE changes()=1
+          `).bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PROFILE_UPDATED", detail),
+          env.DB.prepare(`
+            INSERT INTO security_events (id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_PROFILE_UPDATED', ?, ? WHERE changes()=1
+          `).bind(crypto.randomUUID(), customer.id, detail, timestamp)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "نشست منقضی شده یا اطلاعات حساب تغییر کرده است" }, 409);
+        return json({
+          success: true,
+          message: "اطلاعات حساب ذخیره شد",
+          customer: { ...customer, display_name: displayName, updated_at: timestamp }
+        });
+      } catch (error) {
+        console.error("Customer profile update:", error);
+        return json({ success: false, message: "ذخیره اطلاعات حساب انجام نشد" }, 500);
+      }
+    }
+
     // CUSTOMER SUPPORT TICKETS
     if (path === "/api/customer/tickets" && method === "GET") {
       try {
