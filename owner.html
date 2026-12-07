@@ -646,6 +646,24 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
      <p>آمار مشتریان تخصیص‌یافته، سفارش‌ها، پرداخت‌های ثبت‌شده و فعالیت مدیریتی تیم را بررسی کن.</p>
     </div>
     <div class="panel">
+     <div class="panel-head"><h2>گزارش مالی سفارش‌ها و تخفیف‌ها</h2><button class="btn secondary" id="reloadFinance">↻ به‌روزرسانی مالی</button></div>
+     <div class="actions" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:14px 0">
+      <label>از تاریخ <input id="financeFrom" type="date"></label>
+      <label>تا تاریخ <input id="financeTo" type="date"></label>
+      <button class="btn secondary" id="applyFinanceRange">اعمال بازه</button>
+      <button class="btn secondary" id="clearFinanceRange">کل دوره</button>
+     </div>
+     <div class="grid">
+      <div class="stat span-3"><span>مبلغ سفارش‌های پرداخت‌شده</span><strong id="financePaid">—</strong><small id="financePaidCount">—</small></div>
+      <div class="stat span-3"><span>سفارش‌های در انتظار</span><strong id="financePending">—</strong><small id="financePendingCount">—</small></div>
+      <div class="stat span-3"><span>تخفیف اعمال‌شده</span><strong id="financeDiscount">—</strong><small id="financeDiscountCount">—</small></div>
+      <div class="stat span-3"><span>سفارش‌های علامت‌خورده بازپرداخت</span><strong id="financeRefunded">—</strong><small id="financeRefundedCount">—</small></div>
+      <div class="stat span-3"><span>سفارش‌های لغوشده</span><strong id="financeCancelled">—</strong><small id="financeCancelledCount">—</small></div>
+      <div class="stat span-3"><span>مبلغ خالص ثبت‌شده</span><strong id="financeNet">—</strong><small>پس از کسر سفارش‌های کاملِ علامت‌خورده بازپرداخت</small></div>
+     </div>
+     <p class="muted" id="financeNote">این گزارش بر اساس داده‌های داخلی و به تومان است؛ تأیید تسویه بانکی یا بازگشت وجه از درگاه نیست. سفارش‌های پرداخت‌شده بدون زمان پرداخت جداگانه علامت‌گذاری می‌شوند.</p>
+    </div>
+    <div class="panel">
      <div class="panel-head"><h2>عملکرد مدیرها و ادمین‌ها</h2><button class="btn secondary" id="reloadPerformance">↻ به‌روزرسانی عملکرد</button></div>
      <p class="muted">مبلغ‌ها بر اساس سفارش‌های پرداخت‌شده و ثبت‌شده در سیستم هستند؛ این گزارش به‌تنهایی تأییدکننده دریافت وجه واقعی از درگاه نیست.</p>
      <div id="performanceArea" class="table-wrap"><div class="empty">برای دریافت گزارش عملکرد آماده است.</div></div>
@@ -820,7 +838,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   if(tab==="customers")loadCustomers(0);
   if(tab==="orders")loadOrders(0);
   if(tab==="staff")loadStaff();
-  if(tab==="reports"){loadPerformance();loadAudit();}
+  if(tab==="reports"){loadFinancialReport();loadPerformance();loadAudit();}
   if(tab==="preview")loadSitePreview();
  });
 });
@@ -1476,6 +1494,31 @@ async function changeStaffStatus(id,status){
  }
 }
 
+async function loadFinancialReport(){
+ const button=$("reloadFinance");if(button)button.disabled=true;
+ try{
+  const from=$("financeFrom").value,to=$("financeTo").value;
+  if(from&&to&&from>to)throw new Error("تاریخ شروع نباید بعد از تاریخ پایان باشد.");
+  const query=new URLSearchParams();if(from)query.set("from",from);if(to)query.set("to",to);
+  const data=await api("/owner/finance"+(query.size?"?"+query.toString():""));
+  const o=data.orders||{},d=data.discounts||{},r=data.recorded||{};
+  $("financePaid").textContent=toman(o.paid_amount);
+  $("financePaidCount").textContent=number(o.paid_orders)+" سفارش با زمان پرداخت ثبت‌شده";
+  $("financePending").textContent=toman(o.pending_amount);
+  $("financePendingCount").textContent=number(o.pending_orders)+" سفارش در انتظار";
+  $("financeDiscount").textContent=toman(d.discount_amount);
+  $("financeDiscountCount").textContent=number(d.redemption_count)+" بار استفاده از تخفیف";
+  $("financeRefunded").textContent=toman(o.refunded_marked_amount);
+  $("financeRefundedCount").textContent=number(o.refunded_marked_orders)+" سفارش با وضعیت بازپرداخت‌شده";
+  $("financeCancelled").textContent=toman(o.cancelled_amount);
+  $("financeCancelledCount").textContent=number(o.cancelled_orders)+" سفارش لغوشده";
+  $("financeNet").textContent=toman(r.netAfterFullRefundMarkedOrders);
+  const warning=Number(o.paid_missing_timestamp_orders||0);
+  $("financeNote").textContent=data.note+(warning?" هشدار: "+number(warning)+" سفارش وضعیت paid دارند اما زمان paid_at ندارند و در مبلغ پرداخت‌شده حساب نشده‌اند.":"");
+ }catch(error){$("financeNote").textContent="خطا در دریافت گزارش مالی: "+error.message;toast(error.message,false);}
+ finally{if(button)button.disabled=false;}
+}
+
 async function loadPerformance(){
  const area=$("performanceArea");area.innerHTML='<div class="empty">در حال دریافت آمار عملکرد...</div>';
  try{
@@ -1557,6 +1600,9 @@ $("reloadPlans").addEventListener("click",loadPlans);
 $("reloadStaff").addEventListener("click",loadStaff);
 $("reloadAudit").addEventListener("click",loadAudit);
 $("reloadPerformance").addEventListener("click",loadPerformance);
+$("reloadFinance").addEventListener("click",loadFinancialReport);
+$("applyFinanceRange").addEventListener("click",loadFinancialReport);
+$("clearFinanceRange").addEventListener("click",()=>{$("financeFrom").value="";$("financeTo").value="";loadFinancialReport();});
 
 checkOwner();
 </script>
