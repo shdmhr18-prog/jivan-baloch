@@ -625,6 +625,38 @@ export default {
       }
     }
 
+    // CUSTOMER PASSWORD CHANGE
+    if (path === "/api/customer/change-password" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      try {
+        const customer = await customerAuth(request, env);
+        if (!customer) return json({ success: false, message: "ابتدا وارد حساب شوید" }, 401);
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+        const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+        const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+        const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+        if (!validPassword(newPassword)) return json({ success: false, message: "رمز جدید باید ۱۲ تا ۱۲۸ کاراکتر باشد" }, 400);
+        if (newPassword !== confirmPassword) return json({ success: false, message: "تکرار رمز جدید یکسان نیست" }, 400);
+        if (currentPassword === newPassword) return json({ success: false, message: "رمز جدید باید با رمز فعلی متفاوت باشد" }, 400);
+        const account = await env.DB.prepare("SELECT password_hash FROM customers WHERE id=? AND status='active'").bind(customer.id).first();
+        if (!account || !(await verifyPassword(currentPassword, account.password_hash)))
+          return json({ success: false, message: "رمز عبور فعلی اشتباه است" }, 403);
+        const token = getCookie(request, "jb_customer");
+        if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE customers SET password_hash=?, updated_at=? WHERE id=?").bind(await passwordHash(newPassword), timestamp, customer.id),
+          env.DB.prepare("UPDATE customer_sessions SET revoked=1 WHERE customer_id=? AND token_hash<>? AND revoked=0").bind(customer.id, currentHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)").bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }))
+        ]);
+        return json({ success: true, message: "رمز عبور تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند" });
+      } catch (error) {
+        console.error("Customer password change:", error);
+        return json({ success: false, message: "تغییر رمز عبور انجام نشد" }, 500);
+      }
+    }
+
     // CUSTOMER LOGOUT
     if (path === "/api/customer/logout" && method === "POST") {
       if (!sameOrigin(request)) {
@@ -1236,6 +1268,38 @@ export default {
       }
     }
 
+    // OWNER PASSWORD CHANGE
+    if (path === "/api/owner/change-password" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      try {
+        const session = await ownerAuth(request, env);
+        if (!session) return json({ success: false, message: "نشست مالک معتبر نیست" }, 401);
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+        const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+        const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+        const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+        if (!validPassword(newPassword)) return json({ success: false, message: "رمز جدید باید ۱۲ تا ۱۲۸ کاراکتر باشد" }, 400);
+        if (newPassword !== confirmPassword) return json({ success: false, message: "تکرار رمز جدید یکسان نیست" }, 400);
+        if (currentPassword === newPassword) return json({ success: false, message: "رمز جدید باید با رمز فعلی متفاوت باشد" }, 400);
+        const account = await env.DB.prepare("SELECT password_hash FROM owner_account WHERE singleton_id=1").first();
+        if (!account || !(await verifyPassword(currentPassword, account.password_hash)))
+          return json({ success: false, message: "رمز عبور فعلی اشتباه است" }, 403);
+        const token = getCookie(request, "jb_owner");
+        if (!token) return json({ success: false, message: "نشست مالک معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE owner_account SET password_hash=?, updated_at=? WHERE singleton_id=1").bind(await passwordHash(newPassword), timestamp),
+          env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>?").bind(currentHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)").bind(timestamp, "OWNER", "OWNER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }))
+        ]);
+        return json({ success: true, message: "رمز مالک تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر لغو شدند" });
+      } catch (error) {
+        console.error("Owner password change:", error);
+        return json({ success: false, message: "تغییر رمز مالک انجام نشد" }, 500);
+      }
+    }
+
     if (path === "/api/owner/me" && method === "GET") {
       try {
         const session = await ownerAuth(request, env);
@@ -1329,6 +1393,38 @@ export default {
       } catch (error) {
         console.error("Staff login:", error);
         return json({ success: false, message: "Staff login failed" }, 500);
+      }
+    }
+
+    // STAFF PASSWORD CHANGE (MANAGER OR ADMIN)
+    if (path === "/api/staff/change-password" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      try {
+        const staff = await staffAuth(request, env);
+        if (!staff) return json({ success: false, message: "ابتدا وارد حساب کارکنان شوید" }, 401);
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+        const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+        const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+        const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+        if (!validPassword(newPassword)) return json({ success: false, message: "رمز جدید باید ۱۲ تا ۱۲۸ کاراکتر باشد" }, 400);
+        if (newPassword !== confirmPassword) return json({ success: false, message: "تکرار رمز جدید یکسان نیست" }, 400);
+        if (currentPassword === newPassword) return json({ success: false, message: "رمز جدید باید با رمز فعلی متفاوت باشد" }, 400);
+        const account = await env.DB.prepare("SELECT password_hash FROM staff_accounts WHERE id=? AND status='active'").bind(staff.id).first();
+        if (!account || !(await verifyPassword(currentPassword, account.password_hash)))
+          return json({ success: false, message: "رمز عبور فعلی اشتباه است" }, 403);
+        const token = getCookie(request, "jb_staff");
+        if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE staff_accounts SET password_hash=?, updated_at=? WHERE id=? AND status='active'").bind(await passwordHash(newPassword), timestamp, staff.id),
+          env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND token_hash<>? AND revoked=0").bind(staff.id, currentHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)").bind(timestamp, "STAFF:"+staff.id, "STAFF_PASSWORD_CHANGED", JSON.stringify({ role: staff.role, revokedOtherSessions: true }))
+        ]);
+        return json({ success: true, message: "رمز عبور تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند" });
+      } catch (error) {
+        console.error("Staff password change:", error);
+        return json({ success: false, message: "تغییر رمز کارکنان انجام نشد" }, 500);
       }
     }
 
