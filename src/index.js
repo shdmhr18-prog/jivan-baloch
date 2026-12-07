@@ -2000,7 +2000,7 @@ export default {
             FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 100
           `).bind(customerId).all(),
           env.DB.prepare(`
-            SELECT id,status,created_at,expires_at,plan_id
+            SELECT id,status,created_at
             FROM subscriptions WHERE customer_id=? ORDER BY created_at DESC LIMIT 100
           `).bind(customerId).all(),
           env.DB.prepare(`
