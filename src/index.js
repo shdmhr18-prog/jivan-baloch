@@ -241,11 +241,18 @@ export default {
     if (path === "/api/plans" && method === "GET") {
       try {
         const result = await env.DB.prepare(`
-          SELECT id, title, description, duration_days,
-            quota_bytes, device_limit, price_minor, currency, sort_order
-          FROM plans
-          WHERE is_active = 1
-          ORDER BY sort_order ASC, price_minor ASC
+          SELECT p.id, p.title, p.description, p.duration_days,
+            p.quota_bytes, p.device_limit,
+            CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
+              AND (r.ends_at IS NULL OR r.ends_at>?)
+              THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
+                WHEN r.auto_discount_percent IS NOT NULL AND r.auto_discount_percent>0
+                THEN CAST(ROUND(p.price_minor*(100-r.auto_discount_percent)/100.0) AS INTEGER)
+                ELSE p.price_minor END ELSE p.price_minor END AS price_minor,
+            p.price_minor AS original_price_minor, p.currency, p.sort_order
+          FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
+          WHERE p.is_active = 1
+          ORDER BY p.sort_order ASC, price_minor ASC
         `).all();
 
         return json({ success: true, plans: result.results || [] });
@@ -723,12 +730,20 @@ export default {
         `).run();
 
         const cart = await env.DB.prepare(`
-          SELECT p.id AS plan_id, p.title, p.price_minor, p.currency, ci.quantity
+          SELECT p.id AS plan_id, p.title,
+            CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
+              AND (r.ends_at IS NULL OR r.ends_at>?)
+              THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
+                WHEN r.auto_discount_percent IS NOT NULL AND r.auto_discount_percent>0
+                THEN CAST(ROUND(p.price_minor*(100-r.auto_discount_percent)/100.0) AS INTEGER)
+                ELSE p.price_minor END ELSE p.price_minor END AS price_minor,
+            p.currency, ci.quantity
           FROM customer_cart_items ci
           JOIN plans p ON p.id = ci.plan_id
+          LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE ci.customer_id = ? AND p.is_active = 1
           ORDER BY ci.created_at ASC
-        `).bind(customer.id).all();
+        `).bind(now(), now(), customer.id).all();
         const items = cart.results || [];
         if (!items.length) return json({ success: false, message: "سبد خرید شما خالی است" }, 400);
         if (items.some(x => x.currency !== "TOMAN" || !Number.isSafeInteger(Number(x.price_minor)) || Number(x.price_minor) < 0)) {
@@ -1707,6 +1722,7 @@ export default {
       "/api/owner/managers",
       "/api/owner/audit",
       "/api/owner/plans",
+      "/api/owner/plan-pricing",
       "/api/owner/discounts"
     ];
 
@@ -1714,6 +1730,7 @@ export default {
       ownerRoutes.includes(path) ||
       path.startsWith("/api/owner/staff/") ||
       path.startsWith("/api/owner/plans/") ||
+      path.startsWith("/api/owner/plan-pricing/") ||
       path.startsWith("/api/owner/discounts/");
 
     if (isOwnerRoute) {
@@ -2058,15 +2075,89 @@ export default {
     if (path === "/api/owner/plans" && method === "GET") {
       try {
         const result = await env.DB.prepare(`
-          SELECT id, title, description, duration_days, quota_bytes,
-            device_limit, price_minor, currency, is_active, sort_order
-          FROM plans ORDER BY sort_order ASC, duration_days ASC
+          SELECT p.id, p.title, p.description, p.duration_days, p.quota_bytes,
+            p.device_limit, p.price_minor, p.currency, p.is_active, p.sort_order,
+            r.special_price_minor, r.auto_discount_percent, r.starts_at AS price_starts_at,
+            r.ends_at AS price_ends_at, COALESCE(r.is_active,0) AS price_rule_active
+          FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
+          ORDER BY p.sort_order ASC, p.duration_days ASC
         `).all();
-
-        return json({ success: true, plans: result.results || [] });
       } catch (error) {
         console.error("Owner plans:", error);
         return json({ success: false, message: "Could not load plans" }, 500);
+      }
+    }
+
+    // OWNER PLAN PRICING RULES: special price or automatic percentage discount.
+    if (path.startsWith("/api/owner/plan-pricing/") && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      let planId;
+      try { planId = decodeURIComponent(path.slice("/api/owner/plan-pricing/".length)); }
+      catch { return json({ success: false, message: "Invalid plan ID" }, 400); }
+      if (!planId || planId.includes("/")) return json({ success: false, message: "Invalid plan ID" }, 400);
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+      const hasSpecial = Object.prototype.hasOwnProperty.call(body, "special_price_minor");
+      const hasPercent = Object.prototype.hasOwnProperty.call(body, "auto_discount_percent");
+      const hasStart = Object.prototype.hasOwnProperty.call(body, "starts_at");
+      const hasEnd = Object.prototype.hasOwnProperty.call(body, "ends_at");
+      const hasActive = Object.prototype.hasOwnProperty.call(body, "is_active");
+      if (!hasSpecial && !hasPercent && !hasStart && !hasEnd && !hasActive)
+        return json({ success: false, message: "No pricing rule changes supplied" }, 400);
+      const special = hasSpecial && body.special_price_minor !== null && body.special_price_minor !== ""
+        ? Number(body.special_price_minor) : null;
+      const percent = hasPercent && body.auto_discount_percent !== null && body.auto_discount_percent !== ""
+        ? Number(body.auto_discount_percent) : null;
+      const starts = hasStart && body.starts_at !== null && body.starts_at !== "" ? Number(body.starts_at) : null;
+      const ends = hasEnd && body.ends_at !== null && body.ends_at !== "" ? Number(body.ends_at) : null;
+      if (special !== null && (!Number.isSafeInteger(special) || special < 0 || special > 1000000000))
+        return json({ success: false, message: "Invalid special price" }, 400);
+      if (percent !== null && (!Number.isInteger(percent) || percent < 1 || percent > 90))
+        return json({ success: false, message: "Automatic discount must be between 1 and 90 percent" }, 400);
+      if (special !== null && percent !== null)
+        return json({ success: false, message: "Choose either a special price or automatic discount" }, 400);
+      if ((starts !== null && (!Number.isSafeInteger(starts) || starts <= 0)) ||
+          (ends !== null && (!Number.isSafeInteger(ends) || ends <= 0)) ||
+          (starts !== null && ends !== null && ends <= starts))
+        return json({ success: false, message: "Invalid pricing rule dates" }, 400);
+      if (hasActive && ![0,1,true,false].includes(body.is_active))
+        return json({ success: false, message: "Invalid pricing rule status" }, 400);
+      try {
+        const plan = await env.DB.prepare("SELECT id FROM plans WHERE id=?").bind(planId).first();
+        if (!plan) return json({ success: false, message: "Plan not found" }, 404);
+        const old = await env.DB.prepare("SELECT * FROM plan_price_rules WHERE plan_id=?").bind(planId).first();
+        const nextSpecial = hasSpecial ? special : (old?.special_price_minor ?? null);
+        const nextPercent = hasPercent ? percent : (old?.auto_discount_percent ?? null);
+        const nextStarts = hasStart ? starts : (old?.starts_at ?? null);
+        const nextEnds = hasEnd ? ends : (old?.ends_at ?? null);
+        const nextActive = hasActive ? (body.is_active === true || body.is_active === 1 ? 1 : 0) : (old?.is_active ?? 1);
+        if (nextSpecial !== null && nextPercent !== null)
+          return json({ success: false, message: "Choose either a special price or automatic discount" }, 400);
+        if (nextStarts !== null && nextEnds !== null && nextEnds <= nextStarts)
+          return json({ success: false, message: "Invalid pricing rule dates" }, 400);
+        const timestamp = now();
+        await env.DB.prepare(`
+          INSERT INTO plan_price_rules
+            (plan_id, special_price_minor, auto_discount_percent, starts_at, ends_at, is_active, updated_by, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, 'OWNER', ?)
+          ON CONFLICT(plan_id) DO UPDATE SET
+            special_price_minor=excluded.special_price_minor,
+            auto_discount_percent=excluded.auto_discount_percent,
+            starts_at=excluded.starts_at, ends_at=excluded.ends_at,
+            is_active=excluded.is_active, updated_by='OWNER', updated_at=excluded.updated_at
+        `).bind(planId, nextSpecial, nextPercent, nextStarts, nextEnds, nextActive, timestamp).run();
+        await writeAudit(env, "OWNER", "PLAN_PRICE_RULE_UPDATED", {
+          planId, specialPrice: nextSpecial, autoDiscountPercent: nextPercent,
+          startsAt: nextStarts, endsAt: nextEnds, isActive: nextActive
+        });
+        return json({ success: true, pricing: {
+          plan_id: planId, special_price_minor: nextSpecial,
+          auto_discount_percent: nextPercent, starts_at: nextStarts,
+          ends_at: nextEnds, is_active: nextActive
+        }});
+      } catch (error) {
+        console.error("Plan pricing rule:", error);
+        return json({ success: false, message: "Plan pricing rule update failed" }, 500);
       }
     }
 
