@@ -898,8 +898,17 @@ export default {
               SELECT ?, ?, ?, ?, NULL, ?, ? WHERE changes()=1
             `).bind(redemptionId, coupon.id, customer.id, groupId, discountAmount, timestamp)
           ]);
-          if (!reservation[0]?.meta?.changes || !reservation[1]?.meta?.changes)
+          if (!reservation[0]?.meta?.changes || !reservation[1]?.meta?.changes) {
+            // Defensive cleanup in case the counter update succeeded but the reservation insert did not.
+            if (reservation[0]?.meta?.changes) {
+              await env.DB.prepare(`
+                UPDATE discount_codes
+                SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END, updated_at=?
+                WHERE id=?
+              `).bind(now(), coupon.id).run();
+            }
             return json({ success: false, message: "ظرفیت این کد یا سقف استفاده شما هم‌اکنون تکمیل شده است؛ دوباره تلاش کنید" }, 409);
+          }
           reservedDiscountId = coupon.id;
           reservedRedemptionId = redemptionId;
         }
