@@ -1584,17 +1584,151 @@ export default {
       "/api/owner/staff",
       "/api/owner/managers",
       "/api/owner/audit",
-      "/api/owner/plans"
+      "/api/owner/plans",
+      "/api/owner/discounts"
     ];
 
     const isOwnerRoute =
       ownerRoutes.includes(path) ||
       path.startsWith("/api/owner/staff/") ||
-      path.startsWith("/api/owner/plans/");
+      path.startsWith("/api/owner/plans/") ||
+      path.startsWith("/api/owner/discounts/");
 
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
+    }
+
+    // OWNER DISCOUNTS: CRUD, eligibility rules and live usage reporting.
+    if (path === "/api/owner/discounts" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT d.*,
+            (SELECT COUNT(*) FROM discount_redemptions r WHERE r.discount_id=d.id) AS redemption_rows,
+            (SELECT COALESCE(SUM(r.discount_amount_minor),0) FROM discount_redemptions r WHERE r.discount_id=d.id) AS total_discount_minor
+          FROM discount_codes d
+          ORDER BY d.created_at DESC
+          LIMIT 200
+        `).all();
+        const discounts = [];
+        for (const item of (result.results || [])) {
+          const [plans, customers] = await Promise.all([
+            env.DB.prepare("SELECT plan_id FROM discount_plan_rules WHERE discount_id=?").bind(item.id).all(),
+            env.DB.prepare("SELECT customer_id FROM discount_customer_rules WHERE discount_id=?").bind(item.id).all()
+          ]);
+          discounts.push({
+            ...item,
+            plan_ids: (plans.results || []).map(x => x.plan_id),
+            customer_ids: (customers.results || []).map(x => x.customer_id)
+          });
+        }
+        return json({ success: true, discounts });
+      } catch (error) {
+        console.error("Owner discounts:", error);
+        return json({ success: false, message: "دریافت تخفیف‌ها انجام نشد" }, 500);
+      }
+    }
+
+    if (path === "/api/owner/discounts" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "اطلاعات نامعتبر است" }, 400);
+
+      const code = String(body.code || "").trim().toUpperCase();
+      const discountType = String(body.discount_type || "");
+      const discountValue = Number(body.discount_value);
+      const minOrder = Number(body.min_order_minor ?? 0);
+      const maxDiscount = body.max_discount_minor === "" || body.max_discount_minor == null
+        ? null : Number(body.max_discount_minor);
+      const maxUses = body.max_uses === "" || body.max_uses == null ? null : Number(body.max_uses);
+      const perCustomer = body.per_customer_limit === "" || body.per_customer_limit == null
+        ? null : Number(body.per_customer_limit);
+      const startsAt = body.starts_at === "" || body.starts_at == null ? null : Number(body.starts_at);
+      const expiresAt = body.expires_at === "" || body.expires_at == null ? null : Number(body.expires_at);
+      const appliesToAll = body.applies_to_all === false || body.applies_to_all === 0 ? 0 : 1;
+      const planIds = Array.isArray(body.plan_ids) ? [...new Set(body.plan_ids.map(x => String(x).trim()).filter(Boolean))] : [];
+      const customerIds = Array.isArray(body.customer_ids) ? [...new Set(body.customer_ids.map(x => String(x).trim()).filter(Boolean))] : [];
+
+      if (!/^[A-Z0-9_-]{3,32}$/.test(code))
+        return json({ success: false, message: "کد تخفیف باید ۳ تا ۳۲ کاراکتر و شامل حروف انگلیسی، عدد یا خط تیره باشد" }, 400);
+      if (!["percent", "fixed"].includes(discountType) || !Number.isSafeInteger(discountValue) || discountValue <= 0 ||
+          (discountType === "percent" && discountValue > 100) || (discountType === "fixed" && discountValue > 1000000000))
+        return json({ success: false, message: "نوع یا مقدار تخفیف معتبر نیست" }, 400);
+      if (!Number.isSafeInteger(minOrder) || minOrder < 0 ||
+          (maxDiscount !== null && (!Number.isSafeInteger(maxDiscount) || maxDiscount <= 0)) ||
+          (maxUses !== null && (!Number.isSafeInteger(maxUses) || maxUses <= 0)) ||
+          (perCustomer !== null && (!Number.isSafeInteger(perCustomer) || perCustomer <= 0)) ||
+          (startsAt !== null && (!Number.isSafeInteger(startsAt) || startsAt <= 0)) ||
+          (expiresAt !== null && (!Number.isSafeInteger(expiresAt) || expiresAt <= 0)) ||
+          (startsAt !== null && expiresAt !== null && expiresAt <= startsAt))
+        return json({ success: false, message: "محدودیت‌ها یا بازه زمانی تخفیف معتبر نیست" }, 400);
+      if (!appliesToAll && planIds.length === 0)
+        return json({ success: false, message: "برای تخفیف انتخابی، حداقل یک پلن انتخاب کن" }, 400);
+
+      try {
+        const id = crypto.randomUUID();
+        const timestamp = now();
+        const statements = [env.DB.prepare(`
+          INSERT INTO discount_codes
+            (id, code, discount_type, discount_value, min_order_minor, max_discount_minor,
+             max_uses, per_customer_limit, usage_count, starts_at, expires_at,
+             applies_to_all, is_active, created_by, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 1, 'OWNER', ?, ?)
+        `).bind(id, code, discountType, discountValue, minOrder, maxDiscount,
+          maxUses, perCustomer, startsAt, expiresAt, appliesToAll, timestamp, timestamp)];
+
+        for (const planId of planIds) {
+          statements.push(env.DB.prepare(
+            "INSERT INTO discount_plan_rules (discount_id, plan_id) VALUES (?, ?)"
+          ).bind(id, planId));
+        }
+        for (const customerId of customerIds) {
+          statements.push(env.DB.prepare(
+            "INSERT INTO discount_customer_rules (discount_id, customer_id) VALUES (?, ?)"
+          ).bind(id, customerId));
+        }
+        await env.DB.batch(statements);
+        await writeAudit(env, "OWNER", "DISCOUNT_CREATED", {
+          discountId: id, code, discountType, discountValue, appliesToAll,
+          planCount: planIds.length, customerCount: customerIds.length
+        });
+        return json({ success: true, discount: { id, code, discount_type: discountType,
+          discount_value: discountValue, min_order_minor: minOrder, max_discount_minor: maxDiscount,
+          max_uses: maxUses, per_customer_limit: perCustomer, starts_at: startsAt,
+          expires_at: expiresAt, applies_to_all: appliesToAll, is_active: 1, usage_count: 0 } }, 201);
+      } catch (error) {
+        console.error("Create discount:", error);
+        if (String(error.message || "").includes("UNIQUE"))
+          return json({ success: false, message: "این کد تخفیف قبلاً ثبت شده است" }, 409);
+        if (String(error.message || "").includes("FOREIGN KEY"))
+          return json({ success: false, message: "یکی از پلن‌ها یا مشتریان انتخاب‌شده وجود ندارد" }, 400);
+        return json({ success: false, message: "ساخت کد تخفیف انجام نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/discounts/") && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      const discountId = path.slice("/api/owner/discounts/".length);
+      if (!discountId || discountId.includes("/"))
+        return json({ success: false, message: "شناسه تخفیف معتبر نیست" }, 400);
+      const body = await readJson(request);
+      if (!body || ![0, 1, true, false].includes(body.is_active))
+        return json({ success: false, message: "وضعیت تخفیف معتبر نیست" }, 400);
+      try {
+        const active = body.is_active === true || body.is_active === 1 ? 1 : 0;
+        const existing = await env.DB.prepare("SELECT id, code, is_active FROM discount_codes WHERE id=?")
+          .bind(discountId).first();
+        if (!existing) return json({ success: false, message: "کد تخفیف پیدا نشد" }, 404);
+        await env.DB.prepare("UPDATE discount_codes SET is_active=?, updated_at=? WHERE id=?")
+          .bind(active, now(), discountId).run();
+        await writeAudit(env, "OWNER", "DISCOUNT_STATUS_CHANGED", {
+          discountId, code: existing.code, oldStatus: existing.is_active, newStatus: active
+        });
+        return json({ success: true, discount: { id: discountId, code: existing.code, is_active: active } });
+      } catch (error) {
+        console.error("Discount status:", error);
+        return json({ success: false, message: "تغییر وضعیت تخفیف انجام نشد" }, 500);
+      }
     }
 
     // OWNER OVERVIEW
