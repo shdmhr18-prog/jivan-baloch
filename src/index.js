@@ -209,6 +209,11 @@ async function loginLimitKey(request, email, type = "OWNER") {
   return tokenHash(`${type}|${ip}|${email}`);
 }
 
+async function loginLimitIpKey(request, type) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  return tokenHash(`${type}|${ip}`);
+}
+
 async function recordFailedLogin(env, key, timestamp) {
   // Atomic upsert: concurrent failed logins cannot overwrite one another's counter.
   await env.DB.prepare(`
@@ -1059,12 +1064,24 @@ export default {
         return json({ success: false, message: "Setup secret is not configured" }, 500);
       }
 
+      await ensureLoginTable(env);
+      const setupKey = await loginLimitIpKey(request, "OWNER_SETUP");
+      const setupLimit = await env.DB.prepare(
+        "SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?"
+      ).bind(setupKey).first();
+      if (setupLimit && now() - setupLimit.window_start < 900 && setupLimit.attempts >= 5) {
+        return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+      }
+
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
       const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
       if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
-        return json({ success: false, message: "Invalid setup secret" }, 403);
+        const attempts = await recordFailedLogin(env, setupKey, now());
+        return json({ success: false, message: attempts >= 5
+          ? "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید"
+          : "Invalid setup secret" }, attempts >= 5 ? 429 : 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
@@ -1092,6 +1109,7 @@ export default {
             (singleton_id, email, password_hash, created_at, updated_at)
           VALUES (1, ?, ?, ?, ?)
         `).bind(email, hash, timestamp, timestamp).run();
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(setupKey).run();
 
         return json({ success: true, message: "Owner created; setup locked" });
       } catch (error) {
@@ -1107,12 +1125,24 @@ export default {
         return json({ success: false, message: "Recovery is not configured" }, 500);
       }
 
+      await ensureLoginTable(env);
+      const recoveryKey = await loginLimitIpKey(request, "OWNER_RECOVERY");
+      const recoveryLimit = await env.DB.prepare(
+        "SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?"
+      ).bind(recoveryKey).first();
+      if (recoveryLimit && now() - recoveryLimit.window_start < 900 && recoveryLimit.attempts >= 5) {
+        return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+      }
+
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
       const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
       if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
-        return json({ success: false, message: "Invalid recovery secret" }, 403);
+        const attempts = await recordFailedLogin(env, recoveryKey, now());
+        return json({ success: false, message: attempts >= 5
+          ? "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید"
+          : "Invalid recovery secret" }, attempts >= 5 ? 429 : 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
@@ -1138,7 +1168,7 @@ export default {
 
         await env.DB.prepare("DELETE FROM owner_sessions").run();
         await ensureLoginTable(env);
-        await env.DB.prepare("DELETE FROM owner_login_limits").run();
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(recoveryKey).run();
 
         return json({ success: true, message: "Password updated; old sessions revoked" });
       } catch (error) {
