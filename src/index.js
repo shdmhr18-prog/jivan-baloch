@@ -259,9 +259,10 @@ export default {
 
     if (path === "/api/site-settings" && method === "GET") {
       try {
+        const publicKeys = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle"]);
         const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings").all();
         const settings = {};
-        for (const row of rows.results || []) settings[row.setting_key] = row.setting_value;
+        for (const row of rows.results || []) if (publicKeys.has(row.setting_key)) settings[row.setting_key] = row.setting_value;
         return json({ success: true, settings });
       } catch (error) {
         console.error("Public site settings:", error);
