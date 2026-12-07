@@ -2002,6 +2002,7 @@ export default {
     const ownerRoutes = [
       "/api/owner/overview",
       "/api/owner/finance",
+      "/api/owner/cost-rates",
       "/api/owner/performance",
       "/api/owner/settings",
       "/api/owner/security",
@@ -2060,6 +2061,14 @@ export default {
           created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
         )`).run();
         await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_cost_rates (
+          id TEXT PRIMARY KEY,
+          cost_per_gb_minor INTEGER NOT NULL CHECK(cost_per_gb_minor > 0),
+          effective_from INTEGER NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_cost_rates_effective ON owner_cost_rates(effective_from DESC)`).run();
         const [orders, discounts, expenses, planSales, customerSales] = await Promise.all([
           env.DB.prepare(`
             SELECT
@@ -2104,16 +2113,26 @@ export default {
                 COALESCE(gi.plan_title,p.title,'پلن حذف‌شده') AS plan_title,
                 COALESCE(gi.quantity,1) AS quantity,
                 COALESCE(gi.line_total,o.amount_minor) AS revenue_minor,
-                COALESCE(p.quota_bytes,0) AS quota_bytes
+                COALESCE(p.quota_bytes,0) AS quota_bytes,
+                cr.cost_per_gb_minor
               FROM orders o
               LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
               LEFT JOIN plans p ON p.id=COALESCE(gi.plan_id,o.plan_id)
+              LEFT JOIN owner_cost_rates cr ON cr.id=(
+                SELECT r.id FROM owner_cost_rates r
+                WHERE r.effective_from<=o.paid_at
+                ORDER BY r.effective_from DESC LIMIT 1
+              )
               WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
                 AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
             )
             SELECT plan_id,plan_title,COUNT(DISTINCT order_id) AS paid_orders,
               SUM(quantity) AS units_sold,SUM(revenue_minor) AS revenue_minor,
-              SUM(quantity*quota_bytes) AS quota_bytes_sold
+              SUM(quantity*quota_bytes) AS quota_bytes_sold,
+              COALESCE(SUM(CASE WHEN cost_per_gb_minor IS NOT NULL
+                THEN CAST(ROUND(quantity*quota_bytes/1073741824.0*cost_per_gb_minor) AS INTEGER) ELSE 0 END),0) AS estimated_traffic_cost_minor,
+              COALESCE(SUM(CASE WHEN cost_per_gb_minor IS NOT NULL THEN revenue_minor ELSE 0 END),0) AS cost_covered_revenue_minor,
+              SUM(CASE WHEN cost_per_gb_minor IS NULL THEN 1 ELSE 0 END) AS orders_without_cost_rate
             FROM paid_lines
             GROUP BY plan_id,plan_title
             ORDER BY revenue_minor DESC,units_sold DESC LIMIT 100
@@ -2121,15 +2140,28 @@ export default {
           env.DB.prepare(`
             WITH paid_lines AS (
               SELECT o.id AS order_id,o.customer_id,
-                COALESCE(gi.line_total,o.amount_minor) AS revenue_minor
+                COALESCE(gi.line_total,o.amount_minor) AS revenue_minor,
+                COALESCE(gi.quantity,1) AS quantity,
+                COALESCE(p.quota_bytes,0) AS quota_bytes,
+                cr.cost_per_gb_minor
               FROM orders o
               LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
+              LEFT JOIN plans p ON p.id=COALESCE(gi.plan_id,o.plan_id)
+              LEFT JOIN owner_cost_rates cr ON cr.id=(
+                SELECT r.id FROM owner_cost_rates r
+                WHERE r.effective_from<=o.paid_at
+                ORDER BY r.effective_from DESC LIMIT 1
+              )
               WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
                 AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
             )
             SELECT c.id AS customer_id,c.email,c.display_name,
               COUNT(DISTINCT paid_lines.order_id) AS paid_orders,
-              SUM(paid_lines.revenue_minor) AS revenue_minor
+              SUM(paid_lines.revenue_minor) AS revenue_minor,
+              COALESCE(SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NOT NULL
+                THEN CAST(ROUND(paid_lines.quantity*paid_lines.quota_bytes/1073741824.0*paid_lines.cost_per_gb_minor) AS INTEGER) ELSE 0 END),0) AS estimated_traffic_cost_minor,
+              COALESCE(SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NOT NULL THEN paid_lines.revenue_minor ELSE 0 END),0) AS cost_covered_revenue_minor,
+              SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NULL THEN 1 ELSE 0 END) AS orders_without_cost_rate
             FROM paid_lines
             JOIN customers c ON c.id=paid_lines.customer_id
             GROUP BY c.id,c.email,c.display_name
@@ -2157,6 +2189,61 @@ export default {
       } catch (error) {
         console.error("Owner financial report:", error);
         return json({ success: false, message: "گزارش مالی دریافت نشد" }, 500);
+      }
+    }
+
+    // OWNER COST-RATE HISTORY: effective-dated per-GB acquisition cost, retained for historical reports.
+    if (path === "/api/owner/cost-rates" && method === "GET") {
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_cost_rates (
+          id TEXT PRIMARY KEY,
+          cost_per_gb_minor INTEGER NOT NULL CHECK(cost_per_gb_minor > 0),
+          effective_from INTEGER NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_cost_rates_effective ON owner_cost_rates(effective_from DESC)`).run();
+        const result = await env.DB.prepare(`
+          SELECT id,cost_per_gb_minor,effective_from,created_at
+          FROM owner_cost_rates ORDER BY effective_from DESC LIMIT 100
+        `).all();
+        return json({success:true,rates:result.results||[]});
+      } catch(error) {
+        console.error("Owner cost-rate history:",error);
+        return json({success:false,message:"دریافت نرخ هزینه انجام نشد"},500);
+      }
+    }
+
+    if (path === "/api/owner/cost-rates" && method === "POST") {
+      if (!sameOrigin(request)) return json({success:false,message:"درخواست نامعتبر است"},403);
+      const body=await readJson(request);
+      if(!body) return json({success:false,message:"اطلاعات نامعتبر است"},400);
+      const amount=Number(body.cost_per_gb_minor);
+      const dateText=String(body.effective_date||"");
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>9000000000000) return json({success:false,message:"هزینه هر گیگابایت باید عدد صحیح مثبت به تومان باشد"},400);
+      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)) return json({success:false,message:"تاریخ شروع اعتبار معتبر نیست"},400);
+      const dateMs=Date.parse(dateText+"T00:00:00.000Z");
+      if(!Number.isFinite(dateMs)||new Date(dateMs).toISOString().slice(0,10)!==dateText) return json({success:false,message:"تاریخ شروع اعتبار معتبر نیست"},400);
+      const timestamp=now(),id=crypto.randomUUID(),effectiveFrom=Math.floor(dateMs/1000);
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_cost_rates (
+          id TEXT PRIMARY KEY,
+          cost_per_gb_minor INTEGER NOT NULL CHECK(cost_per_gb_minor > 0),
+          effective_from INTEGER NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`).run();
+        const result=await env.DB.batch([
+          env.DB.prepare(`INSERT INTO owner_cost_rates(id,cost_per_gb_minor,effective_from,created_by,created_at) VALUES(?,?,?,'OWNER',?)`).bind(id,amount,effectiveFrom,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)").bind(timestamp,"OWNER","COST_RATE_CREATED",JSON.stringify({id,cost_per_gb_minor:amount,effective_from:effectiveFrom})),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','COST_RATE_CREATED',?,?)").bind(crypto.randomUUID(),JSON.stringify({id,cost_per_gb_minor:amount,effective_from:effectiveFrom}),timestamp)
+        ]);
+        if(Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"ثبت نرخ هزینه انجام نشد"},409);
+        return json({success:true,id,message:"نرخ هزینه با تاریخ اعتبار ثبت شد"});
+      } catch(error) {
+        console.error("Owner cost-rate create:",error);
+        if(String(error.message||"").includes("UNIQUE")) return json({success:false,message:"برای این تاریخ قبلاً نرخ ثبت شده است"},409);
+        return json({success:false,message:"ثبت نرخ هزینه انجام نشد"},500);
       }
     }
 
