@@ -473,8 +473,7 @@ document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click
 }));
 $('#menuBtn').addEventListener('click',()=>{const nav=$('#mainNav'),open=nav.classList.toggle('open');$('#menuBtn').setAttribute('aria-expanded',String(open));$('#menuBtn').textContent=open?'×':'☰'});
 document.querySelectorAll('#mainNav a').forEach(a=>a.addEventListener('click',()=>{$('#mainNav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').textContent='☰'}));
-loadSiteSettings();
-loadPlans();
+(async()=>{await loadSiteSettings();if(document.getElementById('plansGrid'))await loadPlans();})();
 </script>
 </body>
 </html>
