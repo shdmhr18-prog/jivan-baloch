@@ -2357,7 +2357,6 @@ export default {
               DELETE FROM discount_redemptions
               WHERE order_group_id=?
                 AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='cancelled')
-                AND changes()=1
             `).bind(groupId,groupId)
           ]);
           if(Number(results[0]?.meta?.changes||0)!==itemCount ||
