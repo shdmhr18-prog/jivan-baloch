@@ -306,6 +306,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
    <button data-tab="orders"><span class="nav-icon">▣</span>سفارش‌ها</button>
    <button data-tab="staff"><span class="nav-icon">♟</span>مدیریت تیم</button>
    <button data-tab="reports"><span class="nav-icon">▤</span>گزارش‌ها</button>
+   <button data-tab="site"><span class="nav-icon">⚙</span>تنظیمات سایت</button>
   </nav>
   <div class="side-bottom">
    <div class="owner-card">
@@ -564,6 +565,26 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     </div>
    </section>
 
+   <section id="tab-site" class="tab">
+    <div class="heading"><div class="eyebrow">SITE COMMAND</div><h1>کنترل <span>سایت و اطلاع‌رسانی</span></h1><p>عنوان سایت، پیام بالای صفحه، بنر پیشنهاد ویژه و حالت تعمیرات را مدیریت کن.</p></div>
+    <div class="panel"><div class="panel-head"><h2>هویت و پیام‌های سایت</h2><span class="pill">ذخیره در دیتابیس</span></div>
+     <form id="siteSettingsForm"><div class="form-grid">
+      <div><label class="field-label" for="siteTitle">عنوان مرورگر سایت</label><input id="siteTitle" maxlength="120"></div>
+      <div><label class="field-label" for="heroTitle">تیتر اصلی صفحه</label><input id="heroTitle" maxlength="180"></div>
+      <div class="full"><label class="field-label" for="heroSubtitle">توضیح زیر تیتر اصلی</label><textarea id="heroSubtitle" rows="3" maxlength="1000"></textarea></div>
+      <div><label class="field-label"><input id="announcementEnabled" type="checkbox"> نمایش نوار اطلاعیه</label><input id="announcementText" maxlength="300" placeholder="متن اطلاعیه"></div>
+      <div><label class="field-label"><input id="promoEnabled" type="checkbox"> نمایش بنر پیشنهاد ویژه</label><input id="promoText" maxlength="300" placeholder="متن پیشنهاد ویژه"></div>
+      <div><label class="field-label" for="promoLink">لینک بنر</label><input id="promoLink" maxlength="500" placeholder="#plans"></div>
+     </div><div class="form-actions"><button class="btn" type="submit" id="saveSiteSettings">ذخیره تنظیمات سایت</button></div></form>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>حالت تعمیرات</h2><span class="pill">کنترل نمایش عمومی</span></div>
+     <label class="field-label"><input id="maintenanceMode" type="checkbox"> فعال‌کردن حالت تعمیرات</label>
+     <label class="field-label" for="maintenanceMessage">پیام صفحه تعمیرات</label><textarea id="maintenanceMessage" rows="3" maxlength="1000"></textarea>
+     <div class="form-actions"><button class="btn danger" id="saveMaintenance" type="button">ذخیره وضعیت تعمیرات</button></div>
+     <p class="muted">این گزینه فقط صفحه عمومی را تحت‌تأثیر قرار می‌دهد و پنل مالک را نمی‌بندد.</p>
+    </div>
+   </section>
+
    <section id="tab-reports" class="tab">
     <div class="heading">
      <div class="eyebrow">AUDIT LOG</div>
@@ -725,6 +746,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   $("pageTitle").textContent=titles[tab];
 
   if(tab==="plans")loadPlans();
+  if(tab==="site")loadSiteSettings().catch(error=>toast(error.message,false));
   if(tab==="discounts")loadDiscounts();
   if(tab==="customers")loadCustomers(0);
   if(tab==="orders")loadOrders(0);
@@ -1312,6 +1334,21 @@ async function loadAudit(){
   area.innerHTML='<div class="empty">خطا در دریافت گزارش‌ها: '+safe(error.message)+'</div>';
  }
 }
+
+async function loadSiteSettings(){
+ const data=await api("/owner/settings"),s=data.settings||{};
+ $("siteTitle").value=s.site_title||"NEX PING | فراتر از پینگ";$("heroTitle").value=s.hero_title||"";$("heroSubtitle").value=s.hero_subtitle||"";
+ $("announcementEnabled").checked=s.announcement_enabled!=="false";$("announcementText").value=s.announcement_text||"";
+ $("promoEnabled").checked=s.promo_enabled==="true";$("promoText").value=s.promo_text||"";$("promoLink").value=s.promo_link||"#plans";
+ $("maintenanceMode").checked=s.maintenance_mode==="true";$("maintenanceMessage").value=s.maintenance_message||"سایت موقتاً در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.";
+}
+async function saveSiteSettings(keys){
+ const v={site_title:$("siteTitle").value.trim(),hero_title:$("heroTitle").value.trim(),hero_subtitle:$("heroSubtitle").value.trim(),announcement_enabled:$("announcementEnabled").checked?"true":"false",announcement_text:$("announcementText").value.trim(),promo_enabled:$("promoEnabled").checked?"true":"false",promo_text:$("promoText").value.trim(),promo_link:$("promoLink").value.trim(),maintenance_mode:$("maintenanceMode").checked?"true":"false",maintenance_message:$("maintenanceMessage").value.trim()};
+ const settings={};for(const key of keys)settings[key]=v[key];
+ await api("/owner/settings",{method:"PUT",body:JSON.stringify({settings})});toast("تنظیمات سایت ذخیره شد.");
+}
+$("siteSettingsForm").addEventListener("submit",async event=>{event.preventDefault();const b=$("saveSiteSettings");b.disabled=true;try{await saveSiteSettings(["site_title","hero_title","hero_subtitle","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
+$("saveMaintenance").addEventListener("click",async()=>{const b=$("saveMaintenance");b.disabled=true;try{await saveSiteSettings(["maintenance_mode","maintenance_message"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
 
 $("refreshAll").addEventListener("click",refreshAll);
 $("reloadPlans").addEventListener("click",loadPlans);
