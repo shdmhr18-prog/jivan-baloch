@@ -1723,7 +1723,9 @@ export default {
       "/api/owner/audit",
       "/api/owner/plans",
       "/api/owner/plan-pricing",
-      "/api/owner/discounts"
+      "/api/owner/discounts",
+      "/api/owner/customers",
+      "/api/owner/assignments"
     ];
 
     const isOwnerRoute =
@@ -1731,7 +1733,9 @@ export default {
       path.startsWith("/api/owner/staff/") ||
       path.startsWith("/api/owner/plans/") ||
       path.startsWith("/api/owner/plan-pricing/") ||
-      path.startsWith("/api/owner/discounts/");
+      path.startsWith("/api/owner/discounts/") ||
+      path.startsWith("/api/owner/customers/") ||
+      path.startsWith("/api/owner/assignments/");
 
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
@@ -1946,6 +1950,117 @@ export default {
       } catch (error) {
         console.error("Owner overview:", error);
         return json({ success: false, message: "Could not load dashboard overview" }, 500);
+      }
+    }
+
+    // OWNER CUSTOMER DIRECTORY: searchable, paginated, never exposes password hashes.
+    if (path === "/api/owner/customers" && method === "GET") {
+      const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
+      const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
+      try {
+        const pattern = "%" + q.replace(/[\\%_]/g, "\\    // OWNER STAFF LIST") + "%";
+        const result = await env.DB.prepare(`
+          SELECT c.id, c.email, c.status, c.created_at,
+            a.manager_id, a.admin_id,
+            (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS order_count,
+            (SELECT COALESCE(SUM(o.amount_minor),0) FROM orders o
+              WHERE o.customer_id=c.id AND o.status='paid') AS paid_total_minor,
+            (SELECT COUNT(*) FROM subscriptions sub WHERE sub.customer_id=c.id) AS subscription_count
+          FROM customers c
+          LEFT JOIN staff_customer_assignments a ON a.customer_id=c.id
+          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR c.id LIKE ? ESCAPE '\\')
+          ORDER BY c.created_at DESC LIMIT ? OFFSET ?
+        `).bind(q, pattern, pattern, limit, offset).all();
+        const count = await env.DB.prepare(`
+          SELECT COUNT(*) AS total FROM customers
+          WHERE (?='' OR email LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\')
+        `).bind(q, pattern, pattern).first();
+        return json({ success:true, customers:result.results||[], total:count?.total||0, limit, offset });
+      } catch(error) {
+        console.error("Owner customers:",error);
+        return json({ success:false,message:"دریافت فهرست مشتریان انجام نشد" },500);
+      }
+    }
+
+    // OWNER CUSTOMER DETAIL: order and subscription history for one customer.
+    if (path.startsWith("/api/owner/customers/") && method === "GET") {
+      let customerId;
+      try { customerId=decodeURIComponent(path.slice("/api/owner/customers/".length)); }
+      catch { return json({success:false,message:"شناسه مشتری نامعتبر است"},400); }
+      if(!customerId || customerId.includes("/")) return json({success:false,message:"شناسه مشتری نامعتبر است"},400);
+      try {
+        const customer=await env.DB.prepare(
+          "SELECT id,email,status,created_at FROM customers WHERE id=?"
+        ).bind(customerId).first();
+        if(!customer)return json({success:false,message:"مشتری پیدا نشد"},404);
+        const [orders,subscriptions,assignment]=await Promise.all([
+          env.DB.prepare(`
+            SELECT id,amount_minor,currency,status,created_at,paid_at
+            FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 100
+          `).bind(customerId).all(),
+          env.DB.prepare(`
+            SELECT id,status,created_at,expires_at,plan_id
+            FROM subscriptions WHERE customer_id=? ORDER BY created_at DESC LIMIT 100
+          `).bind(customerId).all(),
+          env.DB.prepare(`
+            SELECT customer_id,manager_id,admin_id,assigned_by,created_at,updated_at
+            FROM staff_customer_assignments WHERE customer_id=?
+          `).bind(customerId).first()
+        ]);
+        return json({success:true,customer,orders:orders.results||[],
+          subscriptions:subscriptions.results||[],assignment:assignment||null});
+      } catch(error) {
+        console.error("Owner customer detail:",error);
+        return json({success:false,message:"دریافت پرونده مشتری انجام نشد"},500);
+      }
+    }
+
+    // OWNER CUSTOMER ASSIGNMENT: manager must exist and be active; admin must belong to that manager.
+    if (path.startsWith("/api/owner/assignments/") && method === "PUT") {
+      if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
+      let customerId;
+      try { customerId=decodeURIComponent(path.slice("/api/owner/assignments/".length)); }
+      catch { return json({success:false,message:"شناسه مشتری نامعتبر است"},400); }
+      if(!customerId || customerId.includes("/"))return json({success:false,message:"شناسه مشتری نامعتبر است"},400);
+      const body=await readJson(request);
+      if(!body)return json({success:false,message:"اطلاعات نامعتبر است"},400);
+      const managerId=String(body.manager_id||"").trim();
+      const adminId=body.admin_id?String(body.admin_id).trim():null;
+      try{
+        const customer=await env.DB.prepare("SELECT id FROM customers WHERE id=?").bind(customerId).first();
+        if(!customer)return json({success:false,message:"مشتری پیدا نشد"},404);
+        const manager=await env.DB.prepare(
+          "SELECT id,role,status FROM staff_accounts WHERE id=?"
+        ).bind(managerId).first();
+        if(!manager || manager.role!=="MANAGER" || manager.status!=="active")
+          return json({success:false,message:"مدیر فعال و معتبر انتخاب نشده است"},400);
+        if(adminId){
+          const admin=await env.DB.prepare(
+            "SELECT id,role,status,manager_id FROM staff_accounts WHERE id=?"
+          ).bind(adminId).first();
+          if(!admin || admin.role!=="ADMIN" || admin.status!=="active" || admin.manager_id!==managerId)
+            return json({success:false,message:"ادمین باید فعال و متعلق به همین مدیر باشد"},400);
+        }
+        const timestamp=now();
+        await env.DB.prepare(`
+          INSERT INTO staff_customer_assignments
+            (customer_id,manager_id,admin_id,assigned_by,created_at,updated_at)
+          VALUES(?,?,?,'OWNER',?,?)
+          ON CONFLICT(customer_id) DO UPDATE SET
+            manager_id=excluded.manager_id,admin_id=excluded.admin_id,
+            assigned_by='OWNER',updated_at=excluded.updated_at
+        `).bind(customerId,managerId,adminId,timestamp,timestamp).run();
+        await writeAudit(env,"OWNER","CUSTOMER_ASSIGNED",{customerId,managerId,adminId});
+        await env.DB.prepare(`
+          INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+          VALUES(?,?,?,?,?,?)
+        `).bind(crypto.randomUUID(),"OWNER","OWNER","CUSTOMER_ASSIGNED",
+          JSON.stringify({customerId,managerId,adminId}),timestamp).run();
+        return json({success:true,assignment:{customer_id:customerId,manager_id:managerId,admin_id:adminId}});
+      }catch(error){
+        console.error("Owner customer assignment:",error);
+        return json({success:false,message:"تخصیص مشتری انجام نشد"},500);
       }
     }
 
