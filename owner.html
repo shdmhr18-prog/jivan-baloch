@@ -47,6 +47,7 @@ button{cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
 select{width:100%;padding:12px;border:1px solid #354d41;border-radius:12px;background:#080e0b;color:white;outline:none;font:inherit;font-size:12px}
 select:focus{border-color:var(--green);box-shadow:0 0 0 3px #19e6a019}
+.permission-option{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #284334;border-radius:12px;background:#0b1510;color:#d9f6e5;font-size:12px}.permission-option input{width:18px;height:18px;accent-color:#24d99a}
 a{color:inherit;text-decoration:none}
 .hidden{display:none!important}
 .app{width:min(1550px,100%);margin:auto;padding:17px}
@@ -538,6 +539,16 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       <button class="btn secondary" id="reloadStaff">↻ به‌روزرسانی</button>
      </div>
      <div id="staffArea" class="table-wrap"><div class="empty">در حال دریافت کارکنان...</div></div>
+    </div>
+    <div class="panel" id="staffPermissionPanel" hidden>
+     <div class="panel-head">
+      <h2>مجوزهای اختصاصی کارمند</h2>
+      <button class="btn secondary" id="closeStaffPermissions">بستن</button>
+     </div>
+     <p class="muted" id="staffPermissionTarget">کارمند انتخاب‌شده</p>
+     <p class="muted">هر مجوز در سمت سرور بررسی می‌شود. خاموش‌کردن یک مجوز، دسترسی همان بخش را از API نیز می‌گیرد.</p>
+     <div id="staffPermissionsArea" class="form-grid"></div>
+     <div class="form-actions"><button class="btn" id="saveStaffPermissions">ذخیره مجوزها</button></div>
     </div>
    </section>
 
@@ -1177,6 +1188,7 @@ async function loadStaff(){
       <td>${person.status==="active"?'<span class="pill">فعال</span>':'<span class="pill off">مسدود</span>'}</td>
       <td>${person.created_at?safe(new Date(Number(person.created_at)*1000).toLocaleDateString("fa-IR")):"—"}</td>
       <td>
+       <button class="btn secondary" data-permissions-id="${safe(person.id)}">مجوزها</button>
        <button class="btn ${person.status==="active"?"danger":"success"}"
         data-staff-id="${safe(person.id)}"
         data-status="${safe(person.status)}">
@@ -1194,10 +1206,36 @@ async function loadStaff(){
     button.dataset.status
    ));
   });
+  area.querySelectorAll("[data-permissions-id]").forEach(button=>{
+   button.addEventListener("click",()=>loadStaffPermissions(button.dataset.permissionsId));
+  });
  }catch(error){
   area.innerHTML='<div class="empty">خطا در دریافت کارکنان: '+safe(error.message)+'</div>';
  }
 }
+
+let selectedPermissionStaffId=null;
+async function loadStaffPermissions(id){
+ selectedPermissionStaffId=id;
+ $("staffPermissionPanel").hidden=false;
+ $("staffPermissionsArea").innerHTML='<div class="empty">در حال دریافت مجوزها...</div>';
+ try{
+  const data=await api("/owner/staff/"+encodeURIComponent(id)+"/permissions");
+  $("staffPermissionTarget").textContent=data.staff.email+" · "+(data.staff.role==="MANAGER"?"مدیر":"ادمین");
+  $("staffPermissionsArea").innerHTML=(data.permissions||[]).map(p=>'<label class="permission-option"><input type="checkbox" data-permission-key="'+safe(p.key)+'" '+(p.enabled?"checked":"")+'><span>'+safe(p.label)+'</span></label>').join("");
+  $("staffPermissionPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){$("staffPermissionsArea").innerHTML='<div class="empty">خطا در دریافت مجوزها: '+safe(error.message)+'</div>';}
+}
+$("closeStaffPermissions").addEventListener("click",()=>{$("staffPermissionPanel").hidden=true;selectedPermissionStaffId=null;});
+$("saveStaffPermissions").addEventListener("click",async()=>{
+ if(!selectedPermissionStaffId)return;
+ const button=$("saveStaffPermissions");button.disabled=true;
+ try{
+  const permissions=[...$("staffPermissionsArea").querySelectorAll("[data-permission-key]")].map(input=>({key:input.dataset.permissionKey,enabled:input.checked}));
+  await api("/owner/staff/"+encodeURIComponent(selectedPermissionStaffId)+"/permissions",{method:"PUT",body:JSON.stringify({permissions})});
+  toast("مجوزهای اختصاصی ذخیره شد.");
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
 
 async function changeStaffStatus(id,status){
  const next=status==="active"?"blocked":"active";
