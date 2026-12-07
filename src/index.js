@@ -354,9 +354,6 @@ export default {
     // CUSTOMER REGISTRATION
     if (path === "/api/customer/register" && method === "POST") {
       if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
-      if (!sameOrigin(request)) {
-        return json({ success: false, message: "Origin check failed" }, 403);
-      }
 
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
@@ -401,20 +398,26 @@ export default {
         // are never used to send SMS or identify the customer for login.
         const legacyPhoneValue = `email:${email}`;
         const legacyPhoneHash = await tokenHash(`email:${email}:${randomHex(8)}`);
-        await env.DB.prepare(`
-          INSERT INTO customers
-            (id, phone, phone_hash, display_name, email, status, created_at, updated_at, password_hash)
-          VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)
-        `).bind(customerId, legacyPhoneValue, legacyPhoneHash, displayName || null, email, timestamp, timestamp, hash).run();
-
         const token = randomHex();
         const expires = timestamp + 86400;
-        await env.DB.prepare(`
-          INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
-          VALUES (?, ?, ?, ?, 0)
-        `).bind(await tokenHash(token), customerId, timestamp, expires).run();
-
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+        const sessionHash = await tokenHash(token);
+        const registrationResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO customers
+              (id, phone, phone_hash, display_name, email, status, created_at, updated_at, password_hash)
+            VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)
+          `).bind(customerId, legacyPhoneValue, legacyPhoneHash, displayName || null, email, timestamp, timestamp, hash),
+          env.DB.prepare(`
+            INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
+            SELECT ?, ?, ?, ?, 0
+            WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND email=? AND status='active')
+          `).bind(sessionHash, customerId, timestamp, expires, customerId, email),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key)
+        ]);
+        if (Number(registrationResults?.[0]?.meta?.changes || 0) !== 1 ||
+            Number(registrationResults?.[1]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "ثبت‌نام کامل نشد؛ دوباره تلاش کنید" }, 409);
+        }
 
         return json({
           success: true,
@@ -440,9 +443,6 @@ export default {
     // CUSTOMER LOGIN
     if (path === "/api/customer/login" && method === "POST") {
       if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
-      if (!sameOrigin(request)) {
-        return json({ success: false, message: "Origin check failed" }, 403);
-      }
 
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
