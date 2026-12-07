@@ -1130,10 +1130,10 @@ async function loadOrders(offset=orderOffset){
  }catch(error){area.innerHTML='<div class="empty">خطا در دریافت سفارش‌ها: '+safe(error.message)+'</div>';}
 }
 async function cancelOwnerOrder(id){
- if(!confirm("فقط این سفارش پرداخت‌نشده لغو شود؟ این عملیات قابل برگشت خودکار نیست."))return;
+ if(!confirm("این سفارش لغو شود؟ اگر متعلق به خرید چندپلنی باشد، تمام اقلام پرداخت‌نشده همان گروه نیز لغو خواهند شد. این عملیات قابل برگشت خودکار نیست."))return;
  try{
-  await api("/owner/orders/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:"cancelled"})});
-  toast("سفارش پرداخت‌نشده لغو شد.");
+  const result=await api("/owner/orders/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:"cancelled"})});
+  toast(result.message||"عملیات لغو سفارش انجام شد.");
   await loadOrders(orderOffset);
  }catch(error){toast(error.message,false);}
 }
