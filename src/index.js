@@ -970,7 +970,10 @@ export default {
                   SELECT COUNT(*) FROM discount_redemptions
                   WHERE discount_id=discount_codes.id AND customer_id=?
                 ) < per_customer_limit)
-            `).bind(timestamp, coupon.id, timestamp, timestamp, customer.id),
+                AND EXISTS (
+                  SELECT 1 FROM customer_cart_items WHERE customer_id=?
+                )
+            `).bind(timestamp, coupon.id, timestamp, timestamp, customer.id, customer.id),
             env.DB.prepare(`
               INSERT INTO discount_redemptions
                 (id, discount_id, customer_id, order_group_id, order_id, discount_amount_minor, created_at)
@@ -993,8 +996,9 @@ export default {
             `).bind(groupId, customer.id, total, timestamp, expectedRedemptionId)
           : env.DB.prepare(`
               INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
-              VALUES (?, ?, ?, 'TOMAN', 'pending', ?)
-            `).bind(groupId, customer.id, total, timestamp);
+              SELECT ?, ?, ?, 'TOMAN', 'pending', ?
+              WHERE EXISTS (SELECT 1 FROM customer_cart_items WHERE customer_id=?)
+            `).bind(groupId, customer.id, total, timestamp, customer.id);
         statements.push(groupInsert);
 
         for (const item of items) {
@@ -1017,13 +1021,15 @@ export default {
           } else {
             statements.push(env.DB.prepare(`
               INSERT INTO orders (id, customer_id, plan_id, amount_minor, currency, status, created_at, paid_at)
-              VALUES (?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL)
-            `).bind(orderId, customer.id, item.plan_id, lineTotal, timestamp));
+              SELECT ?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL
+              WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+            `).bind(orderId, customer.id, item.plan_id, lineTotal, timestamp, groupId));
             statements.push(env.DB.prepare(`
               INSERT INTO customer_order_group_items
                 (id, group_id, order_id, plan_id, plan_title, quantity, unit_price, line_total)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal));
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?
+              WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal, groupId));
           }
         }
 
