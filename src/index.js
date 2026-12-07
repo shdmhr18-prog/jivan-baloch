@@ -1406,7 +1406,8 @@ export default {
     if (path.startsWith("/api/manager/")) {
       try {
         const staff = await staffAuth(request, env);
-        if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!staff || !["MANAGER","ADMIN"].includes(staff.role)) return managerDenied();
+        const assignmentScope = staff.role === "MANAGER" ? "manager_id" : "admin_id";
         const requiredPermission =
           path === "/api/manager/overview" ? "dashboard.view" :
           path === "/api/manager/orders" ? "orders.view" :
@@ -1428,38 +1429,38 @@ export default {
                 SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending,
                 SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) paid
               FROM orders o
-              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
             `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN c.status='active' THEN 1 ELSE 0 END) active
               FROM customers c
-              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.manager_id=?)
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.${assignmentScope}=?)
             `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN s.status='active' THEN 1 ELSE 0 END) active,
                 SUM(CASE WHEN s.status='pending' THEN 1 ELSE 0 END) pending
               FROM subscriptions s
-              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.manager_id=?)
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)
             `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN t.status='open' THEN 1 ELSE 0 END) open
               FROM support_tickets t
-              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)
             `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
               FROM staff_accounts
-              WHERE role='ADMIN' AND manager_id=?
-            `).bind(staff.id).first(),
+              WHERE role='ADMIN' AND manager_id=? AND ?='MANAGER'
+            `).bind(staff.id,staff.role).first(),
             env.DB.prepare(`
               SELECT COALESCE(SUM(o.amount_minor),0) total
               FROM orders o
               WHERE o.status='paid' AND o.paid_at IS NOT NULL
-                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
             `).bind(staff.id).first()
           ]);
 
@@ -1482,7 +1483,7 @@ export default {
           const status = url.searchParams.get("status") || "";
           const allowed = ["pending", "paid", "cancelled", "refunded", "failed"];
 
-          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)";
+          let where = `WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)`;
           const values = [staff.id];
 
           if (allowed.includes(status)) {
@@ -1524,7 +1525,7 @@ export default {
         if (path === "/api/manager/customers" && method === "GET") {
           const { page, limit, offset } = pageParams(url);
           const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
-          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.manager_id=?)";
+          let where = `WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.${assignmentScope}=?)`;
           const values = [staff.id];
           if (q) {
             where += " AND (phone LIKE ? OR display_name LIKE ? OR email LIKE ?)";
@@ -1563,12 +1564,12 @@ export default {
             FROM subscriptions s
             LEFT JOIN customers c ON c.id=s.customer_id
             LEFT JOIN plans p ON p.id=s.plan_id
-            WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.manager_id=?)
+            WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)
             ORDER BY s.created_at DESC
             LIMIT ? OFFSET ?
           `).bind(staff.id, limit, offset).all();
 
-          const count = await env.DB.prepare("SELECT COUNT(*) total FROM subscriptions s WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.manager_id=?)").bind(staff.id).first();
+          const count = await env.DB.prepare("SELECT COUNT(*) total FROM subscriptions s WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)").bind(staff.id).first();
 
           return json({
             success: true,
@@ -1583,7 +1584,7 @@ export default {
           const status = url.searchParams.get("status");
           const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
 
-          let where = "WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)";
+          let where = `WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)`;
           const values = [staff.id];
 
           if (status === "open" || status === "closed") {
@@ -1630,7 +1631,7 @@ export default {
             SELECT t.*, c.phone, c.display_name
             FROM support_tickets t
             LEFT JOIN customers c ON c.id=t.customer_id
-            WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)
+            WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)
           `).bind(id,staff.id).first();
 
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
@@ -1665,7 +1666,7 @@ export default {
 
           const ticket = await env.DB.prepare(`
             SELECT id, status FROM support_tickets
-            WHERE id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.manager_id=?)
+            WHERE id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?)
           `).bind(id,staff.id).first();
 
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
@@ -1700,7 +1701,7 @@ export default {
 
           const result = await env.DB.prepare(`
             UPDATE support_tickets SET status=?, updated_at=? WHERE id=?
-              AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.manager_id=?)
+              AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?)
           `).bind(body.status, now(), id, staff.id).run();
 
           if (!result.meta?.changes) return json({ success: false, message: "Ticket not found" }, 404);
@@ -1721,7 +1722,7 @@ export default {
               FROM orders o
               WHERE o.status='paid' AND o.paid_at IS NOT NULL
                 AND o.paid_at >= unixepoch('now','-30 days')
-                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
               GROUP BY date(o.paid_at,'unixepoch')
               ORDER BY day ASC
             `).bind(staff.id).all(),
@@ -1731,20 +1732,20 @@ export default {
               FROM orders o
               WHERE o.status='paid' AND o.paid_at IS NOT NULL
                 AND o.paid_at >= unixepoch('now','-12 months')
-                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
               GROUP BY strftime('%Y-%m',o.paid_at,'unixepoch')
               ORDER BY month ASC
             `).bind(staff.id).all(),
             env.DB.prepare(`
               SELECT o.status, COUNT(*) total
               FROM orders o
-              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.manager_id=?)
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
               GROUP BY o.status
             `).bind(staff.id).all(),
             env.DB.prepare(`
               SELECT t.status, COUNT(*) total
               FROM support_tickets t
-              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.manager_id=?)
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)
               GROUP BY t.status
             `).bind(staff.id).all()
           ]);
