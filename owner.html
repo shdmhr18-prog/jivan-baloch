@@ -660,8 +660,23 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       <div class="stat span-3"><span>سفارش‌های علامت‌خورده بازپرداخت</span><strong id="financeRefunded">—</strong><small id="financeRefundedCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های لغوشده</span><strong id="financeCancelled">—</strong><small id="financeCancelledCount">—</small></div>
       <div class="stat span-3"><span>مبلغ خالص ثبت‌شده</span><strong id="financeNet">—</strong><small>پس از کسر سفارش‌های کاملِ علامت‌خورده بازپرداخت</small></div>
+      <div class="stat span-3"><span>هزینه‌های ثبت‌شده</span><strong id="financeExpenses">—</strong><small id="financeExpenseCount">—</small></div>
+      <div class="stat span-3"><span>سود عملیاتی ثبت‌شده</span><strong id="financeProfit">—</strong><small>فروش پرداخت‌شده منهای هزینه‌های ثبت‌شده</small></div>
      </div>
      <p class="muted" id="financeNote">این گزارش بر اساس داده‌های داخلی و به تومان است؛ تأیید تسویه بانکی یا بازگشت وجه از درگاه نیست. مبلغ سفارش پس از اعمال تخفیف ذخیره می‌شود و تخفیف فقط برای اطلاع جداگانه نمایش داده شده تا دوباره از فروش کسر نشود. بازه تاریخ بر اساس روز UTC است. سفارش‌های پرداخت‌شده بدون زمان پرداخت جداگانه علامت‌گذاری می‌شوند.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>دفتر هزینه‌های مالک</h2><button class="btn secondary" id="reloadExpenses">↻ تازه‌سازی هزینه‌ها</button></div>
+     <form id="expenseForm" class="grid" style="margin:14px 0">
+      <input type="hidden" id="expenseId">
+      <label>نوع هزینه<select id="expenseCategory" required><option value="seller_panel">پنل فروشنده</option><option value="server">سرور</option><option value="traffic">ترافیک</option><option value="gateway_fee">کارمزد درگاه</option><option value="marketing">تبلیغات</option><option value="other">سایر</option></select></label>
+      <label>مبلغ (تومان)<input id="expenseAmount" type="number" min="1" step="1" required placeholder="مثلاً ۴۰۰۰۰۰۰"></label>
+      <label>تاریخ هزینه<input id="expenseDate" type="date" required></label>
+      <label style="grid-column:1/-1">شرح هزینه<input id="expenseDescription" maxlength="240" required placeholder="مثلاً خرید پنل فروشنده"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit" id="saveExpense">ثبت هزینه</button><button class="btn secondary" type="button" id="cancelExpenseEdit" hidden>لغو ویرایش</button></div>
+     </form>
+     <div class="table-wrap"><table><thead><tr><th>تاریخ</th><th>دسته</th><th>شرح</th><th>مبلغ</th><th>عملیات</th></tr></thead><tbody id="expenseRows"><tr><td colspan="5">در حال بارگذاری…</td></tr></tbody></table></div>
+     <p class="muted">هزینه‌ها فقط با ثبت دستی مالک وارد می‌شوند. حذف، بایگانی نرم است و سابقه امنیتی باقی می‌ماند.</p>
     </div>
     <div class="panel">
      <div class="panel-head"><h2>عملکرد مدیرها و ادمین‌ها</h2><button class="btn secondary" id="reloadPerformance">↻ به‌روزرسانی عملکرد</button></div>
@@ -838,7 +853,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   if(tab==="customers")loadCustomers(0);
   if(tab==="orders")loadOrders(0);
   if(tab==="staff")loadStaff();
-  if(tab==="reports"){loadFinancialReport();loadPerformance();loadAudit();}
+  if(tab==="reports"){loadFinancialReport();loadExpenses();loadPerformance();loadAudit();}
   if(tab==="preview")loadSitePreview();
  });
 });
@@ -1494,6 +1509,25 @@ async function changeStaffStatus(id,status){
  }
 }
 
+const expenseCategoryLabels={seller_panel:"پنل فروشنده",server:"سرور",traffic:"ترافیک",gateway_fee:"کارمزد درگاه",marketing:"تبلیغات",other:"سایر"};
+function expenseDateInput(ts){const d=new Date(Number(ts)*1000);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);}
+async function loadExpenses(){
+ const body=$("expenseRows");body.innerHTML='<tr><td colspan="5">در حال بارگذاری…</td></tr>';
+ try{
+  const data=await api("/owner/expenses"),rows=data.expenses||[];
+  if(!rows.length){body.innerHTML='<tr><td colspan="5">هنوز هزینه‌ای ثبت نشده است.</td></tr>';return;}
+  body.innerHTML=rows.map(x=>'<tr><td>'+safe(new Date(Number(x.expense_date)*1000).toLocaleDateString("fa-IR"))+'</td><td>'+safe(expenseCategoryLabels[x.category]||x.category)+'</td><td>'+safe(x.description)+'</td><td>'+safe(toman(x.amount_minor))+'</td><td><button class="btn secondary" data-expense-edit="'+safe(x.id)+'">ویرایش</button> <button class="btn danger" data-expense-delete="'+safe(x.id)+'">بایگانی</button></td></tr>').join("");
+  body.querySelectorAll("[data-expense-edit]").forEach(button=>button.addEventListener("click",()=>{const x=rows.find(v=>v.id===button.dataset.expenseEdit);if(!x)return;$("expenseId").value=x.id;$("expenseCategory").value=x.category;$("expenseAmount").value=x.amount_minor;$("expenseDate").value=expenseDateInput(x.expense_date);$("expenseDescription").value=x.description;$("saveExpense").textContent="ذخیره ویرایش";$("cancelExpenseEdit").hidden=false;}));
+  body.querySelectorAll("[data-expense-delete]").forEach(button=>button.addEventListener("click",async()=>{if(!confirm("این هزینه از دفتر فعال بایگانی شود؟"))return;try{await api("/owner/expenses",{method:"DELETE",body:JSON.stringify({id:button.dataset.expenseDelete})});await loadExpenses();await loadFinancialReport();toast("هزینه بایگانی شد");}catch(e){toast(e.message,false);}}));
+ }catch(error){body.innerHTML='<tr><td colspan="5">خطا: '+safe(error.message)+'</td></tr>';}
+}
+function resetExpenseForm(){$("expenseId").value="";$("expenseCategory").value="seller_panel";$("expenseAmount").value="";$("expenseDate").value="";$("expenseDescription").value="";$("saveExpense").textContent="ثبت هزینه";$("cancelExpenseEdit").hidden=true;}
+async function submitExpense(event){
+ event.preventDefault();
+ const id=$("expenseId").value;
+ const body={id,category:$("expenseCategory").value,amount_minor:Number($("expenseAmount").value),expense_date:$("expenseDate").value,description:$("expenseDescription").value};
+ try{await api("/owner/expenses",{method:id?"PATCH":"POST",body:JSON.stringify(body)});resetExpenseForm();await loadExpenses();await loadFinancialReport();toast("هزینه ذخیره شد");}catch(error){toast(error.message,false);}
+}
 async function loadFinancialReport(){
  const button=$("reloadFinance");if(button)button.disabled=true;
  try{
@@ -1513,6 +1547,9 @@ async function loadFinancialReport(){
   $("financeCancelled").textContent=toman(o.cancelled_amount);
   $("financeCancelledCount").textContent=number(o.cancelled_orders)+" سفارش لغوشده";
   $("financeNet").textContent=toman(r.netAfterFullRefundMarkedOrders);
+  $("financeExpenses").textContent=toman(data.expenses?.expense_amount);
+  $("financeExpenseCount").textContent=number(data.expenses?.expense_count)+" هزینه ثبت‌شده";
+  $("financeProfit").textContent=toman(r.operatingProfitBeforeUnrecordedCosts);
   const warning=Number(o.paid_missing_timestamp_orders||0);
   $("financeNote").textContent=data.note+(warning?" هشدار: "+number(warning)+" سفارش وضعیت paid دارند اما زمان paid_at ندارند و در مبلغ پرداخت‌شده حساب نشده‌اند.":"");
  }catch(error){$("financeNote").textContent="خطا در دریافت گزارش مالی: "+error.message;toast(error.message,false);}
@@ -1601,6 +1638,9 @@ $("reloadStaff").addEventListener("click",loadStaff);
 $("reloadAudit").addEventListener("click",loadAudit);
 $("reloadPerformance").addEventListener("click",loadPerformance);
 $("reloadFinance").addEventListener("click",loadFinancialReport);
+$("reloadExpenses").addEventListener("click",loadExpenses);
+$("expenseForm").addEventListener("submit",submitExpense);
+$("cancelExpenseEdit").addEventListener("click",resetExpenseForm);
 $("applyFinanceRange").addEventListener("click",loadFinancialReport);
 $("clearFinanceRange").addEventListener("click",()=>{$("financeFrom").value="";$("financeTo").value="";loadFinancialReport();});
 
