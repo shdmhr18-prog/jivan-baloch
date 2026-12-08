@@ -2,8 +2,6 @@
 -- This migration creates empty tables and indexes; it does not copy production data.
 -- Do not add owner credentials, customer records, orders, sessions, or secrets here.
 
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT);
 CREATE TABLE customer_cart_items (id TEXT PRIMARY KEY, customer_id TEXT NOT NULL, plan_id TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1 CHECK(quantity BETWEEN 1 AND 20), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(customer_id, plan_id));
 CREATE TABLE customer_order_group_items (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, order_id TEXT NOT NULL, plan_id TEXT NOT NULL, plan_title TEXT NOT NULL, quantity INTEGER NOT NULL, unit_price INTEGER NOT NULL, line_total INTEGER NOT NULL);
