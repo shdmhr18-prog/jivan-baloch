@@ -82,7 +82,7 @@ for (const match of source.matchAll(dynamicMutationPattern)) {
 assert.ok(dynamicMutationRoutes.length > 0, "Expected dynamic state-changing route handlers");
 const missingDynamicOriginGuards = dynamicMutationRoutes.filter(route => !route.hasImmediateSameOriginGuard);
 assert.deepEqual(missingDynamicOriginGuards, [],
-  \`Dynamic state-changing routes missing an immediate same-origin guard: \${missingDynamicOriginGuards.map(x => x.method + " " + x.prefix + "*").join(", ")}\`);
+  "Dynamic state-changing routes missing an immediate same-origin guard: " + missingDynamicOriginGuards.map(x => x.method + " " + x.prefix + "*").join(", "));
 
 assert.ok((source.match(/sameOrigin\(request\)/g) || []).length >= 35,
   "Expected same-origin checks across state-changing/API entry points");
