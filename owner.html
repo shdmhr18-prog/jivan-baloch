@@ -627,6 +627,11 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       </div>
      </div><div class="form-actions"><button class="btn" type="submit" id="saveSiteSettings">ذخیره تنظیمات سایت</button></div></form>
     </div>
+    <div class="panel"><div class="panel-head"><h2>بررسی سلامت سایت</h2><span class="pill">آزمایش زنده سرویس‌ها</span></div>
+     <p class="muted">اتصال Worker، دیتابیس، پلن‌ها و تنظیمات عمومی را بررسی کن. این آزمایش هیچ داده‌ای را تغییر نمی‌دهد.</p>
+     <div class="form-actions"><button class="btn" id="runSiteDiagnostics" type="button">اجرای بررسی سلامت</button></div>
+     <div id="siteDiagnostics" class="muted" role="status" aria-live="polite">برای شروع، دکمه بررسی سلامت را بزن.</div>
+    </div>
     <div class="panel"><div class="panel-head"><h2>حالت تعمیرات</h2><span class="pill">کنترل نمایش عمومی</span></div>
      <label class="field-label"><input id="maintenanceMode" type="checkbox"> فعال‌کردن حالت تعمیرات</label>
      <label class="field-label" for="maintenanceMessage">پیام صفحه تعمیرات</label><textarea id="maintenanceMessage" rows="3" maxlength="1000"></textarea>
@@ -1667,6 +1672,38 @@ $("revokeOtherOwnerSessions").addEventListener("click",async()=>{
  try{const result=await api("/owner/security",{method:"POST",body:JSON.stringify({action:"revoke_other_owner_sessions"})});toast(result.message||"نشست‌ها لغو شد.");await loadSecurityCenter();}
  catch(e){toast(e.message,false);}finally{b.disabled=false;}
 });
+
+async function runSiteDiagnostics(){
+ const button=$("runSiteDiagnostics"),output=$("siteDiagnostics");
+ button.disabled=true;output.textContent="در حال بررسی اتصال‌ها…";
+ const checks=[
+  {label:"Worker API",url:"/api/health",verify:data=>data&&data.success===true},
+  {label:"دیتابیس و پلن‌ها",url:"/api/plans",verify:data=>data&&data.success===true&&Array.isArray(data.plans)},
+  {label:"تنظیمات عمومی سایت",url:"/api/site-settings",verify:data=>data&&data.success===true&&data.settings&&typeof data.settings==="object"}
+ ];
+ try{
+  const results=await Promise.all(checks.map(async check=>{
+   try{
+    const response=await fetch(check.url,{headers:{Accept:"application/json"},cache:"no-store",credentials:"same-origin"});
+    const data=await response.json();
+    return {label:check.label,ok:response.ok&&check.verify(data),detail:response.ok?(check.verify(data)?"پاسخ معتبر دریافت شد":"پاسخ سرویس کامل نیست"):"HTTP "+response.status};
+   }catch(error){return {label:check.label,ok:false,detail:"اتصال برقرار نشد"};}
+  }));
+  output.replaceChildren();
+  for(const result of results){
+   const row=document.createElement("div");
+   row.className="diagnostic-row";
+   row.textContent=(result.ok?"✓ ":"✕ ")+result.label+" — "+result.detail;
+   row.style.color=result.ok?"#72ef83":"#ff8b8b";
+   output.appendChild(row);
+  }
+  const passed=results.filter(x=>x.ok).length;
+  const summary=document.createElement("strong");
+  summary.textContent="نتیجه: "+passed+" از "+results.length+" بررسی موفق";
+  output.appendChild(summary);
+ }finally{button.disabled=false;}
+}
+$("runSiteDiagnostics").addEventListener("click",()=>runSiteDiagnostics().catch(()=>toast("بررسی سلامت کامل نشد.",false)));
 
 async function loadSiteSettings(){
  const data=await api("/owner/settings"),s=data.settings||{};
