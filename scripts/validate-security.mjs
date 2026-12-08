@@ -59,8 +59,8 @@ for (const required of [
   'key === "hero_cta_text"',
   'key === "hero_secondary_text"',
   'key === "hero_cta_link"',
-  'customer\\\\.html',
-  'https:\\\\/\\\\/'
+  'customer\.html',
+  'https:\/\/
 ]) {
   assert.ok(siteSettingsRoute.includes(required), `Owner hero setting validation missing: ${required}`);
 }
