@@ -2684,7 +2684,7 @@ export default {
       if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       const body = await readJson(request);
       if (!body || !body.settings || typeof body.settings !== "object" || Array.isArray(body.settings)) return json({ success: false, message: "تنظیمات ارسالی معتبر نیست" }, 400);
-      const allowed = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
+      const allowed = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_badge","hero_title","hero_subtitle","hero_cta_text","hero_cta_link","hero_secondary_text","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
       const entries = Object.entries(body.settings);
       const booleanKeys = new Set(["announcement_enabled","promo_enabled","maintenance_mode","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
       if (!entries.length || entries.some(([key,value]) =>
@@ -2696,7 +2696,11 @@ export default {
         (key === "announcement_text" && value.length > 300) ||
         (key === "promo_text" && value.length > 300) ||
         (key === "maintenance_message" && value.length > 1000) ||
-        (key === "promo_link" && value.length > 500)
+        (key === "hero_badge" && value.length > 80) ||
+        (key === "hero_cta_text" && value.length > 80) ||
+        (key === "hero_secondary_text" && value.length > 80) ||
+        ((key === "promo_link" || key === "hero_cta_link") && value.length > 500) ||
+        ((key === "promo_link" || key === "hero_cta_link") && value !== "" && !/^(#|customer\\.html(?:[?#]|$)|https:\\/\\/[^\\s]+)$/i.test(value))
       )) return json({ success: false, message: "یکی از تنظیمات نامعتبر است" }, 400);
       try {
         const timestamp = now();
