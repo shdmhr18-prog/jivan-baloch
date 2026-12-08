@@ -71,6 +71,20 @@
   .hero-emblem { position:relative; width:min(100%,520px); display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 20px 35px #000) }
   .hero-crest-art { display:block; width:100%; height:auto; max-height:470px; object-fit:contain; mix-blend-mode:screen; mask-image:radial-gradient(ellipse at center,#000 58%,transparent 86%) }
   .art-caption { position:absolute; bottom:15px; left:50%; transform:translateX(-50%); white-space:nowrap; color:var(--gold2); font-size:9px; letter-spacing:4px; direction:ltr }
+  .royal-seal { position:relative; width:min(440px,92%); aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; border:2px solid #d9ac3f; border-radius:48% 48% 42% 42%; background:radial-gradient(circle at 50% 35%,#236b25 0,#0a260f 42%,#030805 72%); box-shadow:0 0 0 8px #d9ac3f18,0 0 70px #58ff2e66,inset 0 0 55px #58ff2e22; transform:rotate(-3deg) }
+  .royal-seal:before,.royal-seal:after { content:""; position:absolute; inset:5%; border:1px solid #58ff2e77; border-radius:48% 48% 42% 42%; transform:rotate(8deg); pointer-events:none }
+  .royal-seal:after { inset:12%; border-color:#d9ac3f88; transform:rotate(-8deg) }
+  .seal-crown { color:var(--gold2); font-size:clamp(42px,6vw,72px); line-height:1; text-shadow:0 0 24px #ffdb70; z-index:1 }
+  .seal-lion { font-size:clamp(100px,17vw,190px); line-height:1.05; filter:drop-shadow(0 0 22px #58ff2e99); z-index:1 }
+  .seal-name { direction:ltr; font-size:clamp(25px,4vw,43px); letter-spacing:2px; text-shadow:0 0 20px #58ff2e66; z-index:1 }
+  .seal-name span { color:#f2f2eb; -webkit-text-stroke:1px #999 }
+  .seal-name b { color:var(--green); font-style:italic }
+  .royal-seal small { color:var(--gold2); letter-spacing:3px; font-size:8px; z-index:1 }
+  .games-strip { padding:28px 0; border-top:1px solid #58ff2e33; border-bottom:1px solid #d9ac3f44; background:linear-gradient(90deg,#030805,#0a1a0d,#030805) }
+  .games-inner { display:flex; align-items:center; justify-content:center; gap:clamp(16px,3vw,42px); flex-wrap:wrap }
+  .games-label { color:var(--gold2); font-size:11px; font-weight:900 }
+  .game-wordmark { direction:ltr; color:#f4f6ee; font-weight:900; font-size:clamp(12px,1.8vw,18px); letter-spacing:.5px; text-shadow:0 0 14px #58ff2e44 }
+  .game-wordmark:nth-child(even) { color:var(--green) }
   .float-chip { position:absolute; padding:10px 14px; border:1px solid var(--gold-line); border-radius:12px; background:#050e08ea; color:var(--gold2); font-size:10px; box-shadow:var(--shadow) }
   .chip-one { top:70px; right:5px }
   .chip-two { bottom:82px; left:0 }
@@ -255,9 +269,11 @@
         <div class="hero-art" aria-label="نشان سلطنتی NEX PING">
           <div class="orb"></div>
           <div class="hero-emblem">
-            <img class="hero-crest-art" src="nex-ping-hero.webp" alt="نشان شیر سلطنتی و نشان N برند NEX PING" onerror="this.style.display='none';document.getElementById('artFallback').hidden=false">
-            <div id="artFallback" hidden style="width:min(360px,85%);aspect-ratio:1;display:grid;place-items:center;border:2px solid #d9ac3f;border-radius:50%;background:radial-gradient(circle,#17451b,#030805 70%);box-shadow:0 0 70px #58ff2e55;color:#ffe08a;font-size:120px;font-weight:900">N</div>
-            <div class="art-caption">ROYAL GAMING NETWORK</div>
+            <div class="royal-seal" role="img" aria-label="نشان سلطنتی شیر و تاج NEX PING">
+              <span class="seal-crown">♛</span><span class="seal-lion">🦁</span>
+              <strong class="seal-name"><span>NEX</span> <b>PING</b></strong><small>ROYAL GAMING NETWORK</small>
+            </div>
+            <div class="art-caption">LOWER PING · BETTER PLAY</div>
           </div>
           <div class="float-chip chip-one">✦ NEX PING / EST. 2026</div>
           <div class="float-chip chip-two">◈ قدرت در دستان تو</div>
@@ -345,6 +361,13 @@
             <div class="plan-empty">در حال دریافت پلن‌های فعال…</div>
           </div>
         </div>
+      </div>
+    </section>
+    <section class="games-strip" id="games">
+      <div class="container games-inner">
+        <span class="games-label">آماده برای میدان رقابت</span><span class="game-wordmark">PUBG MOBILE</span>
+        <span class="game-wordmark">CALL OF DUTY</span><span class="game-wordmark">FORTNITE</span>
+        <span class="game-wordmark">VALORANT</span><span class="game-wordmark">CS2</span><span class="game-wordmark">LEAGUE OF LEGENDS</span>
       </div>
     </section>
     <section class="section">
@@ -442,10 +465,8 @@ async function loadSiteSettings(){
    const link=settings.promo_link||'#plans';
    $('#promoBannerLink').setAttribute('href',/^(#|customer\.html(?:\?|$)|https:\/\/)/i.test(link)?link:'#plans');
   }
-  if(settings.maintenance_mode==='true'){
-   document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#030805;color:#f4f6ee;font-family:Vazirmatn,Tahoma,sans-serif;text-align:center"><section style="max-width:620px;border:1px solid #d9ac3f88;border-radius:24px;padding:38px;background:#101810"><div style="font-size:48px">♛</div><h1 style="color:#ffe08a">NEX PING</h1><h2>در حال به‌روزرسانی امپراتوری</h2><p id="maintenanceMessage" style="line-height:2"></p></section></main>';
-   document.querySelector('#maintenanceMessage').textContent=settings.maintenance_message||'سایت موقتاً در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.';
-  }
+  const sectionSettings=[['features','features_enabled'],['network','network_enabled'],['plans','plans_enabled'],['games','games_enabled'],['faq','faq_enabled']];
+  for(const [id,key] of sectionSettings)if(settings[key]==='false'){const section=document.getElementById(id);if(section)section.hidden=true;}
  }catch(error){console.warn('Site settings could not be loaded',error);}
 }
 async function loadPlans(){
