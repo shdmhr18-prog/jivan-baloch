@@ -87,6 +87,12 @@ assert.ok(ownerPage.includes('NEX-PING-SITE-BACKUP'));
 assert.ok(ownerPage.includes('api("/owner/settings")'));
 assert.ok(ownerPage.includes('api("/owner/plans")'));
 assert.ok(ownerPage.includes('link.download="nex-ping-site-backup-"'));
+assert.ok(ownerPage.includes('id="restoreSiteBackup"'));
+assert.ok(ownerPage.includes('id="siteBackupFile"'));
+assert.ok(ownerPage.includes('backup.format!=="NEX-PING-SITE-BACKUP"'));
+assert.ok(ownerPage.includes('api("/owner/settings",{method:"PUT"'));
+assert.ok(ownerPage.includes('قیمت پلن‌ها تغییر نمی‌کند'));
+
 
 assert.ok(ownerPage.includes('"/api/health"'));
 assert.ok(ownerPage.includes('"/api/plans"'));
