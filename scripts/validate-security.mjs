@@ -8,12 +8,12 @@ const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
 
 for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staff:staffPage, customer:customerPage})) {
-  const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)]
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)]
     .map(match => match[1]).filter(id => !id.includes("${"));
   const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
   assert.deepEqual(duplicates, [], `Duplicate static HTML IDs in ${name}: ${duplicates.join(", ")}`);
   const idSet = new Set(ids);
-  const missingAnchors = [...new Set([...html.matchAll(/\\bhref=["']#([^"']+)["']/g)]
+  const missingAnchors = [...new Set([...html.matchAll(/\bhref=["']#([^"']+)["']/g)]
     .map(match => match[1]).filter(id => id && !idSet.has(id)))];
   assert.deepEqual(missingAnchors, [], `Broken in-page links in ${name}: ${missingAnchors.join(", ")}`);
 }
