@@ -253,12 +253,12 @@
       <i class="pillar d"></i>
       <div class="container hero-grid">
         <div class="hero-content">
-          <div class="eyebrow">THE NEXT LEVEL OF GAMING</div>
+          <div class="eyebrow" id="heroBadge">THE NEXT LEVEL OF GAMING</div>
           <h1 id="heroTitle">فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
           <p class="hero-copy" id="heroSubtitle">به قلمرو NEX PING خوش آمدی؛ جایی که تجربه گیمینگ با طراحی اختصاصی، پلن‌های شفاف و مدیریت یکپارچه شکل می‌گیرد. مسیرت را انتخاب کن و آماده ورود به میدان باش.</p>
           <div class="hero-actions">
-            <a class="search-cta" href="#plans"><i>⌕</i> همین حالا پلنت رو انتخاب کن</a>
-            <a class="btn btn-ghost" href="customer.html">ورود به حساب کاربری</a>
+            <a class="search-cta" id="heroCta" href="#plans"><i>⌕</i><span id="heroCtaText">همین حالا پلنت رو انتخاب کن</span></a>
+            <a class="btn btn-ghost" id="heroSecondary" href="customer.html">ورود به حساب کاربری</a>
           </div>
           <div class="hero-proof">
             <span><b>⚡</b> تمرکز بر اتصال پایدار</span>
@@ -456,10 +456,14 @@ async function loadSiteSettings(){
   if(!response.ok)return;
   const data=await response.json(),settings=data.settings||{};
   if(settings.site_title)document.title=settings.site_title;
+  if(settings.hero_badge)$('#heroBadge').textContent=settings.hero_badge;
   if(settings.hero_title)$('#heroTitle').textContent=settings.hero_title;
   if(settings.hero_subtitle)$('#heroSubtitle').textContent=settings.hero_subtitle;
+  if(settings.hero_cta_text)$('#heroCtaText').textContent=settings.hero_cta_text;
+  if(settings.hero_cta_link)$('#heroCta').setAttribute('href',/^(#|customer\\.html(?:\\?|$)|https:\\/\\/)/i.test(settings.hero_cta_link)?settings.hero_cta_link:'#plans');
+  if(settings.hero_secondary_text)$('#heroSecondary').textContent=settings.hero_secondary_text;
   if(settings.announcement_enabled==='false')$('#announcementBar').hidden=true;
-  else if(settings.announcement_text)$('#announcementText').textContent=settings.announcement_text;
+  else if(settings.announcement_text){$('#announcementText').textContent=settings.announcement_text;window.NEX_CUSTOM_ANNOUNCEMENT=true;}
   if(settings.promo_enabled==='true'&&settings.promo_text){
    $('#promoBanner').hidden=false;$('#promoBannerText').textContent=settings.promo_text;
    const link=settings.promo_link||'#plans';
@@ -480,7 +484,7 @@ async function loadPlans(){
   allPlans=list.filter(p=>p&&p.active!==false&&p.is_active!==false);
   renderPlans();
   const activeCount=allPlans.length;
-  $('#announcementText').textContent=activeCount?`${numberFormat.format(activeCount)} پلن در سامانه ثبت شده`:'در انتظار ثبت پلن‌های فعال';
+  if(!window.NEX_CUSTOM_ANNOUNCEMENT)$('#announcementText').textContent=activeCount?`${numberFormat.format(activeCount)} پلن در سامانه ثبت شده`:'در انتظار ثبت پلن‌های فعال';
  }catch(error){
   console.error('NEX PING plans:',error);
   grid.innerHTML='<div class="plan-error">دریافت پلن‌ها ممکن نشد. اتصال سایت به سرویس را بررسی کن.<br><button class="btn btn-ghost" id="retryPlans" type="button">تلاش دوباره</button></div>';
