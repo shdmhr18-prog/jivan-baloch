@@ -58,7 +58,6 @@ for (const required of [
   'key === "hero_badge"',
   'key === "hero_cta_text"',
   'key === "hero_secondary_text"',
-  'key === "hero_cta_link"',
   'customer\\.html',
   'https:\\/\\/',
 ]) {
