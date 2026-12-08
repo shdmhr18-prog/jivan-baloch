@@ -73,6 +73,16 @@ assert.match(homepage, /NEX_CUSTOM_ANNOUNCEMENT/);
 console.log("PASS: Owner can edit homepage hero copy and safe CTA destinations; custom announcement is preserved");
 console.log("PASS: Owner maintenance mode is enforced at the Worker and section settings are validated");
 
+const publicSiteSettings = section("const publicKeys = new Set([", 'const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings").all();');
+for (const key of ["hero_badge","hero_cta_text","hero_cta_link","hero_secondary_text"]) {
+  assert.ok(publicSiteSettings.includes(key), `Public homepage settings do not expose ${key}`);
+}
+assert.ok(ownerPage.includes('id="runSiteDiagnostics"'));
+assert.ok(ownerPage.includes('"/api/health"'));
+assert.ok(ownerPage.includes('"/api/plans"'));
+assert.ok(ownerPage.includes('"/api/site-settings"'));
+console.log("PASS: public homepage receives Owner hero settings and Owner diagnostics cover Worker, plans and settings");
+
 const sameOrigin = section("function sameOrigin(request)", "async function ownerAuth");
 assert.match(sameOrigin, /headers\.get\("Origin"\)\s*===\s*new URL\(request\.url\)\.origin/);
 
