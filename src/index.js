@@ -339,7 +339,7 @@ export default {
 
     if (path === "/api/site-settings" && method === "GET") {
       try {
-        const publicKeys = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
+        const publicKeys = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_badge","hero_title","hero_subtitle","hero_cta_text","hero_cta_link","hero_secondary_text","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
         const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings").all();
         const settings = {};
         for (const row of rows.results || []) if (publicKeys.has(row.setting_key)) settings[row.setting_key] = row.setting_value;
