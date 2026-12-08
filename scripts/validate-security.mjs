@@ -82,6 +82,12 @@ for (const key of ["hero_badge","hero_cta_text","hero_cta_link","hero_secondary_
   assert.ok(publicSiteSettings.includes(key), `Public homepage settings do not expose ${key}`);
 }
 assert.ok(ownerPage.includes('id="runSiteDiagnostics"'));
+assert.ok(ownerPage.includes('id="downloadSiteBackup"'));
+assert.ok(ownerPage.includes('NEX-PING-SITE-BACKUP'));
+assert.ok(ownerPage.includes('api("/owner/settings")'));
+assert.ok(ownerPage.includes('api("/owner/plans")'));
+assert.ok(ownerPage.includes('link.download="nex-ping-site-backup-"'));
+
 assert.ok(ownerPage.includes('"/api/health"'));
 assert.ok(ownerPage.includes('"/api/plans"'));
 assert.ok(ownerPage.includes('"/api/site-settings"'));
