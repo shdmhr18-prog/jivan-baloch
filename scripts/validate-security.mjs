@@ -11,6 +11,20 @@ function section(start, end) {
   return source.slice(from, to);
 }
 
+const securityHeaders = section("const SECURITY_HEADERS = Object.freeze({", "function applySecurityHeaders");
+for (const required of [
+  '"X-Content-Type-Options": "nosniff"',
+  '"X-Frame-Options": "SAMEORIGIN"',
+  '"Referrer-Policy": "strict-origin-when-cross-origin"',
+  '"Permissions-Policy": "camera=(), microphone=(), geolocation=()"',
+  '"Content-Security-Policy":'
+]) {
+  assert.ok(securityHeaders.includes(required), `Missing browser security header: ${required}`);
+}
+assert.match(source, /\.\.\.SECURITY_HEADERS/);
+assert.match(source, /return applySecurityHeaders\(assetResponse\)/);
+console.log("PASS: API and static asset responses include the browser security baseline");
+
 const sameOrigin = section("function sameOrigin(request)", "async function ownerAuth");
 assert.match(sameOrigin, /headers\.get\("Origin"\)\s*===\s*new URL\(request\.url\)\.origin/);
 
