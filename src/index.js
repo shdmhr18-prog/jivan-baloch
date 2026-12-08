@@ -2700,7 +2700,7 @@ export default {
         (key === "hero_cta_text" && value.length > 80) ||
         (key === "hero_secondary_text" && value.length > 80) ||
         ((key === "promo_link" || key === "hero_cta_link") && value.length > 500) ||
-        ((key === "promo_link" || key === "hero_cta_link") && value !== "" && !/^(#|customer\\.html(?:[?#]|$)|https:\\/\\/[^\\s]+)$/i.test(value))
+        ((key === "promo_link" || key === "hero_cta_link") && value !== "" && !/^(#|customer\.html(?:[?#]|$)|https:\/\/[^\s]+)$/i.test(value))
       )) return json({ success: false, message: "یکی از تنظیمات نامعتبر است" }, 400);
       try {
         const timestamp = now();
