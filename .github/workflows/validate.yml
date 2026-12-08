@@ -27,6 +27,9 @@ jobs:
       - name: Validate Cloudflare Worker module syntax
         run: node --input-type=module --check < src/index.js
 
+      - name: Validate critical authorization and session boundaries
+        run: node scripts/validate-security.mjs
+
       - name: Validate inline scripts in all site pages
         run: |
           node <<'NODE'
