@@ -70,6 +70,10 @@ for (const id of ["heroBadge","heroTitle","heroSubtitle","heroCtaText","heroCta"
   assert.ok(homepage.includes(`id="${id}"`), `Homepage hero target missing: ${id}`);
 }
 assert.match(homepage, /NEX_CUSTOM_ANNOUNCEMENT/);
+assert.match(homepage, /class="seal-lion-art"/);
+assert.match(homepage, /linearGradient id="maneGold"/);
+assert.match(homepage, /aria-label="شیر طلایی با تاج"/);
+
 console.log("PASS: Owner can edit homepage hero copy and safe CTA destinations; custom announcement is preserved");
 console.log("PASS: Owner maintenance mode is enforced at the Worker and section settings are validated");
 
