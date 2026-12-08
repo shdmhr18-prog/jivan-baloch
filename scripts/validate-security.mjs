@@ -52,7 +52,23 @@ for (const required of [
   assert.ok(managerRoute.includes(required), `Manager authorization guard missing: ${required}`);
 }
 
-assert.ok((source.match(/sameOrigin\(request\)/g) || []).length >= 35,
+const mutationRoutePattern = /if\\s*\\(path\\s*===?\\s*["'`]([^"'`]+)["'`]\\s*&&\\s*method\\s*===\\s*["'`](POST|PUT|PATCH|DELETE)["'`]\\s*\\)\\s*\\{/g;
+const mutationRoutes = [];
+for (const match of source.matchAll(mutationRoutePattern)) {
+  const blockStart = match.index + match[0].length;
+  const openingGuardWindow = source.slice(blockStart, blockStart + 300);
+  mutationRoutes.push({
+    route: match[1],
+    method: match[2],
+    hasImmediateSameOriginGuard: /sameOrigin\\(request\\)/.test(openingGuardWindow)
+  });
+}
+assert.ok(mutationRoutes.length > 0, "Expected explicit state-changing route handlers");
+const missingOriginGuards = mutationRoutes.filter(route => !route.hasImmediateSameOriginGuard);
+assert.deepEqual(missingOriginGuards, [],
+  `State-changing routes missing an immediate same-origin guard: ${missingOriginGuards.map(x => x.method + " " + x.route).join(", ")}`);
+
+assert.ok((source.match(/sameOrigin\\(request\\)/g) || []).length >= 35,
   "Expected same-origin checks across state-changing/API entry points");
 
 console.log("PASS: same-origin helper enforces exact request origin");
