@@ -1,0 +1,53 @@
+name: NEX PING validation
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - nex-ping-owner-command-center
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Worker and page JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate Cloudflare Worker module syntax
+        run: node --input-type=module --check < src/index.js
+
+      - name: Validate inline scripts in all site pages
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const pages = ['index.html', 'customer.html', 'staff.html', 'owner.html'];
+
+          for (const page of pages) {
+            const html = fs.readFileSync(page, 'utf8');
+            const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+              .map(match => match[1])
+              .filter(script => script.trim());
+
+            if (scripts.length === 0) {
+              throw new Error(`No inline JavaScript found in ${page}`);
+            }
+
+            scripts.forEach((script, index) => {
+              new vm.Script(script, { filename: `${page}#script-${index + 1}` });
+            });
+
+            console.log(`PASS: ${page} (${scripts.length} inline script(s))`);
+          }
+          NODE
