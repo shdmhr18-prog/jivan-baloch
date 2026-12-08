@@ -1,11 +1,35 @@
 const encoder = new TextEncoder();
 const PBKDF2_ITERATIONS = 100000;
 
+const SECURITY_HEADERS = Object.freeze({
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Strict-Transport-Security": "max-age=31536000",
+  // Inline scripts/styles are currently used by the static pages. Keep them working
+  // while restricting resource origins and disabling plugins/embedding by other sites.
+  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; upgrade-insecure-requests"
+});
+
+function applySecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(name, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 function json(data, status = 200, headers = {}) {
   const responseHeaders = new Headers({
     "Cache-Control": "no-store",
     "Pragma": "no-cache",
-    "X-Content-Type-Options": "nosniff",
+    ...SECURITY_HEADERS,
     ...headers
   });
   return Response.json(data, { status, headers: responseHeaders });
@@ -3682,7 +3706,8 @@ export default {
       return json({ success: false, message: "API endpoint not found" }, 404);
     }
 
-    // WEBSITE FILES
-    return env.ASSETS.fetch(request);
+    // WEBSITE FILES: apply the same browser security baseline as API responses.
+    const assetResponse = await env.ASSETS.fetch(request);
+    return applySecurityHeaders(assetResponse);
   }
 };
