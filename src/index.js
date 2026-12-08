@@ -339,7 +339,7 @@ export default {
 
     if (path === "/api/site-settings" && method === "GET") {
       try {
-        const publicKeys = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle"]);
+        const publicKeys = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
         const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings").all();
         const settings = {};
         for (const row of rows.results || []) if (publicKeys.has(row.setting_key)) settings[row.setting_key] = row.setting_value;
@@ -2684,9 +2684,20 @@ export default {
       if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       const body = await readJson(request);
       if (!body || !body.settings || typeof body.settings !== "object" || Array.isArray(body.settings)) return json({ success: false, message: "تنظیمات ارسالی معتبر نیست" }, 400);
-      const allowed = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle"]);
+      const allowed = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_title","hero_subtitle","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
       const entries = Object.entries(body.settings);
-      if (!entries.length || entries.some(([key,value]) => !allowed.has(key) || typeof value !== "string" || value.length > 2000)) return json({ success: false, message: "یکی از تنظیمات نامعتبر است" }, 400);
+      const booleanKeys = new Set(["announcement_enabled","promo_enabled","maintenance_mode","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
+      if (!entries.length || entries.some(([key,value]) =>
+        !allowed.has(key) || typeof value !== "string" || value.length > 2000 ||
+        (booleanKeys.has(key) && !["true","false"].includes(value)) ||
+        (key === "site_title" && value.length > 120) ||
+        (key === "hero_title" && value.length > 180) ||
+        (key === "hero_subtitle" && value.length > 1000) ||
+        (key === "announcement_text" && value.length > 300) ||
+        (key === "promo_text" && value.length > 300) ||
+        (key === "maintenance_message" && value.length > 1000) ||
+        (key === "promo_link" && value.length > 500)
+      )) return json({ success: false, message: "یکی از تنظیمات نامعتبر است" }, 400);
       try {
         const timestamp = now();
         const statements = entries.map(([key,value]) => env.DB.prepare("INSERT INTO site_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, 'OWNER', ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value, updated_by=excluded.updated_by, updated_at=excluded.updated_at").bind(key,value,timestamp));
@@ -3704,6 +3715,34 @@ export default {
     // UNKNOWN API
     if (path.startsWith("/api/")) {
       return json({ success: false, message: "API endpoint not found" }, 404);
+    }
+
+    // PUBLIC MAINTENANCE GATE: keep the Owner control room and APIs reachable.
+    if (path === "/" || path === "/index.html") {
+      try {
+        const maintenance = await env.DB.prepare(
+          "SELECT setting_value FROM site_settings WHERE setting_key='maintenance_mode' LIMIT 1"
+        ).first();
+        if (maintenance?.setting_value === "true") {
+          const row = await env.DB.prepare(
+            "SELECT setting_value FROM site_settings WHERE setting_key='maintenance_message' LIMIT 1"
+          ).first();
+          const message = String(row?.setting_value || "سایت موقتاً در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.")
+            .replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+          const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#030805"><title>NEX PING | تعمیرات</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#16451c,#030805 65%);color:#f4f6ee;font-family:Tahoma,sans-serif;text-align:center}.card{width:min(650px,100%);padding:clamp(28px,6vw,58px);border:1px solid #d9ac3f;border-radius:28px;background:#07130aee;box-shadow:0 0 70px #58ff2e33}.crown{font-size:58px;color:#ffe08a}.brand{direction:ltr;font-size:clamp(34px,8vw,58px);font-weight:900;font-style:italic;letter-spacing:2px}.brand b{color:#58ff2e}.line{width:90px;height:3px;margin:22px auto;background:#58ff2e;box-shadow:0 0 18px #58ff2e}p{line-height:2.2;color:#c5d5c0}</style></head><body><main class="card"><div class="crown">♛</div><div class="brand">NEX <b>PING</b></div><div class="line"></div><h1>در حال ارتقای امپراتوری گیمینگ</h1><p>${message}</p><small style="color:#ffe08a">به‌زودی بازمی‌گردیم</small></main></body></html>`;
+          return new Response(html, {status:503,headers:{
+            "Content-Type":"text/html; charset=utf-8",
+            "Cache-Control":"no-store, no-cache, must-revalidate",
+            "Retry-After":"300",
+            ...SECURITY_HEADERS
+          }});
+        }
+      } catch (error) {
+        console.error("Maintenance gate:", error);
+        return new Response("Service temporarily unavailable", {
+          status:503, headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store",...SECURITY_HEADERS}
+        });
+      }
     }
 
     // WEBSITE FILES: apply the same browser security baseline as API responses.
