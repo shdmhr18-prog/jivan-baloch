@@ -604,7 +604,8 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
 
    <section id="tab-site" class="tab">
     <div class="heading"><div class="eyebrow">SITE COMMAND</div><h1>کنترل <span>سایت و اطلاع‌رسانی</span></h1><p>عنوان سایت، پیام بالای صفحه، بنر پیشنهاد ویژه و حالت تعمیرات را مدیریت کن.</p></div>
-    <div class="panel"><div class="panel-head"><h2>هویت و پیام‌های سایت</h2><span class="pill">ذخیره در دیتابیس</span></div>
+    <div class="panel"><div class="panel-head"><div><h2>هویت و پیام‌های سایت</h2><span class="pill">ذخیره در دیتابیس</span></div><button class="btn secondary" id="downloadSiteBackup" type="button">دانلود پشتیبان تنظیمات</button></div>
+     <p class="muted">نسخه پشتیبان شامل تنظیمات عمومی و فهرست پلن‌ها و قیمت‌های ثبت‌شده است؛ اطلاعات مشتریان، رمزها و نشست‌ها در آن قرار نمی‌گیرد.</p>
      <form id="siteSettingsForm"><div class="form-grid">
       <div><label class="field-label" for="siteTitle">عنوان مرورگر سایت</label><input id="siteTitle" maxlength="120"></div>
       <div><label class="field-label" for="heroBadge">نشان کوچک بالای تیتر</label><input id="heroBadge" maxlength="80" placeholder="THE NEXT LEVEL OF GAMING"></div>
@@ -1672,6 +1673,23 @@ $("revokeOtherOwnerSessions").addEventListener("click",async()=>{
  try{const result=await api("/owner/security",{method:"POST",body:JSON.stringify({action:"revoke_other_owner_sessions"})});toast(result.message||"نشست‌ها لغو شد.");await loadSecurityCenter();}
  catch(e){toast(e.message,false);}finally{b.disabled=false;}
 });
+
+async function downloadSiteBackup(){
+ const button=$("downloadSiteBackup");
+ button.disabled=true;
+ try{
+  const [settingsData,plansData]=await Promise.all([api("/owner/settings"),api("/owner/plans")]);
+  if(!settingsData||!settingsData.settings||!plansData||!Array.isArray(plansData.plans))throw new Error("Backup data incomplete");
+  const backup={format:"NEX-PING-SITE-BACKUP",version:1,created_at:new Date().toISOString(),settings:settingsData.settings,plans:plansData.plans};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="nex-ping-site-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  toast("نسخه پشتیبان تنظیمات و پلن‌ها آماده شد.");
+ }catch(error){toast(error.message||"ساخت نسخه پشتیبان انجام نشد.",false);}
+ finally{button.disabled=false;}
+}
+$("downloadSiteBackup").addEventListener("click",()=>downloadSiteBackup());
 
 async function runSiteDiagnostics(){
  const button=$("runSiteDiagnostics"),output=$("siteDiagnostics");
