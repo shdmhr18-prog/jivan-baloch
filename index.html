@@ -89,6 +89,13 @@
   .chip-one { top:70px; right:5px }
   .chip-two { bottom:82px; left:0 }
   .chip-three { top:48%; right:-18px; color:var(--green2); border-color:var(--green-line) }
+  .hero-feature-stack { position:absolute; z-index:3; right:-4%; top:50%; transform:translateY(-50%); display:grid; gap:9px; width:176px }
+  .hero-feature { display:flex; align-items:center; gap:10px; padding:12px 11px; border:1px solid var(--green-line); border-radius:13px; background:linear-gradient(110deg,#06140bed,#030805f2); color:#e8f1e4; font-size:10px; line-height:1.7; box-shadow:0 10px 26px #0009,0 0 18px #58ff2e18 }
+  .hero-feature b { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--green); border-radius:9px; color:var(--green); font-size:17px; text-shadow:0 0 12px var(--green) }
+  .hero-mini-card { position:absolute; z-index:3; left:-2%; bottom:25px; display:grid; gap:5px; min-width:170px; padding:14px 18px; border:1px solid var(--gold-line); border-radius:14px; background:linear-gradient(120deg,#06120aee,#171006ee); box-shadow:0 12px 30px #000a,0 0 22px #d9ac3f22 }
+  .hero-mini-card strong { color:var(--green); font-size:18px; font-style:italic; letter-spacing:2px; direction:ltr }
+  .hero-mini-card span { color:#f4f3e8; font-size:11px; font-weight:800 }
+  .hero-mini-card small { color:var(--gold2); font-size:8px; letter-spacing:1.5px; direction:ltr }
   .section { padding:90px 0 }
   .section-head { max-width:700px; margin:0 auto 42px; text-align:center }
   .section-head .eyebrow { justify-content:center }
@@ -189,6 +196,9 @@
     .chip-one { right:0; top:20px }
     .chip-two { left:0; bottom:45px }
     .chip-three { right:0 }
+    .hero-feature-stack { position:relative; right:auto; top:auto; transform:none; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px }
+    .hero-feature { flex-direction:column; text-align:center; gap:6px; min-height:82px; padding:9px 5px; font-size:9px }
+    .hero-mini-card { left:50%; bottom:-8px; transform:translateX(-50%); min-width:190px; text-align:center }
     .pillar { width:44px; opacity:.2 }
     .hero:after { width:520px }
     .section { padding:65px 0 }
@@ -278,6 +288,12 @@
           <div class="float-chip chip-one">✦ NEX PING / EST. 2026</div>
           <div class="float-chip chip-two">◈ قدرت در دستان تو</div>
           <div class="float-chip chip-three">● EMERALD CORE</div>
+          <div class="hero-feature-stack" aria-label="ویژگی‌های سرویس">
+            <div class="hero-feature"><b>⚡</b><span>تمرکز بر اتصال پایدار</span></div>
+            <div class="hero-feature"><b>◈</b><span>پلن‌های شفاف و قابل مدیریت</span></div>
+            <div class="hero-feature"><b>♛</b><span>پشتیبانی و حساب یکپارچه</span></div>
+          </div>
+          <div class="hero-mini-card"><strong>NEX PING</strong><span>قلمرو اختصاصی گیمرها</span><small>CHOOSE YOUR NEXT LEVEL</small></div>
         </div>
       </div>
     </section>
