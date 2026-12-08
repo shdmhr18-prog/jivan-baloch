@@ -2,6 +2,8 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const source = fs.readFileSync("src/index.js", "utf8");
+const homepage = fs.readFileSync("index.html", "utf8");
+const ownerPage = fs.readFileSync("owner.html", "utf8");
 
 function section(start, end) {
   const from = source.indexOf(start);
@@ -48,6 +50,28 @@ for (const required of [
 ]) {
   assert.ok(siteSettingsRoute.includes(required), `Owner site setting validation missing: ${required}`);
 }
+for (const required of [
+  '"hero_badge"',
+  '"hero_cta_text"',
+  '"hero_cta_link"',
+  '"hero_secondary_text"',
+  'key === "hero_badge"',
+  'key === "hero_cta_text"',
+  'key === "hero_secondary_text"',
+  'key === "hero_cta_link"',
+  'customer\\\\.html',
+  'https:\\\\/\\\\/'
+]) {
+  assert.ok(siteSettingsRoute.includes(required), `Owner hero setting validation missing: ${required}`);
+}
+for (const id of ["heroBadge","heroTitle","heroSubtitle","heroCtaText","heroCtaLink","heroSecondaryText"]) {
+  assert.ok(ownerPage.includes(`id="${id}"`), `Owner homepage control missing: ${id}`);
+}
+for (const id of ["heroBadge","heroTitle","heroSubtitle","heroCtaText","heroCta","heroSecondary"]) {
+  assert.ok(homepage.includes(`id="${id}"`), `Homepage hero target missing: ${id}`);
+}
+assert.match(homepage, /NEX_CUSTOM_ANNOUNCEMENT/);
+console.log("PASS: Owner can edit homepage hero copy and safe CTA destinations; custom announcement is preserved");
 console.log("PASS: Owner maintenance mode is enforced at the Worker and section settings are validated");
 
 const sameOrigin = section("function sameOrigin(request)", "async function ownerAuth");
