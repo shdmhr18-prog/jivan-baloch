@@ -25,6 +25,31 @@ assert.match(source, /\.\.\.SECURITY_HEADERS/);
 assert.match(source, /return applySecurityHeaders\(assetResponse\)/);
 console.log("PASS: API and static asset responses include the browser security baseline");
 
+const maintenanceGate = section("// PUBLIC MAINTENANCE GATE:", "// WEBSITE FILES:");
+for (const required of [
+  'path === "/" || path === "/index.html"',
+  "maintenance_mode",
+  "status:503",
+  "SECURITY_HEADERS",
+  "NEX PING",
+  "Owner control room and APIs reachable"
+]) {
+  assert.ok(maintenanceGate.includes(required), `Maintenance mode gate missing: ${required}`);
+}
+const siteSettingsRoute = section('if (path === "/api/owner/settings" && method === "GET")', "// OWNER SECURITY CENTER");
+for (const required of [
+  "features_enabled",
+  "network_enabled",
+  "plans_enabled",
+  "games_enabled",
+  "faq_enabled",
+  'booleanKeys.has(key)',
+  '["true","false"].includes(value)'
+]) {
+  assert.ok(siteSettingsRoute.includes(required), `Owner site setting validation missing: ${required}`);
+}
+console.log("PASS: Owner maintenance mode is enforced at the Worker and section settings are validated");
+
 const sameOrigin = section("function sameOrigin(request)", "async function ownerAuth");
 assert.match(sameOrigin, /headers\.get\("Origin"\)\s*===\s*new URL\(request\.url\)\.origin/);
 
