@@ -460,7 +460,7 @@ async function loadSiteSettings(){
   if(settings.hero_title)$('#heroTitle').textContent=settings.hero_title;
   if(settings.hero_subtitle)$('#heroSubtitle').textContent=settings.hero_subtitle;
   if(settings.hero_cta_text)$('#heroCtaText').textContent=settings.hero_cta_text;
-  if(settings.hero_cta_link)$('#heroCta').setAttribute('href',/^(#|customer\\.html(?:\\?|$)|https:\\/\\/)/i.test(settings.hero_cta_link)?settings.hero_cta_link:'#plans');
+  if(settings.hero_cta_link)$('#heroCta').setAttribute('href',/^(#|customer\.html(?:\?|$)|https:\/\/)/i.test(settings.hero_cta_link)?settings.hero_cta_link:'#plans');
   if(settings.hero_secondary_text)$('#heroSecondary').textContent=settings.hero_secondary_text;
   if(settings.announcement_enabled==='false')$('#announcementBar').hidden=true;
   else if(settings.announcement_text){$('#announcementText').textContent=settings.announcement_text;window.NEX_CUSTOM_ANNOUNCEMENT=true;}
