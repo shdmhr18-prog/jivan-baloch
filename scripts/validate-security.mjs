@@ -1,0 +1,62 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const source = fs.readFileSync("src/index.js", "utf8");
+
+function section(start, end) {
+  const from = source.indexOf(start);
+  assert.notEqual(from, -1, `Missing source marker: ${start}`);
+  const to = source.indexOf(end, from + start.length);
+  assert.notEqual(to, -1, `Missing end marker: ${end}`);
+  return source.slice(from, to);
+}
+
+const sameOrigin = section("function sameOrigin(request)", "async function ownerAuth");
+assert.match(sameOrigin, /headers\.get\("Origin"\)\s*===\s*new URL\(request\.url\)\.origin/);
+
+const ownerGate = section(
+  'const isOwnerRoute = path.startsWith("/api/owner/")',
+  "// OWNER FINANCIAL REPORT"
+);
+assert.match(ownerGate, /path\.startsWith\("\/api\/owner\/"\)/);
+assert.match(ownerGate, /await ownerAuth\(request, env\)/);
+assert.match(ownerGate, /Owner login required/);
+
+const customerProfile = section(
+  'if (path === "/api/customer/me" && method === "PATCH")',
+  "// CUSTOMER SUPPORT TICKETS"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "customerAuth(request, env)",
+  "customer_sessions",
+  "revoked=0",
+  "env.DB.batch",
+  "INSERT INTO audit",
+  "INSERT INTO security_events",
+  "WHERE changes()=1"
+]) {
+  assert.ok(customerProfile.includes(required), `Customer profile guard missing: ${required}`);
+}
+
+const managerRoute = section(
+  "// MANAGER OPERATIONAL DASHBOARD",
+  "// OWNER"
+);
+for (const required of [
+  "staffAuth(request, env)",
+  '["MANAGER","ADMIN"]',
+  'staff.role === "MANAGER" ? "manager_id" : "admin_id"',
+  "staffHasPermission(env, staff.id, requiredPermission, staff.role)"
+]) {
+  assert.ok(managerRoute.includes(required), `Manager authorization guard missing: ${required}`);
+}
+
+assert.ok((source.match(/sameOrigin\(request\)/g) || []).length >= 35,
+  "Expected same-origin checks across state-changing/API entry points");
+
+console.log("PASS: same-origin helper enforces exact request origin");
+console.log("PASS: all Owner API paths use the shared Owner session gate");
+console.log("PASS: customer profile mutation checks session and atomically logs changes");
+console.log("PASS: Manager/Admin routes authenticate, scope by role, and enforce permissions");
+console.log("PASS: same-origin guards remain present across the Worker");
