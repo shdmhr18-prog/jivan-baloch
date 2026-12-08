@@ -607,8 +607,12 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     <div class="panel"><div class="panel-head"><h2>هویت و پیام‌های سایت</h2><span class="pill">ذخیره در دیتابیس</span></div>
      <form id="siteSettingsForm"><div class="form-grid">
       <div><label class="field-label" for="siteTitle">عنوان مرورگر سایت</label><input id="siteTitle" maxlength="120"></div>
+      <div><label class="field-label" for="heroBadge">نشان کوچک بالای تیتر</label><input id="heroBadge" maxlength="80" placeholder="THE NEXT LEVEL OF GAMING"></div>
       <div><label class="field-label" for="heroTitle">تیتر اصلی صفحه</label><input id="heroTitle" maxlength="180"></div>
       <div class="full"><label class="field-label" for="heroSubtitle">توضیح زیر تیتر اصلی</label><textarea id="heroSubtitle" rows="3" maxlength="1000"></textarea></div>
+      <div><label class="field-label" for="heroCtaText">متن دکمه اصلی</label><input id="heroCtaText" maxlength="80"></div>
+      <div><label class="field-label" for="heroCtaLink">لینک دکمه اصلی</label><input id="heroCtaLink" maxlength="500" placeholder="#plans"></div>
+      <div class="full"><label class="field-label" for="heroSecondaryText">متن دکمه ورود مشتری</label><input id="heroSecondaryText" maxlength="80"></div>
       <div><label class="field-label"><input id="announcementEnabled" type="checkbox"> نمایش نوار اطلاعیه</label><input id="announcementText" maxlength="300" placeholder="متن اطلاعیه"></div>
       <div><label class="field-label"><input id="promoEnabled" type="checkbox"> نمایش بنر پیشنهاد ویژه</label><input id="promoText" maxlength="300" placeholder="متن پیشنهاد ویژه"></div>
       <div><label class="field-label" for="promoLink">لینک بنر</label><input id="promoLink" maxlength="500" placeholder="#plans"></div>
@@ -1666,18 +1670,18 @@ $("revokeOtherOwnerSessions").addEventListener("click",async()=>{
 
 async function loadSiteSettings(){
  const data=await api("/owner/settings"),s=data.settings||{};
- $("siteTitle").value=s.site_title||"NEX PING | فراتر از پینگ";$("heroTitle").value=s.hero_title||"";$("heroSubtitle").value=s.hero_subtitle||"";
+ $("siteTitle").value=s.site_title||"NEX PING | فراتر از پینگ";$("heroBadge").value=s.hero_badge||"THE NEXT LEVEL OF GAMING";$("heroTitle").value=s.hero_title||"";$("heroSubtitle").value=s.hero_subtitle||"";$("heroCtaText").value=s.hero_cta_text||"همین حالا پلنت رو انتخاب کن";$("heroCtaLink").value=s.hero_cta_link||"#plans";$("heroSecondaryText").value=s.hero_secondary_text||"ورود به حساب کاربری";
  $("announcementEnabled").checked=s.announcement_enabled!=="false";$("announcementText").value=s.announcement_text||"";
  $("promoEnabled").checked=s.promo_enabled==="true";$("promoText").value=s.promo_text||"";$("promoLink").value=s.promo_link||"#plans";
  $("showFeatures").checked=s.features_enabled!=="false";$("showNetwork").checked=s.network_enabled!=="false";$("showPlans").checked=s.plans_enabled!=="false";$("showGames").checked=s.games_enabled!=="false";$("showFaq").checked=s.faq_enabled!=="false";
  $("maintenanceMode").checked=s.maintenance_mode==="true";$("maintenanceMessage").value=s.maintenance_message||"سایت موقتاً در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.";
 }
 async function saveSiteSettings(keys){
- const v={site_title:$("siteTitle").value.trim(),hero_title:$("heroTitle").value.trim(),hero_subtitle:$("heroSubtitle").value.trim(),announcement_enabled:$("announcementEnabled").checked?"true":"false",announcement_text:$("announcementText").value.trim(),promo_enabled:$("promoEnabled").checked?"true":"false",promo_text:$("promoText").value.trim(),promo_link:$("promoLink").value.trim(),features_enabled:$("showFeatures").checked?"true":"false",network_enabled:$("showNetwork").checked?"true":"false",plans_enabled:$("showPlans").checked?"true":"false",games_enabled:$("showGames").checked?"true":"false",faq_enabled:$("showFaq").checked?"true":"false",maintenance_mode:$("maintenanceMode").checked?"true":"false",maintenance_message:$("maintenanceMessage").value.trim()};
+ const v={site_title:$("siteTitle").value.trim(),hero_badge:$("heroBadge").value.trim(),hero_title:$("heroTitle").value.trim(),hero_subtitle:$("heroSubtitle").value.trim(),hero_cta_text:$("heroCtaText").value.trim(),hero_cta_link:$("heroCtaLink").value.trim(),hero_secondary_text:$("heroSecondaryText").value.trim(),announcement_enabled:$("announcementEnabled").checked?"true":"false",announcement_text:$("announcementText").value.trim(),promo_enabled:$("promoEnabled").checked?"true":"false",promo_text:$("promoText").value.trim(),promo_link:$("promoLink").value.trim(),features_enabled:$("showFeatures").checked?"true":"false",network_enabled:$("showNetwork").checked?"true":"false",plans_enabled:$("showPlans").checked?"true":"false",games_enabled:$("showGames").checked?"true":"false",faq_enabled:$("showFaq").checked?"true":"false",maintenance_mode:$("maintenanceMode").checked?"true":"false",maintenance_message:$("maintenanceMessage").value.trim()};
  const settings={};for(const key of keys)settings[key]=v[key];
  await api("/owner/settings",{method:"PUT",body:JSON.stringify({settings})});toast("تنظیمات سایت ذخیره شد.");
 }
-$("siteSettingsForm").addEventListener("submit",async event=>{event.preventDefault();const b=$("saveSiteSettings");b.disabled=true;try{await saveSiteSettings(["site_title","hero_title","hero_subtitle","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
+$("siteSettingsForm").addEventListener("submit",async event=>{event.preventDefault();const b=$("saveSiteSettings");b.disabled=true;try{await saveSiteSettings(["site_title","hero_badge","hero_title","hero_subtitle","hero_cta_text","hero_cta_link","hero_secondary_text","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
 $("saveMaintenance").addEventListener("click",async()=>{const b=$("saveMaintenance");b.disabled=true;try{await saveSiteSettings(["maintenance_mode","maintenance_message"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
 
 $("refreshAll").addEventListener("click",refreshAll);
