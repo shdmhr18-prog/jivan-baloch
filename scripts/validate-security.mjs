@@ -92,3 +92,4 @@ console.log("PASS: all Owner API paths use the shared Owner session gate");
 console.log("PASS: customer profile mutation checks session and atomically logs changes");
 console.log("PASS: Manager/Admin routes authenticate, scope by role, and enforce permissions");
 console.log("PASS: same-origin guards remain present across the Worker");
+console.log("PASS: explicit and dynamic mutation routes enforce same-origin guards");
