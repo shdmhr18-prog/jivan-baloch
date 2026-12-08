@@ -612,6 +612,15 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
       <div><label class="field-label"><input id="announcementEnabled" type="checkbox"> نمایش نوار اطلاعیه</label><input id="announcementText" maxlength="300" placeholder="متن اطلاعیه"></div>
       <div><label class="field-label"><input id="promoEnabled" type="checkbox"> نمایش بنر پیشنهاد ویژه</label><input id="promoText" maxlength="300" placeholder="متن پیشنهاد ویژه"></div>
       <div><label class="field-label" for="promoLink">لینک بنر</label><input id="promoLink" maxlength="500" placeholder="#plans"></div>
+      <div class="full"><h3>مدیریت بخش‌های صفحه اصلی</h3><p class="muted">هر بخش را بدون تغییر کد در سایت روشن یا خاموش کن.</p>
+       <div class="form-grid">
+        <label class="field-label"><input id="showFeatures" type="checkbox"> نمایش ویژگی‌ها</label>
+        <label class="field-label"><input id="showNetwork" type="checkbox"> نمایش بخش شبکه</label>
+        <label class="field-label"><input id="showPlans" type="checkbox"> نمایش پلن‌ها</label>
+        <label class="field-label"><input id="showGames" type="checkbox"> نمایش بازی‌های پشتیبانی‌شده</label>
+        <label class="field-label"><input id="showFaq" type="checkbox"> نمایش پرسش‌های پرتکرار</label>
+       </div>
+      </div>
      </div><div class="form-actions"><button class="btn" type="submit" id="saveSiteSettings">ذخیره تنظیمات سایت</button></div></form>
     </div>
     <div class="panel"><div class="panel-head"><h2>حالت تعمیرات</h2><span class="pill">کنترل نمایش عمومی</span></div>
@@ -1660,14 +1669,15 @@ async function loadSiteSettings(){
  $("siteTitle").value=s.site_title||"NEX PING | فراتر از پینگ";$("heroTitle").value=s.hero_title||"";$("heroSubtitle").value=s.hero_subtitle||"";
  $("announcementEnabled").checked=s.announcement_enabled!=="false";$("announcementText").value=s.announcement_text||"";
  $("promoEnabled").checked=s.promo_enabled==="true";$("promoText").value=s.promo_text||"";$("promoLink").value=s.promo_link||"#plans";
+ $("showFeatures").checked=s.features_enabled!=="false";$("showNetwork").checked=s.network_enabled!=="false";$("showPlans").checked=s.plans_enabled!=="false";$("showGames").checked=s.games_enabled!=="false";$("showFaq").checked=s.faq_enabled!=="false";
  $("maintenanceMode").checked=s.maintenance_mode==="true";$("maintenanceMessage").value=s.maintenance_message||"سایت موقتاً در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.";
 }
 async function saveSiteSettings(keys){
- const v={site_title:$("siteTitle").value.trim(),hero_title:$("heroTitle").value.trim(),hero_subtitle:$("heroSubtitle").value.trim(),announcement_enabled:$("announcementEnabled").checked?"true":"false",announcement_text:$("announcementText").value.trim(),promo_enabled:$("promoEnabled").checked?"true":"false",promo_text:$("promoText").value.trim(),promo_link:$("promoLink").value.trim(),maintenance_mode:$("maintenanceMode").checked?"true":"false",maintenance_message:$("maintenanceMessage").value.trim()};
+ const v={site_title:$("siteTitle").value.trim(),hero_title:$("heroTitle").value.trim(),hero_subtitle:$("heroSubtitle").value.trim(),announcement_enabled:$("announcementEnabled").checked?"true":"false",announcement_text:$("announcementText").value.trim(),promo_enabled:$("promoEnabled").checked?"true":"false",promo_text:$("promoText").value.trim(),promo_link:$("promoLink").value.trim(),features_enabled:$("showFeatures").checked?"true":"false",network_enabled:$("showNetwork").checked?"true":"false",plans_enabled:$("showPlans").checked?"true":"false",games_enabled:$("showGames").checked?"true":"false",faq_enabled:$("showFaq").checked?"true":"false",maintenance_mode:$("maintenanceMode").checked?"true":"false",maintenance_message:$("maintenanceMessage").value.trim()};
  const settings={};for(const key of keys)settings[key]=v[key];
  await api("/owner/settings",{method:"PUT",body:JSON.stringify({settings})});toast("تنظیمات سایت ذخیره شد.");
 }
-$("siteSettingsForm").addEventListener("submit",async event=>{event.preventDefault();const b=$("saveSiteSettings");b.disabled=true;try{await saveSiteSettings(["site_title","hero_title","hero_subtitle","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
+$("siteSettingsForm").addEventListener("submit",async event=>{event.preventDefault();const b=$("saveSiteSettings");b.disabled=true;try{await saveSiteSettings(["site_title","hero_title","hero_subtitle","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
 $("saveMaintenance").addEventListener("click",async()=>{const b=$("saveMaintenance");b.disabled=true;try{await saveSiteSettings(["maintenance_mode","maintenance_message"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
 
 $("refreshAll").addEventListener("click",refreshAll);
