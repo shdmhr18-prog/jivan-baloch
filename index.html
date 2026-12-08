@@ -75,7 +75,8 @@
   .royal-seal:before,.royal-seal:after { content:""; position:absolute; inset:5%; border:1px solid #58ff2e77; border-radius:48% 48% 42% 42%; transform:rotate(8deg); pointer-events:none }
   .royal-seal:after { inset:12%; border-color:#d9ac3f88; transform:rotate(-8deg) }
   .seal-crown { color:var(--gold2); font-size:clamp(42px,6vw,72px); line-height:1; text-shadow:0 0 24px #ffdb70; z-index:1 }
-  .seal-lion { font-size:clamp(100px,17vw,190px); line-height:1.05; filter:drop-shadow(0 0 22px #58ff2e99); z-index:1 }
+  .seal-lion-art { width:clamp(150px,19vw,210px); height:auto; z-index:1; overflow:visible; filter:drop-shadow(0 0 22px #58ff2e88) }
+  .seal-crown { margin-bottom:-5px }
   .seal-name { direction:ltr; font-size:clamp(25px,4vw,43px); letter-spacing:2px; text-shadow:0 0 20px #58ff2e66; z-index:1 }
   .seal-name span { color:#f2f2eb; -webkit-text-stroke:1px #999 }
   .seal-name b { color:var(--green); font-style:italic }
@@ -191,6 +192,7 @@
     .hero-actions,.hero-proof { justify-content:center }
     .hero-proof { gap:12px }
     .hero-art { min-height:350px; grid-row:1 }
+    .seal-lion-art { width:clamp(145px,48vw,190px) }
     .orb { width:300px }
     .hero-crest-art { max-height:350px }
     .chip-one { right:0; top:20px }
@@ -280,7 +282,26 @@
           <div class="orb"></div>
           <div class="hero-emblem">
             <div class="royal-seal" role="img" aria-label="نشان سلطنتی شیر و تاج NEX PING">
-              <span class="seal-crown">♛</span><span class="seal-lion">🦁</span>
+              <span class="seal-crown" aria-hidden="true">♛</span>
+              <svg class="seal-lion-art" viewBox="0 0 260 250" role="img" aria-label="شیر طلایی با تاج">
+                <defs>
+                  <linearGradient id="maneGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".34" stop-color="#d89a27"/><stop offset=".7" stop-color="#8b4b12"/><stop offset="1" stop-color="#f8d66c"/></linearGradient>
+                  <linearGradient id="faceGold" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fff1b1"/><stop offset=".45" stop-color="#e7ad3d"/><stop offset="1" stop-color="#9b5819"/></linearGradient>
+                  <linearGradient id="shadowGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3511"/><stop offset="1" stop-color="#170d06"/></linearGradient>
+                  <filter id="lionGlow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <path d="M130 12 151 34 180 19 188 52 222 49 216 82 245 104 225 132 241 163 210 181 208 215 174 211 151 239 128 218 101 241 83 211 49 216 48 181 17 164 34 132 12 105 41 82 36 50 70 52 81 20 109 36Z" fill="url(#maneGold)" stroke="#ffe38a" stroke-width="4" filter="url(#lionGlow)"/>
+                <path d="M130 38 160 49 190 74 197 111 188 153 164 187 130 205 96 187 72 153 63 111 70 74 100 49Z" fill="url(#faceGold)" stroke="#5c330e" stroke-width="5"/>
+                <path d="M75 91 103 76 123 88 111 103 88 105Z M185 91 157 76 137 88 149 103 172 105Z" fill="url(#shadowGold)" stroke="#f8d66c" stroke-width="3"/>
+                <path d="M91 96 111 92 116 99 97 103Z M169 96 149 92 144 99 163 103Z" fill="#b9ff64" filter="url(#lionGlow)"/>
+                <path d="M130 102 114 126 130 137 146 126Z" fill="#5a2812" stroke="#f7cf68" stroke-width="3"/>
+                <path d="M130 137 111 145 99 138 M130 137 149 145 161 138" fill="none" stroke="#6b3511" stroke-width="5" stroke-linecap="round"/>
+                <path d="M99 143 Q130 174 161 143 Q154 191 130 192 Q106 191 99 143Z" fill="url(#shadowGold)" stroke="#f3c45a" stroke-width="3"/>
+                <path d="M111 160 130 168 149 160" fill="none" stroke="#fff0a8" stroke-width="4" stroke-linecap="round"/>
+                <path d="M85 130 51 122 M84 143 46 145 M175 130 209 122 M176 143 214 145" stroke="#fff0a8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M91 49 75 29 107 37 130 10 153 37 185 29 169 51" fill="#e9b63f" stroke="#fff0a8" stroke-width="4" stroke-linejoin="round"/>
+                <circle cx="130" cy="12" r="7" fill="#baff66"/>
+              </svg>
               <strong class="seal-name"><span>NEX</span> <b>PING</b></strong><small>ROYAL GAMING NETWORK</small>
             </div>
             <div class="art-caption">LOWER PING · BETTER PLAY</div>
