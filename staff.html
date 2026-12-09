@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07101d">
-<title>NEX PING | Staff Center</title>
+<title>NEX PING | مرکز کارکنان</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 *{box-sizing:border-box}
@@ -68,6 +68,41 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{t
 @media(max-width:980px){#managerArea{grid-template-columns:190px minmax(0,1fr);gap:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:17px}}
 @media(max-width:700px){.wrap{width:94%;margin:12px auto 35px}.brand{padding:12px 14px;border-radius:16px}.brand h1{font-size:15px}.logo{width:43px;height:43px}.top{padding:15px;border-radius:15px}.top h2{font-size:17px}#managerArea{display:block}.nav{position:relative;top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:15px;padding:8px;border-radius:15px}.nav:before{grid-column:1/-1;padding:3px 7px 7px}.nav button{text-align:center;padding:10px 5px;font-size:11px}.nav button:before{display:none}.view{grid-column:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px;min-height:100px}.stat strong{font-size:22px}.panel{padding:14px}.tools{padding:9px}.tools input,.tools select{width:100%;min-width:0;flex-basis:100%}.login{margin:35px auto;padding:22px}}
 @media(max-width:390px){.grid{grid-template-columns:1fr}.nav button{font-size:10px}.top>div:last-child{width:100%;display:flex;align-items:center;justify-content:space-between}}
+
+/* NEX PING — consistent warm minimal green & gold staff workspace */
+:root{color-scheme:light;--bg:#f6f8f3;--panel:#fff;--panel2:#f0f5ee;--line:#e2e9e0;--text:#213027;--muted:#6b796e;--cyan:#347b50;--blue:#6c9b78;--purple:#b58a3a;--green:#347b50}
+html,body{background:#f6f8f3!important;color:#213027!important}
+body{background:radial-gradient(ellipse at 90% 0,#e4eee2 0,transparent 48%),#f6f8f3!important}
+.wrap{background:transparent!important}
+.brand h1,.top h2,.section-head h2{color:#243329!important}
+.brand p,.top p{color:#718075!important}
+.logo{background:linear-gradient(145deg,#fff,#edf3e9)!important;color:#a27a32!important;border:1px solid #d6c18d!important;box-shadow:none!important}
+.panel,.login,#dashboard>.panel,#adminArea .panel{background:#fff!important;border:1px solid #e2e9e0!important;box-shadow:0 10px 28px #263b240b!important;color:#243329!important}
+.note,.message{background:#f1f5ed!important;border-color:#dfe8dc!important;color:#53665a!important}
+.message.error{background:#fbefef!important;color:#a84b52!important}
+.message.success{background:#eaf5ec!important;color:#286b43!important}
+.field input,.tools input,.tools select{background:#fbfcf9!important;color:#213027!important;border-color:#dce5da!important}
+.field input:focus,.tools input:focus,.tools select:focus{border-color:#78a984!important;box-shadow:0 0 0 3px #347b5014!important}
+.btn{background:#347b50!important;color:#fff!important;border-color:#347b50!important;box-shadow:0 5px 14px #347b5018!important}
+.btn.secondary{background:#f3f6ef!important;color:#49664f!important;border-color:#dfe8dc!important}
+.btn.danger{background:#fff2f1!important;color:#a94f54!important;border-color:#efd9d8!important}
+.nav{background:#f4f7f1!important;border:1px solid #e2e9e0!important}
+.nav button{color:#657368!important}
+.nav button:hover,.nav button.active{background:#e7f1e6!important;color:#286b43!important;border-color:#d1e2d0!important}
+.nav button:before{background:#b58a3a!important}
+.view{color:#243329!important}
+.stat{background:#fff!important;border:1px solid #e2e9e0!important;box-shadow:0 8px 22px #263b2409!important}
+.stat span,.stat small{color:#718075!important}
+.stat strong{color:#347b50!important}
+.section{background:transparent!important}
+.table-wrap{border-color:#e2e9e0!important;background:#fff!important}
+table{color:#243329!important}th{background:#edf3eb!important;color:#526c58!important}td{color:#35483a!important;border-color:#edf0eb!important}
+.status.active,.status.paid,.status.open{background:#e8f4e9!important;color:#2d7147!important}
+.status.pending{background:#f8f1df!important;color:#98722f!important}
+.empty{background:#f8faf6!important;border-color:#dfe8dc!important;color:#718075!important}
+.pagination span{color:#657368!important}
+.footer{color:#78867b!important}
+
 </style>
 </head>
 <body>
