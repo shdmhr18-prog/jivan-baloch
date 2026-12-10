@@ -34,7 +34,7 @@ async function loadServers(){
   if(!rows.length){box.innerHTML='<div class="empty">هنوز سروری ثبت نشده است.</div>';return;}
   box.innerHTML='<table><thead><tr><th>نام</th><th>منطقه</th><th>شناسه فروشنده</th><th>اشتراک‌ها</th><th>ظرفیت</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+rows.map(x=>'<tr data-server="'+esc(x.id)+'"><td><b>'+esc(x.label)+'</b></td><td>'+esc(x.region)+'</td><td>'+esc(x.provider_ref||"—")+'</td><td>'+Number(x.active_subscriptions||0)+'</td><td>'+Number(x.capacity_limit||0)+'</td><td>'+esc(statusLabel(x.status))+'</td><td><button class="btn secondary server-edit" type="button">ویرایش</button> <button class="btn danger server-off" type="button">خاموش‌کردن</button></td></tr>').join("")+'</tbody></table>';
   box.querySelectorAll(".server-edit").forEach(b=>b.addEventListener("click",()=>editServer(rows.find(x=>x.id===b.closest("tr").dataset.server))));
-  box.querySelectorAll(".server-off").forEach(b=>b.addEventListener("click",async()=>{const x=rows.find(y=>y.id===b.closest("tr").dataset.server);if(!x)return;if(!confirm("وضعیت این سرور به خاموش تغییر کند؟"))return;try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:"offline"})});await loadServers();}catch(e){alert(e.message);}}));
+  box.querySelectorAll(".server-off").forEach(b=>b.addEventListener("click",async()=>{const x=rows.find(y=>y.id===b.closest("tr").dataset.server);if(!x)return;if(!confirm("وضعیت این سرور به خاموش تغییر کند؟"))return;try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:"offline"})});await loadServers();await loadPlanBindings();}catch(e){alert(e.message);}}));
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 async function editServer(x){
@@ -49,12 +49,12 @@ async function editServer(x){
 document.getElementById("serverCreateForm").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget;const b=f.querySelector('button[type="submit"]');b.disabled=true;
  const fd=new FormData(f);const body=Object.fromEntries(fd.entries());body.capacity_limit=Number(body.capacity_limit);
- try{await api("/owner/servers",{method:"POST",body:JSON.stringify(body)});f.reset();f.elements.capacity_limit.value="0";document.getElementById("serverMessage").textContent="سرور ثبت شد.";await loadServers();}
+ try{await api("/owner/servers",{method:"POST",body:JSON.stringify(body)});f.reset();f.elements.capacity_limit.value="0";document.getElementById("serverMessage").textContent="سرور ثبت شد.";await loadServers();await loadPlanBindings();}
  catch(err){document.getElementById("serverMessage").textContent=err.message;}
  finally{b.disabled=false;}
 });
 document.getElementById("reloadServers").addEventListener("click",loadServers);
-button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));button.classList.add("active");section.classList.add("active");titles.textContent="مدیریت سرورها";loadServers();});
+button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));button.classList.add("active");section.classList.add("active");titles.textContent="مدیریت سرورها";loadServers();loadPlanBindings();});
 
 const assignment=document.createElement("div");
 assignment.className="panel";
