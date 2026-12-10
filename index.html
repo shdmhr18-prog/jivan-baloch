@@ -194,7 +194,7 @@ async function loadSiteSettings(){
    const section=document.querySelector(selector);
    if(section) {
     const visible=settings[key]!=="false";
-    section.hidden=!visible;
+    section.hidden=!visible;section.style.display=visible?"":"none";
     if(section.id)document.querySelectorAll('a[href="#'+section.id+'"]').forEach(link=>link.hidden=!visible);
    }
   }
@@ -240,7 +240,8 @@ try{
   customerAuthChannel.addEventListener("message",event=>{if(event.data?.type==="login"||event.data?.type==="logout")syncCustomerAccess()});
  }
 }catch{}
-window.addEventListener("storage",event=>{if(event.key==="nexping_customer_auth_event")syncCustomerAccess()});
+try{const publicUpdates=new BroadcastChannel("nexping-public-updates");publicUpdates.addEventListener("message",event=>{if(event.data?.type==="catalog")loadPlans();if(event.data?.type==="settings")loadSiteSettings()})}catch{}
+window.addEventListener("storage",event=>{if(event.key==="nexping_customer_auth_event")syncCustomerAccess();if(event.key==="nexping_public_update_event"){try{const update=JSON.parse(event.newValue||"{}");if(update.type==="catalog")loadPlans();if(update.type==="settings")loadSiteSettings()}catch{}}});
 window.addEventListener("focus",syncCustomerAccess);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCustomerAccess()});
 syncCustomerAccess();
