@@ -441,7 +441,7 @@
 <script>
 const $=s=>document.querySelector(s);
 async function syncCustomerAccess(){const link=$('#customerAccessLink');if(!link)return;try{const r=await fetch('/api/customer/me',{credentials:'same-origin',headers:{Accept:'application/json'}});const d=await r.json();if(r.ok&&d.success&&d.customer){link.textContent=d.customer.display_name||'حساب من';link.setAttribute('aria-label','ورود به حساب مشتری')}else{link.textContent='ورود به حساب کاربری';link.setAttribute('aria-label','ورود مشتری')}}catch(error){link.textContent='ورود به حساب کاربری'}}
-try{if('BroadcastChannel' in window){const ch=new BroadcastChannel('nexping-customer-auth');ch.addEventListener('message',e=>{if(e.data?.type==='login'||e.data?.type==='logout')syncCustomerAccess()})}}catch{}
+try{if('BroadcastChannel' in window){const ch=new BroadcastChannel("nexping-customer-auth");ch.addEventListener('message',e=>{if(e.data?.type==='login'||e.data?.type==='logout')syncCustomerAccess()})}}catch{}
 window.addEventListener('storage',e=>{if(e.key==='nexping_customer_auth_event')syncCustomerAccess()});window.addEventListener('focus',syncCustomerAccess);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncCustomerAccess()});
 
