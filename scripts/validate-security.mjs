@@ -325,6 +325,12 @@ for (const required of [
   assert.ok(finance.includes(required), `Financial report must distinguish recorded paid sales, pending/refunded orders, estimated traffic costs, and unverified settlement: missing ${required}`);
 }
 assert.ok(finance.includes("ORDER BY r.effective_from DESC LIMIT 1"), "Historical cost lookup must use the latest rate effective at payment time");
+
+assert.ok(finance.includes("COUNT(DISTINCT CASE WHEN cost_per_gb_minor IS NULL THEN order_id END) AS orders_without_cost_rate"),
+  "Plan report must count uncovered order IDs distinctly");
+assert.ok(finance.includes("COUNT(DISTINCT CASE WHEN paid_lines.cost_per_gb_minor IS NULL THEN paid_lines.order_id END) AS orders_without_cost_rate"),
+  "Customer report must count uncovered order IDs distinctly");
+
 const financeUi = ownerPage.slice(ownerPage.indexOf('id="tab-reports"'), ownerPage.indexOf("</section>", ownerPage.indexOf('id="tab-reports"')));
 for (const required of [
   "نه سود حسابداری نهایی",
