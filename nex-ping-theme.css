@@ -221,3 +221,19 @@ body{
  .sidebar .nav{display:flex!important;flex-direction:row!important;overflow-x:auto!important;white-space:nowrap!important}
  .sidebar .nav button{flex:0 0 auto!important;white-space:nowrap!important}
 }
+
+
+/* Shared champagne-gold overrides for legacy customer inline styles */
+#customerArea{--cyan:#d2b477!important;--blue:#c9ae78!important;--purple:#a98d59!important;--green:#c5a66c!important;--amber:#ead8ae!important;--text:#f4f0e7!important;--muted:#aaa397!important;--line:#39342b!important}
+#customerArea .hero{background:radial-gradient(circle at 85% 20%,#c9a96e18,transparent 38%),linear-gradient(115deg,#211d15,#151412 72%,#1c1913)!important;border-color:#806a43!important}
+#customerArea .hero h1,#customerArea .heading h1,#customerArea .card-head h2,#customerArea .item h3,#customerArea .plan h3{color:#f4f0e7!important}
+#customerArea .hero p,#customerArea .heading p,#customerArea .item p,#customerArea .plan p{color:#aaa397!important}
+#customerArea .stat,#customerArea .card,#customerArea .item,#customerArea .plan,#customerArea .wallet{background:linear-gradient(145deg,#1b1915,#111110)!important;border-color:#39342b!important;color:#f4f0e7!important}
+#customerArea .stat strong,#customerArea .price,#customerArea .welcome-amount strong{color:#ead8ae!important}
+#customerArea .nav .nav-icon,#customerArea .icon,#customerArea .wallet-icon{background:#292319!important;color:#ead8ae!important;border:1px solid #806a43!important}
+#customerArea .nav button.active,#customerArea .nav button:hover{background:#c9a96e20!important;color:#ead8ae!important;border-color:#806a43!important}
+#customerArea .tag{background:#292319!important;color:#ead8ae!important;border-color:#806a43!important}
+#customerArea .welcome-credit{background:radial-gradient(circle at 85% 20%,#c9a96e18,transparent 38%),linear-gradient(115deg,#211d15,#151412 72%,#1c1913)!important;border-color:#806a43!important}
+#customerArea .logo,#customerArea .avatar{background:linear-gradient(145deg,#c4a36a,#ead8ae)!important;color:#17130d!important;border-color:#d7bd8870!important}
+#customerArea .btn.primary,#customerArea .order-btn{background:linear-gradient(115deg,#c4a36a,#ead8ae)!important;color:#17130d!important}
+#customerArea .empty{background:#111110!important;border-color:#514735!important;color:#aaa397!important}
