@@ -18,7 +18,7 @@ section.innerHTML=`
   <label class="field span-3">منطقه<input name="region" maxlength="32" required placeholder="TR-IST"></label>
   <label class="field span-3">سقف اشتراک فعال<input name="capacity_limit" type="number" min="0" max="10000000" value="0" required><small>عدد صفر یعنی سقف تعریف نشده است.</small></label>
   <label class="field span-6">شناسه سرور در پنل فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128" placeholder="اختیاری"></label>
-  <fieldset class="field span-6" style="border:0;margin:0;padding:0"><legend>پروتکل‌های پشتیبانی‌شده</legend><div style="display:flex;gap:16px;flex-wrap:wrap;padding:10px 0"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="V2RAY"> V2Ray / Xray</label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="WIREGUARD"> WireGuard</label></div><small>فقط پروتکل‌هایی را انتخاب کن که پشتیبانی آن‌ها از فروشنده تأیید شده است.</small></fieldset>
+  <div class="field span-6"><strong>فناوری اتصال</strong><p class="muted">WireGuard · تنها فناوری مجاز در نکس پینگ</p></div>
   <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
   <div class="span-3" style="display:flex;align-items:end"><button class="btn primary" type="submit">＋ ثبت سرور</button></div>
  </form><div id="serverMessage" class="notice-line" aria-live="polite"></div></div>
@@ -31,7 +31,7 @@ section.innerHTML=`
    <label class="field span-3">منطقه<input name="region" maxlength="32" required></label>
    <label class="field span-3">سقف اشتراک فعال<input name="capacity_limit" type="number" min="0" max="10000000" required><small>صفر یعنی بدون سقف تعریف‌شده.</small></label>
    <label class="field span-6">شناسه سرور فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128"></label>
-   <fieldset class="field span-6" style="border:0;margin:0;padding:0"><legend>پروتکل‌های پشتیبانی‌شده</legend><div style="display:flex;gap:16px;flex-wrap:wrap;padding:10px 0"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="V2RAY"> V2Ray / Xray</label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="WIREGUARD"> WireGuard</label></div></fieldset>
+   <div class="field span-6"><strong>فناوری اتصال</strong><p class="muted">WireGuard · ثابت</p></div>
    <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="online">آنلاین (ثبت دستی)</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
    <div class="span-3" style="display:flex;align-items:end;gap:8px"><button class="btn primary" type="submit">ذخیره تغییرات</button></div>
   </form><div id="serverEditMessage" class="notice-line" aria-live="polite"></div>
@@ -69,7 +69,7 @@ async function editServer(x){
 }
 document.getElementById("serverCreateForm").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget;const b=f.querySelector('button[type="submit"]');b.disabled=true;
- const fd=new FormData(f);const body=Object.fromEntries(fd.entries());body.supported_protocols=fd.getAll("supported_protocols");body.capacity_limit=Number(body.capacity_limit);
+ const fd=new FormData(f);const body=Object.fromEntries(fd.entries());body.supported_protocols=["WIREGUARD"];body.capacity_limit=Number(body.capacity_limit);
  try{await api("/owner/servers",{method:"POST",body:JSON.stringify(body)});f.reset();f.elements.capacity_limit.value="0";document.getElementById("serverMessage").textContent="سرور ثبت شد.";await loadServers();await loadPlanBindings();}
  catch(err){document.getElementById("serverMessage").textContent=err.message;}
  finally{b.disabled=false;}
@@ -79,7 +79,7 @@ document.getElementById("cancelServerEdit").addEventListener("click",()=>{docume
 document.getElementById("serverEditForm").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),message=document.getElementById("serverEditMessage");
  const fd=new FormData(form),id=String(fd.get("id")||"");
- const body={label:String(fd.get("label")||"").trim(),region:String(fd.get("region")||"").trim(),capacity_limit:Number(fd.get("capacity_limit")),provider_ref:String(fd.get("provider_ref")||"").trim(),status:String(fd.get("status")||"unconfigured"),supported_protocols:fd.getAll("supported_protocols")};
+ const body={label:String(fd.get("label")||"").trim(),region:String(fd.get("region")||"").trim(),capacity_limit:Number(fd.get("capacity_limit")),provider_ref:String(fd.get("provider_ref")||"").trim(),status:String(fd.get("status")||"unconfigured"),supported_protocols:["WIREGUARD"]};
  if(!id||!body.label||!body.region||!Number.isSafeInteger(body.capacity_limit)||body.capacity_limit<0){message.textContent="اطلاعات واردشده معتبر نیست.";return;}
  submit.disabled=true;message.textContent="در حال ذخیره...";
  try{await api("/owner/servers/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify(body)});message.textContent="تغییرات سرور ذخیره شد.";await loadServers();await loadPlanBindings();document.getElementById("serverEditPanel").hidden=true;}
@@ -98,7 +98,7 @@ async function loadPlanBindings(){
  try{
   const [pd,sd]=await Promise.all([api("/owner/plans"),api("/owner/servers")]);
   const plans=pd.plans||[],servers=sd.servers||[];
-  planSelect.innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+' · '+esc(p.protocol||"V2RAY")+'</option>').join("");
+  planSelect.innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+' · '+"WireGuard"+'</option>').join("");
   serverSelect.innerHTML='<option value="">بدون تخصیص</option>'+servers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+' · '+esc(x.region)+'</option>').join("");
   const sync=()=>{const p=plans.find(x=>x.id===planSelect.value);serverSelect.value=p?.server_id||"";};
   planSelect.onchange=sync;sync();
