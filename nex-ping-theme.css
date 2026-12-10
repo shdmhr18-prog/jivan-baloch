@@ -292,3 +292,8 @@ body .owner-card,body .owner-chip{background:#211e18!important;border-color:#806
  html{scroll-behavior:auto!important}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+@media(max-width:760px){
+ body header,body .header,body .topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .scene-glow,.region-card:after,.public-guide-grid article:after{filter:none!important}
+}
