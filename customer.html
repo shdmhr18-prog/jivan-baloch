@@ -254,7 +254,6 @@ function clearCustomerData(){
  if($("ticketConversationCard"))$("ticketConversationCard").hidden=true;
  if($("ticketForm"))$("ticketForm").reset();
 }
-function authMessage(message){let el=$("authMessage");if(!el){el=make("div","notice");el.id="authMessage";$("authSection").querySelector(".auth-card").insertBefore(el,$("authSection").querySelector(".auth-note"))}el.textContent=message;el.style.display="block"}
 let authChannel=null;
 function notifyAuthChange(type){
  const payload={type,at:Date.now()};
