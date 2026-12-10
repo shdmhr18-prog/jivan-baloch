@@ -43,7 +43,7 @@ for (const required of [
   'id="serverEditPanel"',
   'id="serverEditForm"',
   'id="cancelServerEdit"',
-  'form.querySelectorAll(\'input[name="supported_protocols"]\')',
+  'supported_protocols:["WIREGUARD"]',
   'api("/owner/servers/"+encodeURIComponent(id),{method:"PATCH"',
   'Number.isSafeInteger(body.capacity_limit)',
   'await loadPlanBindings();',
@@ -84,8 +84,8 @@ assert.ok(source.includes("serverSupportsProtocol(assignedServer, protocol)"));
 assert.ok(source.includes("serverSupportsProtocol(assignedServer, nextProtocol)"));
 assert.equal(source.split("instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0").length - 1, 4,
   "Public catalog, cart listing, cart addition, and checkout must enforce server protocol capability");
-assert.ok(ownerServers.includes('name="supported_protocols"'));
-assert.ok(ownerServers.includes('fd.getAll("supported_protocols")'));
+assert.ok(ownerServers.includes('supported_protocols:["WIREGUARD"]'));
+assert.ok(ownerServers.includes('body.supported_protocols=["WIREGUARD"]'));
 assert.ok(source.includes('nextStatus === "online" && nextProtocols.length === 0'));
 assert.ok(source.includes("SELECT COUNT(*) AS total FROM subscriptions WHERE server_id=? AND status='active'"));
 assert.ok(source.includes("activeCount > changes.capacity_limit"));
@@ -118,7 +118,7 @@ for (const required of [
   assert.ok(migration.includes(required), `Staging migration missing: ${required}`);
 }
 assert.ok(homepage.includes('fetch("/api/plans"'));
-assert.ok(ownerPage.includes('id="newPlanProtocol"'));
+assert.ok(ownerPage.includes("WireGuard · ثابت برای همه پلن‌ها"));
 assert.ok(ownerPage.includes('id="newPlanRegion"'));
 assert.ok(customerPage.includes('id="welcomeBonusRemaining"'));
 console.log("PASS: signup grants one server-side 100 MiB credit with per-IP throttling");
@@ -237,8 +237,8 @@ assert.match(homepage, /NEX_CUSTOM_ANNOUNCEMENT/);
 assert.match(homepage, /fetch\("\/api\/plans"/);
 assert.match(homepage, /fetch\("\/api\/site-settings"/);
 assert.match(homepage, /customer\.html\?mode=register/);
-assert.match(homepage, /data-filter="V2RAY"/);
-assert.match(homepage, /data-filter="WIREGUARD"/);
+assert.ok(homepage.includes("سرویس WireGuard"));
+assert.doesNotMatch(homepage, /V2Ray|V2RAY|Xray|VMess|VLESS/i, "Public homepage must advertise WireGuard only");
 assert.match(homepage, /id="announcementBar"/);
 assert.match(homepage, /id="planGrid"/);
 assert.match(homepage, /settings\.site_title/);
@@ -260,7 +260,8 @@ for (const ordinal of ['<span>01</span>','<span>02</span>','<span>03</span>','<s
 }
 assert.ok(customerPage.includes('data-view="guide"'), "Customer navigation is missing the connection guide");
 assert.ok(customerPage.includes('id="view-guide"'), "Customer connection guide view is missing");
-assert.ok(customerPage.includes('V2Ray / Xray') && customerPage.includes('WireGuard'), "Connection guide must cover both supported protocol families");
+assert.ok(customerPage.includes("WireGuard"));
+assert.doesNotMatch(customerPage, /V2Ray|V2RAY|Xray|VMess|VLESS/i, "Customer portal must describe WireGuard only");
 assert.ok(customerPage.includes('کلید خصوصی') && customerPage.includes('QR'), "Connection guide must explain credential safety");
 assert.ok(customerPage.includes('پس از فعال‌سازی پرداخت و پنل تأمین‌کننده'), "Connection guide must not imply live provisioning");
 console.log("PASS: public onboarding and customer connection guide are linked, complete, and honest about provider dependencies");
