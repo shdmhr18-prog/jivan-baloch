@@ -35,6 +35,11 @@ function json(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers: responseHeaders });
 }
 
+function serverSupportsProtocol(server, protocol) {
+  const supported = String(server?.supported_protocols || "").split(",").map(value => value.trim().toUpperCase()).filter(Boolean);
+  return supported.includes(String(protocol || "").trim().toUpperCase());
+}
+
 function regionMatchesPlan(planRegion, serverRegion) {
   const plan = String(planRegion || "").trim().toUpperCase();
   const server = String(serverRegion || "").trim().toUpperCase();
@@ -385,6 +390,7 @@ export default {
               p.server_id IS NULL OR EXISTS (
                 SELECT 1 FROM vpn_servers v
                 WHERE v.id = p.server_id AND v.status = 'online'
+                  AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
               )
             )
           ORDER BY p.sort_order ASC, price_minor ASC
@@ -892,6 +898,10 @@ export default {
             JOIN plans p ON p.id = ci.plan_id
             LEFT JOIN plan_price_rules r ON r.plan_id=p.id
             WHERE ci.customer_id = ? AND p.is_active = 1
+              AND (p.server_id IS NULL OR EXISTS (
+                SELECT 1 FROM vpn_servers v WHERE v.id=p.server_id AND v.status='online'
+                  AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
+              ))
             ORDER BY ci.created_at ASC
           `).bind(now(), now(), customer.id).all();
           const items = result.results || [];
@@ -908,7 +918,11 @@ export default {
             return json({ success: false, message: "پلن یا تعداد انتخاب‌شده معتبر نیست" }, 400);
           }
           const plan = await env.DB.prepare(`
-            SELECT id FROM plans WHERE id = ? AND is_active = 1
+            SELECT p.id FROM plans p WHERE p.id = ? AND p.is_active = 1
+            AND (p.server_id IS NULL OR EXISTS (
+              SELECT 1 FROM vpn_servers v WHERE v.id=p.server_id AND v.status='online'
+                AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
+            ))
           `).bind(planId).first();
           if (!plan) return json({ success: false, message: "این پلن در حال حاضر فعال نیست" }, 404);
 
@@ -1012,6 +1026,7 @@ export default {
               p.server_id IS NULL OR EXISTS (
                 SELECT 1 FROM vpn_servers v
                 WHERE v.id = p.server_id AND v.status = 'online'
+                  AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
               )
             )
           ORDER BY ci.created_at ASC
@@ -2287,7 +2302,7 @@ export default {
     if (path === "/api/owner/servers" && method === "GET") {
       try {
         const result = await env.DB.prepare(`
-          SELECT v.id,v.label,v.region,v.provider_ref,v.status,v.capacity_limit,
+          SELECT v.id,v.label,v.region,v.provider_ref,v.status,v.capacity_limit,v.supported_protocols,
             v.created_at,v.updated_at,
             (SELECT COUNT(*) FROM subscriptions s WHERE s.server_id=v.id AND s.status='active') AS active_subscriptions
           FROM vpn_servers v ORDER BY v.created_at DESC
@@ -2307,20 +2322,22 @@ export default {
       const region=String(body.region||"").trim().toUpperCase();
       const providerRef=String(body.provider_ref||"").trim().slice(0,128)||null;
       const status=String(body.status||"unconfigured");
+      const protocols=Array.isArray(body.supported_protocols)?[...new Set(body.supported_protocols.map(v=>String(v).trim().toUpperCase()))]:[];
       const capacity=Number(body.capacity_limit??0);
       if(!label)return json({success:false,message:"نام سرور الزامی است"},400);
       if(!/^[A-Z0-9_-]{2,32}$/.test(region))return json({success:false,message:"کد منطقه معتبر نیست"},400);
       if(!["unconfigured","offline","maintenance"].includes(status))return json({success:false,message:"وضعیت اولیه باید پیکربندی‌نشده، خاموش یا تعمیرات باشد"},400);
+      if(protocols.some(v=>!["V2RAY","WIREGUARD"].includes(v)))return json({success:false,message:"پروتکل‌های سرور معتبر نیستند"},400);
       if(!Number.isSafeInteger(capacity)||capacity<0||capacity>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);
       const id=crypto.randomUUID(),timestamp=now(),detail=JSON.stringify({id,label,region,status,capacity_limit:capacity,provider_ref:providerRef});
       try{
         const result=await env.DB.batch([
-          env.DB.prepare("INSERT INTO vpn_servers(id,label,region,provider_ref,status,capacity_limit,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,label,region,providerRef,status,capacity,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO vpn_servers(id,label,region,provider_ref,status,capacity_limit,supported_protocols,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,label,region,providerRef,status,capacity,protocols.join(","),timestamp,timestamp),
           env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,'OWNER','VPN_SERVER_CREATED',?)").bind(timestamp,detail),
           env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','VPN_SERVER_CREATED',?,?)").bind(crypto.randomUUID(),detail,timestamp)
         ]);
         if(Number(result?.[0]?.meta?.changes||0)!==1)return json({success:false,message:"ثبت سرور انجام نشد"},409);
-        return json({success:true,server:{id,label,region,provider_ref:providerRef,status,capacity_limit:capacity,created_at:timestamp,updated_at:timestamp}},201);
+        return json({success:true,server:{id,label,region,provider_ref:providerRef,status,capacity_limit:capacity,supported_protocols:protocols.join(","),created_at:timestamp,updated_at:timestamp}},201);
       }catch(error){console.error("Create server:",error);return json({success:false,message:"ثبت سرور انجام نشد"},500);}
     }
 
@@ -2331,7 +2348,7 @@ export default {
       if(!serverId||serverId.includes("/"))return json({success:false,message:"شناسه سرور نامعتبر است"},400);
       const body=await readJson(request);
       if(!body||typeof body!=="object")return json({success:false,message:"اطلاعات ارسالی نامعتبر است"},400);
-      const allowed=["label","region","provider_ref","status","capacity_limit"];
+      const allowed=["label","region","provider_ref","status","capacity_limit","supported_protocols"];
       const keys=allowed.filter(k=>Object.prototype.hasOwnProperty.call(body,k));
       if(!keys.length)return json({success:false,message:"تغییری ارسال نشده است"},400);
       const updates=[],values=[],changes={};
@@ -2356,6 +2373,7 @@ export default {
           return json({success:false,message:"بررسی سازگاری منطقه سرور انجام نشد"},500);
         }
       }
+      if(keys.includes("supported_protocols")){if(!Array.isArray(body.supported_protocols))return json({success:false,message:"فهرست پروتکل‌های سرور معتبر نیست"},400);const v=[...new Set(body.supported_protocols.map(x=>String(x).trim().toUpperCase()))];if(v.some(x=>!["V2RAY","WIREGUARD"].includes(x)))return json({success:false,message:"پروتکل‌های سرور معتبر نیستند"},400);updates.push("supported_protocols=?");values.push(v.join(","));changes.supported_protocols=v.join(",");}
       const timestamp=now(),detail=JSON.stringify({serverId,changes});updates.push("updated_at=?");values.push(timestamp,serverId);
       try{
         const result=await env.DB.batch([
@@ -3785,11 +3803,14 @@ export default {
       try {
         if (serverId) {
           const assignedServer = await env.DB.prepare(
-            "SELECT id, region FROM vpn_servers WHERE id=?"
+            "SELECT id, region, supported_protocols FROM vpn_servers WHERE id=?"
           ).bind(serverId).first();
           if (!assignedServer) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
           if (!regionMatchesPlan(regionCode, assignedServer.region)) {
             return json({ success: false, message: "منطقه پلن باید با منطقه سرور یکسان باشد یا GLOBAL انتخاب شود" }, 400);
+          }
+          if (!serverSupportsProtocol(assignedServer, protocol)) {
+            return json({ success: false, message: "پروتکل این پلن در قابلیت‌های ثبت‌شدهٔ سرور پشتیبانی نمی‌شود" }, 400);
           }
         }
         const detail = JSON.stringify({ planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price, serverId });
@@ -3898,11 +3919,14 @@ export default {
           ? changes.server_id : existing.server_id;
         if (nextServerId) {
           const assignedServer = await env.DB.prepare(
-            "SELECT id, region FROM vpn_servers WHERE id=?"
+            "SELECT id, region, supported_protocols FROM vpn_servers WHERE id=?"
           ).bind(nextServerId).first();
           if (!assignedServer) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
           if (!regionMatchesPlan(nextRegion, assignedServer.region)) {
             return json({ success: false, message: "منطقه پلن باید با منطقه سرور یکسان باشد یا GLOBAL انتخاب شود" }, 400);
+          }
+          if (!serverSupportsProtocol(assignedServer, nextProtocol)) {
+            return json({ success: false, message: "پروتکل این پلن در قابلیت‌های ثبت‌شدهٔ سرور پشتیبانی نمی‌شود" }, 400);
           }
           if (!["V2RAY", "WIREGUARD"].includes(nextProtocol)) {
             return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
