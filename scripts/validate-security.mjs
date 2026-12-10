@@ -513,6 +513,48 @@ for (const required of [
 ]) assert.ok(staffSessionAuth.includes(required), `Staff sessions must be valid, unrevoked, active, and subordinate to an active Manager: missing ${required}`);
 console.log("PASS: Owner API routes share the session gate; Owner logout/password changes revoke sessions; staff sessions enforce expiry, revocation, active status, and hierarchy");
 
+const staffLogin = section(
+  'if (path === "/api/staff/login" && method === "POST")',
+  'if (path === "/api/staff/change-password" && method === "POST")'
+);
+for (const required of [
+  "a.status = 'active'",
+  "a.role = 'MANAGER'",
+  "a.role = 'ADMIN'",
+  "m.role = 'MANAGER'",
+  "m.status = 'active'",
+  "INSERT INTO staff_sessions",
+  "revoked"
+]) assert.ok(staffLogin.includes(required), `Staff login must only create sessions for active Managers and Admins under active Managers: missing ${required}`);
+
+const managerAdminStatus = section(
+  'if (path.startsWith("/api/manager/admins/") && method === "PATCH")',
+  '// MANAGER OPERATIONAL DASHBOARD'
+);
+for (const required of [
+  "a.role='ADMIN'",
+  "manager_id=?",
+  "UPDATE staff_sessions SET revoked=1",
+  "body.status===\"blocked\"?1:0",
+  "ADMIN_STATUS_CHANGED"
+]) assert.ok(managerAdminStatus.includes(required), `Managers may only change their own Admins and blocking an Admin must revoke sessions: missing ${required}`);
+
+const ownerStaffStatus = section(
+  'if (path.startsWith("/api/owner/staff/") && method === "PATCH")',
+  '// OWNER STAFF PERMISSIONS'
+);
+for (const required of [
+  "revokeManagerTree",
+  "staff_id IN (",
+  "SELECT id FROM staff_accounts WHERE manager_id=?",
+  "UPDATE staff_sessions SET revoked=1",
+  "body.status === \"blocked\""
+]) assert.ok(ownerStaffStatus.includes(required), `Blocking a Manager must revoke that Manager and all subordinate Admin sessions: missing ${required}`);
+
+assert.ok(source.includes('if(staff.role==="ADMIN" && item.key==="staff.admins.manage" && item.enabled)'), "Admins must never be granted staff-management permission");
+console.log("PASS: Staff login rechecks hierarchy; Manager Admin blocking revokes sessions; Owner blocking a Manager revokes the full subordinate session tree; Admin staff-management permission is prohibited");
+
+
 const ownerOrderList = section(
   'if (path === "/api/owner/orders" && method === "GET")',
   'if (path.startsWith("/api/owner/orders/") && method === "PATCH")'
