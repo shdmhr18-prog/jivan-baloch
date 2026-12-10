@@ -3752,7 +3752,15 @@ export default {
       if (!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0) return json({ success: false, message: "حجم واردشده بیش از حد مجاز است" }, 400);
       const planId = crypto.randomUUID(), timestamp = now();
       try {
-        if (serverId && !(await env.DB.prepare("SELECT id FROM vpn_servers WHERE id=?").bind(serverId).first())) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
+        if (serverId) {
+          const assignedServer = await env.DB.prepare(
+            "SELECT id, region FROM vpn_servers WHERE id=?"
+          ).bind(serverId).first();
+          if (!assignedServer) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
+          if (regionCode !== "GLOBAL" && regionCode !== assignedServer.region) {
+            return json({ success: false, message: "منطقه پلن باید با منطقه سرور یکسان باشد یا GLOBAL انتخاب شود" }, 400);
+          }
+        }
         const detail = JSON.stringify({ planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price, serverId });
         const results = await env.DB.batch([
           env.DB.prepare(`
@@ -3826,7 +3834,6 @@ export default {
       if (supplied.includes("server_id")) {
         const v = body.server_id === "" || body.server_id == null ? null : String(body.server_id).trim();
         if (v !== null && (v.length > 128 || v.includes("/"))) return json({ success: false, message: "شناسه سرور معتبر نیست" }, 400);
-        if (v !== null && !(await env.DB.prepare("SELECT id FROM vpn_servers WHERE id=?").bind(v).first())) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
         updates.push("server_id=?"); values.push(v); changes.server_id = v;
       }
       if (supplied.includes("device_limit")) {
@@ -3850,8 +3857,26 @@ export default {
         updates.push("sort_order=?"); values.push(v); changes.sort_order = v;
       }
       try {
-        const existing = await env.DB.prepare("SELECT id, title FROM plans WHERE id=?").bind(planId).first();
+        const existing = await env.DB.prepare(
+          "SELECT id, title, protocol, region_code, server_id FROM plans WHERE id=?"
+        ).bind(planId).first();
         if (!existing) return json({ success: false, message: "Plan not found" }, 404);
+        const nextProtocol = changes.protocol || existing.protocol;
+        const nextRegion = changes.region_code || existing.region_code;
+        const nextServerId = Object.prototype.hasOwnProperty.call(changes, "server_id")
+          ? changes.server_id : existing.server_id;
+        if (nextServerId) {
+          const assignedServer = await env.DB.prepare(
+            "SELECT id, region FROM vpn_servers WHERE id=?"
+          ).bind(nextServerId).first();
+          if (!assignedServer) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
+          if (nextRegion !== "GLOBAL" && nextRegion !== assignedServer.region) {
+            return json({ success: false, message: "منطقه پلن باید با منطقه سرور یکسان باشد یا GLOBAL انتخاب شود" }, 400);
+          }
+          if (!["V2RAY", "WIREGUARD"].includes(nextProtocol)) {
+            return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
+          }
+        }
         updates.push("currency='TOMAN'", "updated_at=?"); values.push(now(), planId);
         const timestamp = now();
         values[values.length - 1] = planId;
