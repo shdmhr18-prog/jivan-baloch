@@ -81,7 +81,7 @@
 <header><div class="wrap nav">
 <a class="brand" href="/" aria-label="صفحه اصلی NEX PING"><span class="brandmark"><img src="/nex-ping-mark.svg" alt="NEX PING"></span><span>NEX PING<small>THE NEXT LEVEL OF CONNECTION</small></span></a>
 <nav class="links"><a href="#network">شبکه ما</a><a href="#protocols">پروتکل‌ها</a><a href="#plans">پلن‌ها</a><a href="#dashboard">پنل مشتری</a><a href="#guide">راهنما</a><a href="#faq">سوالات</a></nav>
-<div class="nav-actions"><details class="portal-access"><summary class="btn">ورود به پنل‌ها ▾</summary><div class="portal-access-menu"><a href="/customer.html">ورود مشتری</a><a href="/staff.html">ورود کارکنان / مدیر</a><a href="/owner.html">ورود مالک</a></div></details><a class="btn primary" href="#plans">انتخاب سرویس ↗</a></div></header>
+<div class="nav-actions"><div class="portal-login-stack"><a class="btn primary portal-login-main" id="customerAccessLink" href="/customer.html">ورود</a><div class="portal-login-subnav"><a href="/staff.html">STAFF LOGIN</a><span aria-hidden="true">·</span><a href="/owner.html">OWNER LOGIN</a></div></div><a class="btn portal-shop-link" href="#plans">انتخاب سرویس ↗</a></div></header>
 <main>
 <section class="wrap hero">
 <div><span class="eyebrow" id="heroBadge"><i class="pulse"></i> THE NETWORK ADVANTAGE · NEX PING</span>
@@ -230,9 +230,9 @@ async function syncCustomerAccess(){
  try{
   const response=await fetch("/api/customer/me",{credentials:"same-origin",headers:{Accept:"application/json"}});
   const data=await response.json();
-  if(response.ok&&data.success&&data.customer){link.textContent="پنل مشتری من · "+(data.customer.display_name||data.customer.email||"حساب من");link.href="/customer.html"}
-  else{link.textContent="ورود مشتری / سبد خرید";link.href="/customer.html"}
- }catch(error){link.textContent="ورود مشتری / سبد خرید";link.href="/customer.html"}
+  if(response.ok&&data.success&&data.customer){link.textContent=data.customer.display_name||"حساب من";link.setAttribute("aria-label","ورود به حساب مشتری");link.href="/customer.html"}
+  else{link.textContent="ورود";link.setAttribute("aria-label","ورود مشتری");link.href="/customer.html"}
+ }catch(error){link.textContent="ورود";link.setAttribute("aria-label","ورود مشتری");link.href="/customer.html"}
 }
 try{
  if("BroadcastChannel" in window){
