@@ -561,6 +561,8 @@ export default {
           return json({ success: false, message: "ایمیل یا رمز عبور اشتباه است" }, 401);
         }
 
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+
         const token = randomHex();
         const expires = timestamp + 86400;
         const sessionHash = await tokenHash(token);
@@ -1546,6 +1548,8 @@ export default {
           return json({ success: false, message: "Invalid login" }, 401);
         }
 
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+
         const token = randomHex();
         const expires = timestamp + 86400;
         const sessionHash = await tokenHash(token);
@@ -1677,6 +1681,8 @@ export default {
           }
           return json({ success: false, message: "Invalid login" }, 401);
         }
+
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
 
         const token = randomHex();
         const expires = timestamp + 86400;
