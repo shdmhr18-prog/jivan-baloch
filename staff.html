@@ -250,6 +250,11 @@ function showMessage(el,msg,type=""){el.textContent=msg;el.className="message"+(
 function hideMessage(el){el.classList.add("hidden");el.textContent=""}
 function dashboardMessage(msg,type=""){showMessage($("dashboardMessage"),msg,type)}
 
+function notifySupportChange(){
+ const payload={type:"support",at:Date.now()};let sent=false;
+ try{const channel=new BroadcastChannel("nexping-public-updates");channel.postMessage(payload);channel.close();sent=true}catch{}
+ if(!sent){try{localStorage.setItem("nexping_public_update_event",JSON.stringify(payload))}catch{}}
+}
 async function api(path,options={}){
  const response=await fetch(path,{credentials:"same-origin",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
  let data;try{data=await response.json()}catch{throw new Error("پاسخ سرور قابل خواندن نیست.")}
@@ -398,13 +403,13 @@ $("closeTicketDetail").addEventListener("click",()=>{$("ticketDetail").classList
 $("replyForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!ticketSelected)return;const b=$("replyButton");b.disabled=true;
  try{
- await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id)+"/messages",{method:"POST",body:JSON.stringify({body:$("replyText").value.trim()})});
+ await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id)+"/messages",{method:"POST",body:JSON.stringify({body:$("replyText").value.trim()})});notifySupportChange();
  $("replyText").value="";dashboardMessage("پاسخ با موفقیت ارسال شد.","success");await openTicket(ticketSelected.id);await loadTickets();
  }catch(err){dashboardMessage(err.message,"error")}finally{b.disabled=false}
 });
 $("ticketToggleButton").addEventListener("click",async()=>{
  if(!ticketSelected)return;const status=ticketSelected.status==="open"?"closed":"open";
- try{await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id),{method:"PATCH",body:JSON.stringify({status})});dashboardMessage(status==="closed"?"تیکت بسته شد.":"تیکت دوباره باز شد.","success");await openTicket(ticketSelected.id);await loadTickets()}
+ try{await api("/api/manager/tickets/"+encodeURIComponent(ticketSelected.id),{method:"PATCH",body:JSON.stringify({status})});notifySupportChange();dashboardMessage(status==="closed"?"تیکت بسته شد.":"تیکت دوباره باز شد.","success");await openTicket(ticketSelected.id);await loadTickets()}
  catch(e){dashboardMessage(e.message,"error")}
 });
 function reportRows(id,items,labelKey,valueKey,format){
