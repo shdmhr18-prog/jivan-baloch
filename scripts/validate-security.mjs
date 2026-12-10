@@ -62,9 +62,6 @@ assert.ok(source.includes('nextRegion !== "GLOBAL" && nextRegion !== assignedSer
   "Plan updates must validate the final region against the final assigned server");
 assert.ok(source.includes("region_code<>? LIMIT 1"),
   "Server region changes must not invalidate already assigned non-GLOBAL plans");
-assert.ok(source.includes('q.replace(/[\\\\%_]/g, "\\\\assert.equal((source.match(/v\.status = 'online'/g) || []).length, 2,
-  "Only manually marked online server records may keep an assigned plan orderable");")'),
-  "Owner order search must escape SQL LIKE wildcard characters safely");
 assert.ok(ownerServers.includes('api("/owner/plans")'));
 assert.ok(ownerServers.includes('id="serverPlanSelect"'));
 assert.ok(ownerServers.includes('id="serverAssignSelect"'));
