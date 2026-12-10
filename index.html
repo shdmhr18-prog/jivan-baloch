@@ -240,6 +240,26 @@
   @media(prefers-reduced-motion:reduce) {
     * { scroll-behavior:auto!important; transition:none!important }
   }
+
+  /* PUBG imagery is part of the hero, not a detached gallery */
+  .hero-pubg-collage{position:relative;width:min(100%,570px);height:440px;margin:auto;isolation:isolate}
+  .hero-pubg-collage:before{content:"";position:absolute;inset:8% 7%;border:1px solid var(--gold-line);border-radius:34px;transform:rotate(-5deg);background:linear-gradient(145deg,#58ff2e12,#d9ac3f12);box-shadow:0 0 70px #58ff2e22;z-index:-1}
+  .pubg-shot{position:absolute;display:block;overflow:hidden;border:1px solid #d9ac3f99;border-radius:22px;background:#071009;box-shadow:0 24px 55px #000b}
+  .pubg-shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+  .pubg-shot:hover img{transform:scale(1.045)}
+  .pubg-shot:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#030805ed)}
+  .pubg-shot span{position:absolute;z-index:1;bottom:13px;right:15px;left:12px;color:#ffe08a;font-size:10px;font-weight:900;letter-spacing:1px;direction:ltr;text-align:left}
+  .pubg-shot span small{display:block;color:#b6ff9c;font-size:9px;margin-top:3px}
+  .pubg-shot-main{inset:4% 18% 15% 5%;transform:rotate(-3deg)}
+  .pubg-shot-side{width:37%;height:43%;top:0;left:0;transform:rotate(-7deg)}
+  .pubg-shot-bottom{width:43%;height:39%;right:0;bottom:1%;transform:rotate(5deg)}
+  .collage-stamp{position:absolute;z-index:2;right:2%;top:43%;padding:11px 15px;border:1px solid var(--green-line);border-radius:12px;background:#030805eF;box-shadow:0 0 25px #58ff2e25;color:var(--green2);direction:ltr;text-align:center}
+  .collage-stamp b,.collage-stamp small{display:block}.collage-stamp b{font-size:11px;letter-spacing:1.5px}.collage-stamp small{font-size:8px;color:var(--gold2);letter-spacing:2px}
+  .collage-caption{position:absolute;bottom:-4px;right:8%;left:8%;text-align:center;color:var(--muted);font-size:10px}
+  @media(max-width:900px){.hero-pubg-collage{height:380px;width:min(100%,500px)}}
+  @media(max-width:600px){.hero-pubg-collage{height:310px;width:100%}.pubg-shot{border-radius:15px}.pubg-shot span{font-size:8px;bottom:8px;right:9px}.collage-stamp{padding:7px 9px;right:0}.collage-caption{font-size:9px;bottom:-7px}}
+  @media(prefers-reduced-motion:reduce){.pubg-shot img{transition:none}}
+
 </style>
 </head>
 <body>
@@ -254,7 +274,7 @@
     <div class="container head-inner">
       <a class="brand" href="#home" aria-label="NEX PING">
         <span class="crest brand-crest"><img src="/nex-ping-mark.svg" alt="نشان NEX PING"></span>
-        <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small><span class="brand-tagline">برای گیمرهایی که هر ثانیه مهم است</span></span>
+        <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small><span class="brand-tagline">فراتر از پینگ پایین؛ برای لحظه‌های تعیین‌کننده</span></span>
       </a>
       <nav class="nav" id="mainNav">
         <a href="#home">خانه</a>
@@ -292,25 +312,26 @@
             <span><b>♛</b> پشتیبانی اختصاصی</span>
           </div>
         </div>
-        <div class="hero-art" aria-label="نشان سلطنتی NEX PING">
-          <div class="orb"></div>
-          <div class="hero-emblem">
-            <img class="hero-crest-art" src="/nex-ping-mark.svg" alt="نشان رسمی NEX PING" onerror="this.style.display='none';document.getElementById('artFallback').hidden=false">
-            <div id="artFallback" hidden style="width:min(360px,85%);aspect-ratio:1;display:grid;place-items:center;border:2px solid #d9ac3f;border-radius:50%;background:radial-gradient(circle,#17451b,#030805 70%);box-shadow:0 0 70px #58ff2e55;color:#ffe08a;font-size:120px;font-weight:900">N</div>
-            <div class="art-caption">ROYAL GAMING NETWORK</div>
+        <div class="hero-art" id="pubg-gallery" aria-label="تصاویر PUBG MOBILE">
+          <div class="hero-pubg-collage">
+            <a class="pubg-shot pubg-shot-main" href="https://donquixoteshop.com/article/cara-dapat-x-suit-anukhra-pubg-mobile" target="_blank" rel="noopener noreferrer" aria-label="نمایش Anukhra X-Suit">
+              <img src="https://api.duniagames.co.id/api/content/upload/file/6944933621743768003.jpg" alt="لباس Anukhra X-Suit در PUBG MOBILE" loading="eager" fetchpriority="high" decoding="async">
+              <span>ANUKHRA X-SUIT <small>MYTHIC</small></span>
+            </a>
+            <a class="pubg-shot pubg-shot-side" href="https://www.itemhesap.com/firavun-x-suit-firavun-m24-50273" target="_blank" rel="noopener noreferrer" aria-label="نمایش Pharaoh X-Suit">
+              <img src="https://cdn.itemhesap.com/uploads/images/202507/img_1920x_68659e9cb87798-04290225-69048456.webp" alt="Pharaoh X-Suit در PUBG MOBILE" loading="lazy" decoding="async">
+              <span>PHARAOH X-SUIT</span>
+            </a>
+            <a class="pubg-shot pubg-shot-bottom" href="https://1v9.gg/pubg-mobile/accounts/pgm-full-mk-dragon-mnogotvet-lv-galadriya-m-seal-legendary-uaz-mythic-parachute--mythics--evo-guns-g-86242a10262818f2" target="_blank" rel="noopener noreferrer" aria-label="نمایش سلاح MK14">
+              <img src="https://images.1v9.gg/23t4vokk0gm7pyvjrxlw%20%281%29-d27496dad6b9.webp" alt="اسکین ارتقایافته MK14 Dragon's Reign در PUBG MOBILE" loading="lazy" decoding="async">
+              <span>MK14 · EVOLUTION</span>
+            </a>
+            <div class="collage-stamp"><b>PUBG MOBILE</b><small>IN-GAME WORLD</small></div>
           </div>
-          <div class="float-chip chip-one">✦ NEX PING / EST. 2026</div>
-          <div class="float-chip chip-two">◈ قدرت در دستان تو</div>
-          <div class="float-chip chip-three">● EMERALD CORE</div>
+          <div class="collage-caption">دنیای پابجی؛ از اسکین‌های کمیاب تا لحظه‌های حساس بازی</div>
         </div>
       </div>
     </section>
-    <section class="section pubg-section" id="pubg-gallery"><div class="container"><div class="section-head"><div class="eyebrow">PUBG MOBILE · IN-GAME MOMENTS</div><h2>از میدان نبرد تا آیتم‌های کمیاب</h2><p>چند قاب از دنیای پابجی؛ اسکین‌های خاص، سلاح‌های ارتقایافته و نقشه Erangel.</p></div><div class="pubg-grid">
-<a class="pubg-card" href="https://donquixoteshop.com/article/cara-dapat-x-suit-anukhra-pubg-mobile" target="_blank" rel="noopener noreferrer"><img src="https://api.duniagames.co.id/api/content/upload/file/6944933621743768003.jpg" alt="Anukhra X-Suit در PUBG MOBILE" loading="lazy" decoding="async"><span><b>ANUKHRA X-SUIT</b><small>MYTHIC · X-SUIT</small></span></a>
-<a class="pubg-card" href="https://www.itemhesap.com/firavun-x-suit-firavun-m24-50273" target="_blank" rel="noopener noreferrer"><img src="https://cdn.itemhesap.com/uploads/images/202507/img_1920x_68659e9cb87798-04290225-69048456.webp" alt="Pharaoh X-Suit در PUBG MOBILE" loading="lazy" decoding="async"><span><b>PHARAOH X-SUIT</b><small>MYTHIC · OUTFIT</small></span></a>
-<a class="pubg-card" href="https://1v9.gg/pubg-mobile/accounts/pgm-full-mk-dragon-mnogotvet-lv-galadriya-m-seal-legendary-uaz-mythic-parachute--mythics--evo-guns-g-86242a10262818f2" target="_blank" rel="noopener noreferrer"><img src="https://images.1v9.gg/23t4vokk0gm7pyvjrxlw%20%281%29-d27496dad6b9.webp" alt="MK14 Dragon's Reign در PUBG MOBILE" loading="lazy" decoding="async"><span><b>MK14 · DRAGON'S REIGN</b><small>EVOLUTION · MK14</small></span></a>
-<a class="pubg-card" href="https://www.xemgame.com/pubg-mobile-can-canh-erangel-2-0-post361700.html" target="_blank" rel="noopener noreferrer"><img src="https://gamek.mediacdn.vn/133514250583805952/2020/8/13/44-15973183934431006554107.png" alt="نقشه Erangel در PUBG MOBILE" loading="lazy" decoding="async"><span><b>ERANGEL BATTLEGROUND</b><small>GAMEPLAY · ERANGEL</small></span></a>
-</div><p class="pubg-note">تصاویر متعلق به صاحبان اصلی هستند؛ NEX PING ادعای همکاری رسمی با سازنده بازی ندارد.</p></div></section>
     <section class="section" id="features">
       <div class="container">
         <div class="section-head">
@@ -450,9 +471,9 @@
         <div>
           <a class="brand" href="#home">
             <span class="crest brand-crest"><img src="/nex-ping-mark.svg" alt="نشان NEX PING"></span>
-            <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small><span class="brand-tagline">برای گیمرهایی که هر ثانیه مهم است</span></span>
+            <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small><span class="brand-tagline">فراتر از پینگ پایین؛ برای لحظه‌های تعیین‌کننده</span></span>
           </a>
-          <p>برای گیمرهایی که هر ثانیه مهم است؛ اتصال WireGuard و مدیریت شفاف در یک تجربه واحد.</p>
+          <p>فراتر از پینگ پایین؛ برای لحظه‌های تعیین‌کننده؛ اتصال WireGuard و مدیریت شفاف در یک تجربه واحد.</p>
         </div>
         <div class="footer-links">
           <a href="#features">ویژگی‌ها</a>
