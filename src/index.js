@@ -2357,23 +2357,30 @@ export default {
       if(keys.includes("provider_ref")){const v=String(body.provider_ref||"").trim().slice(0,128)||null;updates.push("provider_ref=?");values.push(v);changes.provider_ref=v;}
       if(keys.includes("status")){const v=String(body.status);if(!["unconfigured","online","offline","maintenance"].includes(v))return json({success:false,message:"وضعیت سرور معتبر نیست"},400);updates.push("status=?");values.push(v);changes.status=v;}
       if(keys.includes("capacity_limit")){const v=Number(body.capacity_limit);if(!Number.isSafeInteger(v)||v<0||v>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);updates.push("capacity_limit=?");values.push(v);changes.capacity_limit=v;}
-      if (Object.prototype.hasOwnProperty.call(changes, "region")) {
+      if(keys.includes("supported_protocols")){if(!Array.isArray(body.supported_protocols))return json({success:false,message:"فهرست پروتکل‌های سرور معتبر نیست"},400);const v=[...new Set(body.supported_protocols.map(x=>String(x).trim().toUpperCase()))];if(v.some(x=>!["V2RAY","WIREGUARD"].includes(x)))return json({success:false,message:"پروتکل‌های سرور معتبر نیستند"},400);updates.push("supported_protocols=?");values.push(v.join(","));changes.supported_protocols=v.join(",");}
+      if (Object.prototype.hasOwnProperty.call(changes, "region") || Object.prototype.hasOwnProperty.call(changes, "supported_protocols")) {
         try {
+          const current = await env.DB.prepare("SELECT region, supported_protocols FROM vpn_servers WHERE id=?").bind(serverId).first();
+          if (!current) return json({success:false,message:"سرور پیدا نشد"},404);
+          const nextRegion = changes.region || current.region;
+          const nextProtocols = Object.prototype.hasOwnProperty.call(changes, "supported_protocols")
+            ? changes.supported_protocols.split(",").filter(Boolean)
+            : String(current.supported_protocols || "").split(",").filter(Boolean);
           const assignedPlans = await env.DB.prepare(
-            "SELECT id, title, region_code FROM plans WHERE server_id=? AND region_code<>'GLOBAL'"
+            "SELECT id, title, protocol, region_code FROM plans WHERE server_id=?"
           ).bind(serverId).all();
-          const incompatiblePlan = (assignedPlans.results || []).find(
-            plan => !regionMatchesPlan(plan.region_code, changes.region)
+          const incompatiblePlan = (assignedPlans.results || []).find(plan =>
+            (plan.region_code !== "GLOBAL" && !regionMatchesPlan(plan.region_code, nextRegion)) ||
+            !nextProtocols.includes(String(plan.protocol || "").toUpperCase())
           );
           if (incompatiblePlan) {
-            return json({success:false,message:"منطقه سرور با پلن تخصیص‌یافته سازگار نیست؛ ابتدا منطقه پلن را اصلاح یا تخصیص آن را بردارید"},409);
+            return json({success:false,message:"تغییر منطقه یا پروتکل‌های سرور با یکی از پلن‌های تخصیص‌یافته ناسازگار است؛ ابتدا پلن را اصلاح یا تخصیص آن را بردارید"},409);
           }
         } catch (error) {
-          console.error("Server region compatibility:", error);
-          return json({success:false,message:"بررسی سازگاری منطقه سرور انجام نشد"},500);
+          console.error("Server capability compatibility:", error);
+          return json({success:false,message:"بررسی سازگاری سرور با پلن‌ها انجام نشد"},500);
         }
       }
-      if(keys.includes("supported_protocols")){if(!Array.isArray(body.supported_protocols))return json({success:false,message:"فهرست پروتکل‌های سرور معتبر نیست"},400);const v=[...new Set(body.supported_protocols.map(x=>String(x).trim().toUpperCase()))];if(v.some(x=>!["V2RAY","WIREGUARD"].includes(x)))return json({success:false,message:"پروتکل‌های سرور معتبر نیستند"},400);updates.push("supported_protocols=?");values.push(v.join(","));changes.supported_protocols=v.join(",");}
       const timestamp=now(),detail=JSON.stringify({serverId,changes});updates.push("updated_at=?");values.push(timestamp,serverId);
       try{
         const result=await env.DB.batch([
