@@ -187,7 +187,7 @@ for (const route of mutatingApiRoutes) {
   const routeSource = source.slice(route.index, route.index + 500);
   assert.ok(routeSource.includes("sameOrigin(request)"), `Mutating API route must reject cross-origin requests: ${route[0].trim()}`);
 }
-assert.ok(source.includes('function sameOrigin(request) { return request.headers.get("Origin") === new URL(request.url).origin; }'));
+assert.ok(source.includes("function sameOrigin(request)") && source.includes('request.headers.get("Origin") === new URL(request.url).origin'), "Same-origin check must compare the request Origin with the Worker URL origin");
 console.log(`PASS: all ${mutatingApiRoutes.length} mutating API routes enforce same-origin requests`);
 
 
