@@ -90,7 +90,7 @@ button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").for
 
 const assignment=document.createElement("div");
 assignment.className="panel";
-assignment.innerHTML='<div class="panel-head"><h2>اتصال پلن به سرور</h2></div><div class="grid"><label class="field span-6">پلن<select id="serverPlanSelect"></select></label><label class="field span-6">سرور مقصد<select id="serverAssignSelect"></select></label><div class="span-12"><button class="btn primary" id="savePlanServer" type="button">ذخیره تخصیص سرور</button></div></div><p class="muted">این کار فقط پلن را به رکورد سرور وصل می‌کند؛ تا زمان اتصال API فروشنده، صدور VPN و سنجش آنلاین فعال نمی‌شود.</p>';
+assignment.innerHTML='<div class="panel-head"><h2>اتصال پلن به سرور</h2></div><div class="grid"><label class="field span-6">پلن<select id="serverPlanSelect"></select></label><label class="field span-6">سرور مقصد<select id="serverAssignSelect"></select></label><div class="span-12"><button class="btn primary" id="savePlanServer" type="button">ذخیره تخصیص سرور</button><div id="serverAssignMessage" class="notice-line" aria-live="polite"></div></div></div><p class="muted">این کار فقط پلن را به رکورد سرور وصل می‌کند؛ تا زمان اتصال API فروشنده، صدور VPN و سنجش آنلاین فعال نمی‌شود.</p>';
 section.appendChild(assignment);
 async function loadPlanBindings(){
  const planSelect=document.getElementById("serverPlanSelect");
@@ -106,9 +106,15 @@ async function loadPlanBindings(){
 }
 document.getElementById("savePlanServer").addEventListener("click",async()=>{
  const planId=document.getElementById("serverPlanSelect").value;
- if(!planId){alert("ابتدا یک پلن انتخاب کن.");return;}
- try{await api("/owner/plans/"+encodeURIComponent(planId),{method:"PATCH",body:JSON.stringify({server_id:document.getElementById("serverAssignSelect").value||null})});alert("تخصیص سرور پلن ذخیره شد.");}
- catch(e){alert(e.message);}
+ const button=document.getElementById("savePlanServer"),message=document.getElementById("serverAssignMessage");
+ if(!planId){message.textContent="ابتدا یک پلن انتخاب کن.";return;}
+ button.disabled=true;message.textContent="در حال ذخیره تخصیص...";
+ try{
+  await api("/owner/plans/"+encodeURIComponent(planId),{method:"PATCH",body:JSON.stringify({server_id:document.getElementById("serverAssignSelect").value||null})});
+  message.textContent="تخصیص سرور پلن ذخیره شد.";
+  await loadPlanBindings();
+ }catch(e){message.textContent=e.message||"ذخیره تخصیص انجام نشد.";}
+ finally{button.disabled=false;}
 });
 
 })();
