@@ -657,5 +657,5 @@ console.log("PASS: same-origin guards remain present across the Worker");
 console.log("PASS: explicit and dynamic mutation routes enforce same-origin guards");
 
 const ownerStaffPermissionRoutes = source.slice(source.indexOf('if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET")'), source.indexOf("// OWNER PLAN PRICING RULES"));
-assert.equal((ownerStaffPermissionRoutes.match(/catch \\{ return json\\(\\{success:false,message:"شناسه کارمند نامعتبر است"\\},400\\); \\}/g) || []).length, 2,
+assert.equal((ownerStaffPermissionRoutes.split('catch { return json({success:false,message:"شناسه کارمند نامعتبر است"},400); }').length - 1), 2,
   "Owner staff permission GET and PUT routes must reject malformed encoded IDs with HTTP 400");
