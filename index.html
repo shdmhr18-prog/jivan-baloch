@@ -136,6 +136,12 @@
   .copyright { border-top:1px solid var(--line); margin-top:25px; padding-top:17px; color:#657562; font-size:10px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap }
   .toast { position:fixed; bottom:20px; right:20px; z-index:50; padding:13px 17px; border:1px solid var(--green-line); border-radius:12px; background:#07130a; color:#eaf5e2; font-size:12px; box-shadow:var(--shadow); display:none; max-width:min(90vw,400px) }
 
+  .guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+  .guide-grid article{padding:21px;border:1px solid var(--gold-line);border-radius:16px;background:linear-gradient(145deg,#0b190d,#030805);min-height:180px}
+  .guide-grid article>span{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#58ff2e14;border:1px solid var(--green-line);color:var(--green);font-weight:900;direction:ltr}
+  .guide-grid h3{margin:14px 0 7px;color:var(--gold2);font-size:14px}
+  .guide-grid p{margin:0;color:#9fb09a;font-size:11px;line-height:2}
+  .guide-note{text-align:center;color:#8f9e89;font-size:11px;margin:18px 0 0}
   .brand-crest:before{display:none}
   .brand-crest img{width:43px;height:43px;object-fit:contain;filter:drop-shadow(0 0 8px #d9ac3f55)}
   .brand-tagline{display:block;margin-top:5px;color:#b6ff9c;font-size:9px;line-height:1.6;font-weight:600;letter-spacing:0}
@@ -153,7 +159,7 @@
     .nav { gap:14px }
     .hero-grid { gap:20px }
     .features { grid-template-columns:repeat(2,1fr) }
-    .pubg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pubg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}\n    .guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .plans { grid-template-columns:repeat(2,1fr) }
     .network { gap:12px; padding:24px }
     .hero-art { min-height:400px }
@@ -194,7 +200,7 @@
     .pillar { width:44px; opacity:.2 }
     .hero:after { width:520px }
     .section { padding:65px 0 }
-    .pubg-section{padding-top:38px}
+    .pubg-section{padding-top:38px}\n    .guide-grid{grid-template-columns:1fr}
     .pubg-grid{gap:9px}
     .pubg-card span{padding:10px}
     .pubg-card b{font-size:9px}
@@ -228,7 +234,7 @@
 </style>
 </head>
 <body>
-  <div class="announcement">
+  <div class="announcement" id="announcementBar">
     <div class="container">
       <span class="live"><i></i><span id="announcementText">پلن‌های فعال NEX PING</span></span>
       <span>قدرت اتصال، با هویت یک امپراتوری</span>
@@ -245,11 +251,11 @@
         <a href="#home">خانه</a>
         <a href="#features">ویژگی‌ها</a>
         <a href="#network">شبکه</a>
-        <a href="#plans">پلن‌ها</a>
+        <a href="#plans">پلن‌ها</a><a href="#guide">راهنما</a><a href="#pubg-gallery">پابجی</a>
         <a href="#faq">پرسش‌ها</a>
       </nav>
       <div class="head-actions">
-        <a class="btn btn-ghost" href="customer.html">ورود مشتری</a>
+        <a class="btn btn-ghost" href="customer.html" id="customerAccessLink" aria-label="ورود مشتری">ورود مشتری</a>
         <a class="btn btn-primary" href="#plans">مشاهده پلن‌ها <span>✦</span></a>
         <button class="menu-btn" id="menuBtn" aria-label="باز کردن منو" aria-expanded="false">☰</button>
       </div>
@@ -264,12 +270,12 @@
       <i class="pillar d"></i>
       <div class="container hero-grid">
         <div class="hero-content">
-          <div class="eyebrow">THE NEXT LEVEL OF GAMING</div>
-          <h1>فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
-          <p class="hero-copy">به قلمرو NEX PING خوش آمدی؛ جایی که تجربه گیمینگ با طراحی اختصاصی، پلن‌های شفاف و مدیریت یکپارچه شکل می‌گیرد. مسیرت را انتخاب کن و آماده ورود به میدان باش.</p>
+          <div class="eyebrow" id="heroBadge">THE NEXT LEVEL OF GAMING</div>
+          <h1 id="heroTitle">فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
+          <p class="hero-copy" id="heroSubtitle">NEX PING برای گیمرهایی ساخته شده که به جزئیات اتصال اهمیت می‌دهند؛ پلن‌های شفاف، سرویس WireGuard و مدیریت یکپارچه در یک تجربه واحد.</p>
           <div class="hero-actions">
-            <a class="search-cta" href="#plans"><i>⌕</i> همین حالا پلنت رو انتخاب کن</a>
-            <a class="btn btn-ghost" href="customer.html" id="customerAccessLink" aria-label="ورود مشتری">ورود به حساب کاربری</a>
+            <a class="search-cta" id="heroCta" href="customer.html?mode=register"><i>⌕</i><span id="heroCtaText">ساخت حساب رایگان</span></a>
+            <a class="btn btn-ghost" href="#pubg-gallery" id="heroSecondary"><span id="heroSecondaryText">دیدن لحظه‌های پابجی</span></a>
           </div>
           <div class="hero-proof">
             <span><b>⚡</b> تمرکز بر اتصال پایدار</span>
@@ -291,10 +297,10 @@
       </div>
     </section>
     <section class="section pubg-section" id="pubg-gallery"><div class="container"><div class="section-head"><div class="eyebrow">PUBG MOBILE · IN-GAME MOMENTS</div><h2>از میدان نبرد تا آیتم‌های کمیاب</h2><p>چند قاب از دنیای پابجی؛ اسکین‌های خاص، سلاح‌های ارتقایافته و نقشه Erangel.</p></div><div class="pubg-grid">
-<a class="pubg-card" href="https://donquixoteshop.com/article/cara-dapat-x-suit-anukhra-pubg-mobile" target="_blank" rel="noopener noreferrer"><img src="https://api.duniagames.co.id/api/content/upload/file/6944933621743768003.jpg" alt="Anukhra X-Suit در PUBG MOBILE" loading="lazy" decoding="async"><span><b>ANUKHRA X-SUIT</b><small>MYTHIC · OUTFIT</small></span></a>
-<a class="pubg-card" href="https://www.itemhesap.com/firavun-x-suit-firavun-m24-50273" target="_blank" rel="noopener noreferrer"><img src="https://cdn.itemhesap.com/uploads/images/202507/img_1920x_68659e9cb87798-04290225-69048456.webp" alt="Pharaoh X-Suit در PUBG MOBILE" loading="lazy" decoding="async"><span><b>PHARAOH X-SUIT</b><small>MYTHIC · LEGENDARY LOOK</small></span></a>
-<a class="pubg-card" href="https://1v9.gg/pubg-mobile/accounts/pgm-full-mk-dragon-mnogotvet-lv-galadriya-m-seal-legendary-uaz-mythic-parachute--mythics--evo-guns-g-86242a10262818f2" target="_blank" rel="noopener noreferrer"><img src="https://images.1v9.gg/23t4vokk0gm7pyvjrxlw%20%281%29-d27496dad6b9.webp" alt="MK14 Dragon's Reign در PUBG MOBILE" loading="lazy" decoding="async"><span><b>MK14 · DRAGON'S REIGN</b><small>EVOLUTION · WEAPON</small></span></a>
-<a class="pubg-card" href="https://www.xemgame.com/pubg-mobile-can-canh-erangel-2-0-post361700.html" target="_blank" rel="noopener noreferrer"><img src="https://gamek.mediacdn.vn/133514250583805952/2020/8/13/44-15973183934431006554107.png" alt="نقشه Erangel در PUBG MOBILE" loading="lazy" decoding="async"><span><b>ERANGEL BATTLEGROUND</b><small>IN-GAME · MAP</small></span></a>
+<a class="pubg-card" href="https://donquixoteshop.com/article/cara-dapat-x-suit-anukhra-pubg-mobile" target="_blank" rel="noopener noreferrer"><img src="https://api.duniagames.co.id/api/content/upload/file/6944933621743768003.jpg" alt="Anukhra X-Suit در PUBG MOBILE" loading="lazy" decoding="async"><span><b>ANUKHRA X-SUIT</b><small>MYTHIC · X-SUIT</small></span></a>
+<a class="pubg-card" href="https://www.itemhesap.com/firavun-x-suit-firavun-m24-50273" target="_blank" rel="noopener noreferrer"><img src="https://cdn.itemhesap.com/uploads/images/202507/img_1920x_68659e9cb87798-04290225-69048456.webp" alt="Pharaoh X-Suit در PUBG MOBILE" loading="lazy" decoding="async"><span><b>PHARAOH X-SUIT</b><small>MYTHIC · OUTFIT</small></span></a>
+<a class="pubg-card" href="https://1v9.gg/pubg-mobile/accounts/pgm-full-mk-dragon-mnogotvet-lv-galadriya-m-seal-legendary-uaz-mythic-parachute--mythics--evo-guns-g-86242a10262818f2" target="_blank" rel="noopener noreferrer"><img src="https://images.1v9.gg/23t4vokk0gm7pyvjrxlw%20%281%29-d27496dad6b9.webp" alt="MK14 Dragon's Reign در PUBG MOBILE" loading="lazy" decoding="async"><span><b>MK14 · DRAGON'S REIGN</b><small>EVOLUTION · MK14</small></span></a>
+<a class="pubg-card" href="https://www.xemgame.com/pubg-mobile-can-canh-erangel-2-0-post361700.html" target="_blank" rel="noopener noreferrer"><img src="https://gamek.mediacdn.vn/133514250583805952/2020/8/13/44-15973183934431006554107.png" alt="نقشه Erangel در PUBG MOBILE" loading="lazy" decoding="async"><span><b>ERANGEL BATTLEGROUND</b><small>GAMEPLAY · ERANGEL</small></span></a>
 </div><p class="pubg-note">تصاویر متعلق به صاحبان اصلی هستند؛ NEX PING ادعای همکاری رسمی با سازنده بازی ندارد.</p></div></section>
     <section class="section" id="features">
       <div class="container">
@@ -356,6 +362,18 @@
         </div>
       </div>
     </section>
+    <section class="section" id="guide">
+      <div class="container">
+        <div class="section-head"><div class="eyebrow">YOUR FIRST CONNECTION</div><h2>شروع ساده؛ از انتخاب تا اتصال.</h2><p>مسیر استفاده از NEX PING شفاف طراحی شده تا بدانی در هر مرحله چه اتفاقی می‌افتد.</p></div>
+        <div class="guide-grid">
+          <article><span>01</span><h3>حساب خودت را بساز</h3><p>با ایمیل و رمز شخصی ثبت‌نام کن. هدیه خوش‌آمدگویی ۱۰۰ مگابایتی برای حساب جدید ثبت می‌شود.</p></article>
+          <article><span>02</span><h3>پلن WireGuard را انتخاب کن</h3><p>حجم، مدت و قیمت پلن را بررسی کن؛ همه قیمت‌ها به تومان نمایش داده می‌شوند.</p></article>
+          <article><span>03</span><h3>سفارش خودت را ثبت کن</h3><p>سفارش‌ها از پنل مشتری قابل پیگیری هستند؛ پرداخت آنلاین پس از اتصال درگاه فعال می‌شود.</p></article>
+          <article><span>04</span><h3>راه‌اندازی و پشتیبانی</h3><p>پس از اتصال زیرساخت فروشنده، فایل یا QR اختصاصی WireGuard در پنل در دسترس قرار می‌گیرد.</p></article>
+        </div>
+        <p class="guide-note">تا پیش از اتصال درگاه و پنل تأمین‌کننده، پرداخت آنلاین و صدور خودکار کانفیگ فعال نیست.</p>
+      </div>
+    </section>
     <section class="section" id="plans">
       <div class="container">
         <div class="section-head">
@@ -372,7 +390,7 @@
             </div>
             <div class="currency-note">تمام قیمت‌ها به تومان (TOMAN)</div>
           </div>
-          <div class="plans" id="plansGrid" aria-live="polite">
+          <div class="plans" id="planGrid" aria-live="polite">
             <div class="plan-empty">در حال دریافت پلن‌های فعال…</div>
           </div>
         </div>
@@ -445,6 +463,35 @@ try{if('BroadcastChannel' in window){const ch=new BroadcastChannel("nexping-cust
 window.addEventListener('storage',e=>{if(e.key==='nexping_customer_auth_event')syncCustomerAccess()});window.addEventListener('focus',syncCustomerAccess);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncCustomerAccess()});
 
+const NEX_CUSTOM_ANNOUNCEMENT="announcement_text";
+async function loadSiteSettings(){
+ try{
+  const response=await fetch("/api/site-settings",{credentials:"same-origin",headers:{Accept:"application/json"}});
+  const data=await response.json();if(!response.ok||data.success!==true)return;
+  const settings=data.settings||{};
+  if(settings.site_title)document.title=settings.site_title;
+  const sectionRules=[["features_enabled","#features"],["network_enabled","#network"],["plans_enabled","#plans"],["games_enabled","#pubg-gallery"],["faq_enabled","#faq"]];
+  for(const [key,selector] of sectionRules){
+   const section=document.querySelector(selector);
+   if(section){const visible=settings[key]!=="false";section.hidden=!visible;section.style.display=visible?"":"none";if(section.id)document.querySelectorAll('a[href="#'+section.id+'"]').forEach(link=>link.hidden=!visible)}
+  }
+  const promoEnabled=settings.promo_enabled==="true"&&Boolean(settings.promo_text);
+  let promo=document.getElementById("ownerPromoBar");
+  if(promoEnabled){
+   if(!promo){promo=document.createElement("div");promo.id="ownerPromoBar";promo.className="announcement";const content=document.createElement("div");content.className="container";const link=document.createElement("a");link.id="ownerPromoLink";link.style.color="inherit";link.style.fontWeight="800";content.appendChild(link);promo.appendChild(content);document.getElementById("announcementBar").insertAdjacentElement("afterend",promo)}
+   const link=document.getElementById("ownerPromoLink");link.textContent=settings.promo_text;link.href=settings.promo_link||"#plans";
+  }else if(promo){promo.remove()}
+  if(settings.announcement_enabled==="true"&&settings[NEX_CUSTOM_ANNOUNCEMENT]){document.getElementById("announcementText").textContent=settings[NEX_CUSTOM_ANNOUNCEMENT];document.getElementById("announcementBar").hidden=false}
+  if(settings.hero_badge)document.getElementById("heroBadge").textContent=settings.hero_badge;
+  if(settings.hero_title)document.getElementById("heroTitle").textContent=settings.hero_title;
+  if(settings.hero_subtitle)document.getElementById("heroSubtitle").textContent=settings.hero_subtitle;
+  if(settings.hero_cta_text)document.getElementById("heroCtaText").textContent=settings.hero_cta_text;
+  if(settings.hero_cta_link)document.getElementById("heroCta").href=settings.hero_cta_link;
+  if(settings.hero_secondary_text)document.getElementById("heroSecondaryText").textContent=settings.hero_secondary_text;
+ }catch(error){}
+}
+try{const publicUpdates=new BroadcastChannel("nexping-public-updates");publicUpdates.addEventListener("message",event=>{if(event.data?.type==="catalog")loadPlans();if(event.data?.type==="settings")loadSiteSettings()})}catch{}
+window.addEventListener("storage",event=>{if(event.key==="nexping_public_update_event"){try{const update=JSON.parse(event.newValue||"{}");if(update.type==="catalog")loadPlans();if(update.type==="settings")loadSiteSettings()}catch{}}});
 let activeDays=30,allPlans=[];
 const numberFormat=new Intl.NumberFormat('fa-IR');
 function money(value){const n=Number(value);return Number.isFinite(n)?numberFormat.format(n):'—'}
@@ -454,7 +501,7 @@ function planDays(p){const raw=firstValue(p,['duration_days','days','duration','
 function planVolume(p){const title=firstValue(p,['title','plan_name','name']);if(title)return String(title);const gb=firstValue(p,['volume_gb','data_gb','traffic_gb','volume']);if(gb!==null&&Number.isFinite(Number(gb)))return `${Number(gb)} گیگابایت`;const bytes=Number(firstValue(p,['quota_bytes','traffic_bytes'])||0);if(bytes>0)return `${Math.round(bytes/1073741824)} گیگابایت`;return 'پلن گیمینگ'}
 function planPrice(p){return firstValue(p,['price_toman','price','amount','price_minor'])}
 function renderPlans(){
- const grid=$('#plansGrid'),filtered=allPlans.filter(p=>planDays(p)===activeDays);
+ const grid=$('#planGrid'),filtered=allPlans.filter(p=>planDays(p)===activeDays);
  if(!filtered.length){grid.innerHTML='<div class="plan-empty">برای این بازه زمانی پلن فعالی ثبت نشده است.</div>';return}
  grid.innerHTML=filtered.map((p,i)=>{
   const id=firstValue(p,['id','plan_id','slug']);const price=planPrice(p);const volume=planVolume(p);
@@ -464,7 +511,7 @@ function renderPlans(){
  }).join('');
 }
 async function loadPlans(){
- const grid=$('#plansGrid');grid.innerHTML='<div class="plan-empty">در حال دریافت پلن‌های فعال…</div>';
+ const grid=$('#planGrid');grid.innerHTML='<div class="plan-empty">در حال دریافت پلن‌های فعال…</div>';
  try{
   const response=await fetch("/api/plans",{headers:{Accept:'application/json'},cache:'no-store'});
   if(!response.ok)throw new Error(`HTTP ${response.status}`);
@@ -490,6 +537,7 @@ $('#menuBtn').addEventListener('click',()=>{const nav=$('#mainNav'),open=nav.cla
 document.querySelectorAll('#mainNav a').forEach(a=>a.addEventListener('click',()=>{$('#mainNav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').textContent='☰'}));
 syncCustomerAccess();
 loadPlans();
+loadSiteSettings();
 </script>
 </body>
 </html>
