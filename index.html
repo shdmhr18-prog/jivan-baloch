@@ -40,6 +40,26 @@
 @media(max-width:850px){.visual-scene{min-height:420px}.scene-globe{width:74%;left:13%}.gamer-figure{width:40%;height:68%}}
 @media(max-width:560px){.visual-scene{min-height:345px}.scene-globe{width:74%;top:8%;left:12%}.gamer-figure{width:43%;height:67%;left:0}.phone-scene{width:25%;height:42%;right:0;min-width:92px}.controller-scene{right:22%;font-size:30px}.scene-caption{right:0;font-size:8px}.scene-caption b{font-size:12px}.pin{font-size:10px;padding:4px 6px}.pin b{font-size:8px}.scene-gift{padding:7px 9px;font-size:17px}.scene-gift b{font-size:9px}.scene-gift small{font-size:8px}}
 
+
+/* NEX PING international identity refinement */
+.brandmark{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;filter:drop-shadow(0 0 14px #62e8ff2b)}
+.brandmark img{width:100%;height:100%;object-fit:contain}
+.brand{gap:10px}
+.region-showcase{position:relative}
+.region-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.region-card{position:relative;display:flex;align-items:center;gap:15px;min-height:130px;padding:18px;border:1px solid #ffffff17;border-radius:20px;overflow:hidden;background:linear-gradient(130deg,#14213a,#0d172b 70%);box-shadow:0 14px 36px #02040c35;transition:transform .22s,border-color .22s}
+.region-card:hover{transform:translateY(-4px);border-color:#62e8ff77}
+.region-card:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;right:-65px;top:-65px;background:#62e8ff13;filter:blur(15px)}
+.region-orb{width:56px;height:56px;display:grid;place-items:center;flex:0 0 56px;border:1px solid #62e8ff40;border-radius:18px;background:linear-gradient(145deg,#173b56,#202044);font-size:27px;box-shadow:inset 0 0 18px #62e8ff12}
+.region-card span{font-size:9px;letter-spacing:1.2px;color:var(--cyan);font-weight:800}
+.region-card h3{font-size:17px;margin:2px 0 0}
+.region-card p{font-size:10px;color:var(--muted);margin:2px 0 0;line-height:1.8}
+.region-arrow{margin-right:auto;align-self:flex-start;color:#83dfff;font-size:18px}
+.region-germany:after{background:#9b8cff22}.region-global:after{background:#a17bff20}
+.region-foot{font-size:10px;color:#8596b4;margin:13px 3px 0}
+@media(max-width:850px){.region-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.brandmark{width:42px;height:42px;flex-basis:42px}.region-grid{grid-template-columns:1fr}.region-card{min-height:104px;padding:14px}.region-orb{width:48px;height:48px;flex-basis:48px}}
+
 </style>
 </head>
 <body>
@@ -79,6 +99,18 @@
 <article class="protocol"><div class="protocol-top"><span class="tag">پروفایل‌های چندگانه</span><span class="kicker">01 / V2RAY</span></div><h3>V2Ray / Xray</h3><p>V2Ray و هسته Xray خانواده‌ای از ابزارهای پراکسی و مسیریابی هستند. بسته به تنظیمات سرویس‌دهنده می‌توانند از پروتکل‌هایی مانند VLESS یا VMess، رمزنگاری و روش اشتراک‌گذاری پروفایل پشتیبانی کنند. برای کاربرانی مناسب‌اند که انعطاف‌پذیری و سازگاری با کلاینت‌های متنوع می‌خواهند.</p><div class="switchrow"><span class="chip active">VLESS</span><span class="chip">VMess</span><span class="chip">Subscription</span></div><a class="btn" href="#plans">پلن‌های V2Ray ←</a></article>
 <article class="protocol v2"><div class="protocol-top"><span class="tag">اتصال تونلی</span><span class="kicker">02 / WIREGUARD</span></div><h3>WireGuard</h3><p>WireGuard یک پروتکل تونل VPN مدرن با طراحی سبک و پیاده‌سازی ساده است. معمولاً با فایل پیکربندی اختصاصی یا QR روی دستگاه راه‌اندازی می‌شود. سرعت و تأخیر واقعی آن به سرور، مسیر شبکه و پیکربندی وابسته است.</p><div class="switchrow"><span class="chip active">Dedicated profile</span><span class="chip">QR setup</span><span class="chip">Multi-device</span></div><a class="btn" href="#plans">پلن‌های WireGuard ←</a></article>
 </div></section>
+<section class="section wrap region-showcase" id="locations">
+<div class="section-head"><div><span class="kicker">ONE NETWORK · MULTIPLE DESTINATIONS</span><h2>نزدیک‌تر به سرور؛ آماده‌تر برای بازی.</h2><p>منطقه مناسب را هنگام انتخاب پلن بررسی کن؛ دسترسی نهایی به موجودی واقعی سرورهای تأمین‌کننده بستگی دارد.</p></div><a class="btn" href="#plans">دیدن پلن‌های موجود ←</a></div>
+<div class="region-grid">
+<article class="region-card region-turkey"><div class="region-orb">🇹🇷</div><div><span>01 · WEST ASIA</span><h3>ترکیه</h3><p>یک گزینه نزدیک برای بررسی مسیرهای منطقه‌ای</p></div><b class="region-arrow">↗</b></article>
+<article class="region-card region-germany"><div class="region-orb">🇩🇪</div><div><span>02 · CENTRAL EUROPE</span><h3>آلمان</h3><p>موقعیت اروپایی برای انتخاب مسیر جایگزین</p></div><b class="region-arrow">↗</b></article>
+<article class="region-card"><div class="region-orb">🇳🇱</div><div><span>03 · WESTERN EUROPE</span><h3>هلند</h3><p>در صورت ارائه در کاتالوگ فروشنده</p></div><b class="region-arrow">↗</b></article>
+<article class="region-card"><div class="region-orb">🇫🇷</div><div><span>04 · WESTERN EUROPE</span><h3>فرانسه</h3><p>گزینه تکمیلی در شبکه چندمنطقه‌ای</p></div><b class="region-arrow">↗</b></article>
+<article class="region-card"><div class="region-orb">🇫🇮</div><div><span>05 · NORTHERN EUROPE</span><h3>فنلاند</h3><p>برای پلن‌هایی که این موقعیت را پشتیبانی کنند</p></div><b class="region-arrow">↗</b></article>
+<article class="region-card region-global"><div class="region-orb">◎</div><div><span>06 · EXPANDING NETWORK</span><h3>لوکیشن‌های بیشتر</h3><p>موقعیت‌های جدید از طریق کاتالوگ قابل اضافه‌شدن هستند.</p></div><b class="region-arrow">＋</b></article>
+</div>
+<p class="region-foot">نمایش این موقعیت‌ها معرفی گزینه‌های شبکه است؛ فعال‌بودن هر لوکیشن باید از پلن‌های واقعی و پنل تأمین‌کننده تأیید شود.</p>
+</section>
 <section class="section wrap" id="plans"><div class="section-head"><div><span class="kicker">THE SERVICE CATALOG</span><h2>پلن شفاف؛ انتخاب بدون حدس</h2><p>فقط پلن‌های فعال و قیمت‌های ثبت‌شده در سامانه نمایش داده می‌شوند.</p></div><div class="switchrow" id="filters"><button class="chip active" data-filter="all">همه سرویس‌ها</button><button class="chip" data-filter="V2RAY">V2Ray</button><button class="chip" data-filter="WIREGUARD">WireGuard</button></div></div>
 <div class="plans" id="planGrid"></div><p class="note">قیمت‌ها از فهرست واقعی پلن‌های فعال دریافت می‌شوند. ثبت سفارش در پنل مشتری انجام می‌شود؛ پرداخت آنلاین و صدور خودکار کانفیگ تا اتصال درگاه و پنل تأمین‌کننده فعال نیست.</p></section>
 <section class="section wrap" id="dashboard"><div class="dashboard"><div class="dash-copy"><span class="kicker">YOUR CONTROL CENTER</span><h2>پنل مشتری؛ همه‌چیز زیر دست تو.</h2><p>بعد از ورود، مشتری سرویس‌های فعال، سفارش‌های قبلی، میزان مصرف، تاریخ انقضا و لینک راه‌اندازی را می‌بیند. تمدید و ارسال تیکت هم از همین‌جا انجام می‌شود.</p><a class="btn primary" href="/customer.html">ورود به پنل مشتری ←</a></div>
