@@ -366,6 +366,15 @@ const checkout = section(
 assert.ok(checkout.includes("Number.isSafeInteger(item.lineTotal)"), "Checkout must validate each calculated line total");
 assert.ok(checkout.includes("Number.isSafeInteger(item.quantity)"), "Checkout must validate each cart quantity server-side");
 assert.ok(checkout.includes("Number.isSafeInteger(baseTotal)"), "Checkout must validate the aggregate order total");
+
+const quotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
+assert.ok(quotaMigration.includes("ADD COLUMN quota_bytes INTEGER NOT NULL DEFAULT 0"), "Order-line quota snapshot migration is missing");
+assert.ok(quotaMigration.includes("UPDATE customer_order_group_items"), "Legacy order-line quota backfill is missing");
+assert.ok(checkout.includes("p.quota_bytes"), "Checkout must read the purchased plan quota");
+assert.ok(checkout.includes("quota_bytes, quantity, unit_price, line_total"), "Checkout must persist quota_bytes on every order line");
+assert.equal((finance.match(/COALESCE\\(gi\\.quota_bytes,p\\.quota_bytes,0\\) AS quota_bytes/g) || []).length, 2,
+  "Plan and customer finance reports must prefer the immutable purchased-quota snapshot");
+
 for (const required of [
   "usage_count=usage_count+1",
   "usage_count<max_uses",
