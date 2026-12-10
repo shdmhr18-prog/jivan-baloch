@@ -237,3 +237,47 @@ body{
 #customerArea .logo,#customerArea .avatar{background:linear-gradient(145deg,#c4a36a,#ead8ae)!important;color:#17130d!important;border-color:#d7bd8870!important}
 #customerArea .btn.primary,#customerArea .order-btn{background:linear-gradient(115deg,#c4a36a,#ead8ae)!important;color:#17130d!important}
 #customerArea .empty{background:#111110!important;border-color:#514735!important;color:#aaa397!important}
+
+
+/* Strong role-page overrides: neutralize legacy green/blue !important rules */
+body .brand,body .top,body .topbar,body .sidebar,body .login,body .panel,body .stat,body .card,body .owner-card,body .content,body .nav,body .table-wrap{
+ background:linear-gradient(150deg,#1b1915,#111110)!important;
+ border-color:#39342b!important;color:#f4f0e7!important;
+ box-shadow:0 14px 40px #0006!important;
+}
+body .brand h1,body .brand strong,body .top h2,body .top-title,body .heading h1,body .section-head h2,body .card-head h2,body .panel h2,body .owner-card b{color:#f4f0e7!important}
+body .brand p,body .brand small,body .top p,body .heading p,body .muted,body .note,body .description,body .stat span,body .stat small{color:#aaa397!important}
+body .eyebrow,body .kicker,body .role,body .tag,body .price,body .stat strong,body .owner-chip{color:#ead8ae!important}
+body .btn:not(.primary):not(.danger):not(.success),body .btn.secondary{
+ background:#211e18!important;color:#ead8ae!important;border:1px solid #62543b!important;box-shadow:none!important;
+}
+body .btn.primary,body .btn.success,body .btn.full,body .order-btn{
+ background:linear-gradient(115deg,#c4a36a,#ead8ae)!important;color:#17130d!important;border-color:transparent!important;
+ box-shadow:0 8px 25px #c5a66c22!important;
+}
+body .btn.danger{background:#382020!important;color:#ffc1ba!important;border-color:#75413a!important}
+body .nav button,body .nav a{background:transparent!important;color:#b9b1a2!important;border-color:transparent!important}
+body .nav button:hover,body .nav a:hover,body .nav button.active,body .nav a.active{
+ background:#c9a96e20!important;color:#ead8ae!important;border-color:#806a43!important;
+}
+body .nav button.active{box-shadow:inset -3px 0 #c9a96e!important}
+body .logo,body .avatar,body .nav-icon{background:linear-gradient(145deg,#c4a36a,#ead8ae)!important;color:#17130d!important;border-color:#d7bd8870!important;box-shadow:0 7px 22px #c9a96e22!important}
+body input,body select,body textarea{background:#101010!important;color:#f4f0e7!important;border-color:#514735!important}
+body input:focus,body select:focus,body textarea:focus{border-color:#d2b477!important;box-shadow:0 0 0 3px #c9a96e20!important}
+body .table-wrap{background:#111110!important}
+body th{background:#211e18!important;color:#ead8ae!important;border-color:#39342b!important}
+body td{background:transparent!important;color:#e9e3d8!important;border-color:#39342b!important}
+body .empty{background:#111110!important;color:#aaa397!important;border-color:#514735!important}
+body .status.active,body .status.paid,body .status.open,body .message.success,body .notice.success,body .notice.good{
+ background:#29251b!important;color:#e5d0a2!important;border-color:#806a43!important;
+}
+body .status.pending,body .waiting{background:#302819!important;color:#ead8ae!important;border-color:#806a43!important}
+body .status.blocked,body .status.failed,body .status.closed,body .status.cancelled,body .message.error,body .notice.bad{
+ background:#321f1d!important;color:#ffc1ba!important;border-color:#75413a!important;
+}
+body .sidebar .brand{border-color:#39342b!important}
+body .owner-card,body .owner-chip{background:#211e18!important;border-color:#806a43!important}
+@media(max-width:760px){
+ body #managerArea>.nav{background:#141414!important}
+ body .sidebar .nav{background:transparent!important}
+}
