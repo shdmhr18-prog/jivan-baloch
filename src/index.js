@@ -288,8 +288,8 @@ async function loginLimitIpKey(request, type) {
   return tokenHash(`${type}|${ip}`);
 }
 
-async function reserveLoginAttempt(env, key, timestamp) {
-  // Atomically admit at most five requests per key in each 15-minute window.
+async function reserveLoginAttempt(env, key, timestamp, maxAttempts = 5) {
+  // Atomically admit a bounded number of requests per key in each 15-minute window.
   // RETURNING yields no row once the limit has already been reached.
   return env.DB.prepare(`
     INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
@@ -305,9 +305,9 @@ async function reserveLoginAttempt(env, key, timestamp) {
       END,
       updated_at = excluded.updated_at
     WHERE ? - owner_login_limits.window_start >= 900
-       OR owner_login_limits.attempts < 5
+       OR owner_login_limits.attempts < ?
     RETURNING attempts
-  `).bind(key, timestamp, timestamp, timestamp, timestamp, timestamp).first();
+  `).bind(key, timestamp, timestamp, timestamp, timestamp, timestamp, maxAttempts).first();
 }
 
 async function writeAudit(env, actor, action, detail = {}) {
@@ -531,7 +531,12 @@ export default {
       try {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "CUSTOMER");
+        const ipKey = await loginLimitIpKey(request, "CUSTOMER_LOGIN_IP");
         const timestamp = now();
+        const ipReservation = await reserveLoginAttempt(env, ipKey, timestamp, 30);
+        if (!ipReservation) {
+          return json({ success: false, message: "از این شبکه تلاش‌های ورود زیادی انجام شده است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+        }
         const reservation = await reserveLoginAttempt(env, key, timestamp);
         if (!reservation) {
           return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
@@ -1512,7 +1517,12 @@ export default {
       try {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "OWNER");
+        const ipKey = await loginLimitIpKey(request, "OWNER_LOGIN_IP");
         const timestamp = now();
+        const ipReservation = await reserveLoginAttempt(env, ipKey, timestamp, 30);
+        if (!ipReservation) {
+          return json({ success: false, message: "از این شبکه تلاش‌های ورود زیادی انجام شده است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+        }
         const reservation = await reserveLoginAttempt(env, key, timestamp);
         if (!reservation) {
           return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
@@ -1632,7 +1642,12 @@ export default {
       try {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "STAFF");
+        const ipKey = await loginLimitIpKey(request, "STAFF_LOGIN_IP");
         const timestamp = now();
+        const ipReservation = await reserveLoginAttempt(env, ipKey, timestamp, 30);
+        if (!ipReservation) {
+          return json({ success: false, message: "از این شبکه تلاش‌های ورود زیادی انجام شده است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+        }
         const reservation = await reserveLoginAttempt(env, key, timestamp);
         if (!reservation) {
           return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
