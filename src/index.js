@@ -955,6 +955,7 @@ export default {
             order_id TEXT NOT NULL,
             plan_id TEXT NOT NULL,
             plan_title TEXT NOT NULL,
+            quota_bytes INTEGER NOT NULL DEFAULT 0,
             quantity INTEGER NOT NULL,
             unit_price INTEGER NOT NULL,
             line_total INTEGER NOT NULL
@@ -973,7 +974,7 @@ export default {
         `).run();
 
         const cart = await env.DB.prepare(`
-          SELECT p.id AS plan_id, p.title,
+          SELECT p.id AS plan_id, p.title, p.quota_bytes,
             CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
               AND (r.ends_at IS NULL OR r.ends_at>?)
               THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
@@ -1148,10 +1149,10 @@ export default {
             `).bind(orderId, customer.id, item.plan_id, lineTotal, timestamp, groupId));
             statements.push(env.DB.prepare(`
               INSERT INTO customer_order_group_items
-                (id, group_id, order_id, plan_id, plan_title, quantity, unit_price, line_total)
-              SELECT ?, ?, ?, ?, ?, ?, ?, ?
+                (id, group_id, order_id, plan_id, plan_title, quota_bytes, quantity, unit_price, line_total)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
               WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
-            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal, groupId));
+            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quota_bytes||0), Number(item.quantity), unitPrice, lineTotal, groupId));
           } else {
             statements.push(env.DB.prepare(`
               INSERT INTO orders (id, customer_id, plan_id, amount_minor, currency, status, created_at, paid_at)
@@ -1160,10 +1161,10 @@ export default {
             `).bind(orderId, customer.id, item.plan_id, lineTotal, timestamp, groupId));
             statements.push(env.DB.prepare(`
               INSERT INTO customer_order_group_items
-                (id, group_id, order_id, plan_id, plan_title, quantity, unit_price, line_total)
-              SELECT ?, ?, ?, ?, ?, ?, ?, ?
+                (id, group_id, order_id, plan_id, plan_title, quota_bytes, quantity, unit_price, line_total)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
               WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
-            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal, groupId));
+            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quota_bytes||0), Number(item.quantity), unitPrice, lineTotal, groupId));
           }
         }
 
@@ -2395,7 +2396,7 @@ export default {
                 COALESCE(gi.plan_title,p.title,'پلن حذف‌شده') AS plan_title,
                 COALESCE(gi.quantity,1) AS quantity,
                 COALESCE(gi.line_total,o.amount_minor) AS revenue_minor,
-                COALESCE(p.quota_bytes,0) AS quota_bytes,
+                COALESCE(gi.quota_bytes,p.quota_bytes,0) AS quota_bytes,
                 cr.cost_per_gb_minor
               FROM orders o
               LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
@@ -2424,7 +2425,7 @@ export default {
               SELECT o.id AS order_id,o.customer_id,
                 COALESCE(gi.line_total,o.amount_minor) AS revenue_minor,
                 COALESCE(gi.quantity,1) AS quantity,
-                COALESCE(p.quota_bytes,0) AS quota_bytes,
+                COALESCE(gi.quota_bytes,p.quota_bytes,0) AS quota_bytes,
                 cr.cost_per_gb_minor
               FROM orders o
               LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
