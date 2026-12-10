@@ -62,8 +62,8 @@ button,input,select,textarea{font-family:inherit}
 #customerArea>.nav button:hover,#customerArea>.nav button.active{background:#c9a96e18!important;border-color:#806a43!important;color:#ead8ae!important}
 #customerArea>.nav .nav-icon{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#c9a96e18;color:#d7bd88}
 #customerArea>.notice,#customerArea>.welcome-credit,#customerArea>main{grid-column:2;min-width:0}
-#customerArea>main{grid-row:2}
-#customerArea>.welcome-credit{margin:0 0 16px}
+#customerArea>main{grid-column:2;grid-row:3}
+#customerArea>.welcome-credit{grid-column:2;grid-row:2;margin:0 0 16px}
 #customerArea .view{display:none}
 #customerArea .view.active{display:block;animation:workspaceIn .2s ease-out}
 @keyframes workspaceIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
