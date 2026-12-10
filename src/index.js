@@ -3924,7 +3924,7 @@ export default {
               (id, title, description, duration_days, quota_bytes, device_limit,
                protocol, region_code, server_id, price_minor, currency, is_active, sort_order, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
-          `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, protocol, regionCode, serverId, price, sortOrder, timestamp, timestamp),
+          `).bind(planId, title, description || "", duration, quotaBytes, deviceLimit, protocol, regionCode, serverId, price, sortOrder, timestamp, timestamp),
           env.DB.prepare(`
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, 'OWNER', 'PLAN_CREATED', ? WHERE changes() = 1
@@ -3965,7 +3965,7 @@ export default {
       }
       if (supplied.includes("description")) {
         const v = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
-        updates.push("description=?"); values.push(v || null); changes.description = v || null;
+        updates.push("description=?"); values.push(v); changes.description = v;
       }
       if (supplied.includes("duration_days")) {
         const v = Number(body.duration_days);
