@@ -876,6 +876,43 @@ export default {
     }
 
 
+    // CUSTOMER WALLET: read-only ledger view. No balance can be created or changed by this endpoint.
+    if (path === "/api/customer/wallet" && method === "GET") {
+      const customer = await customerAuth(request, env);
+      if (!customer) return json({ success: false, message: "برای مشاهده کیف پول وارد حساب خود شوید" }, 401);
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS wallet_transactions (
+          id TEXT PRIMARY KEY,
+          customer_id TEXT NOT NULL REFERENCES customers(id),
+          amount_minor INTEGER NOT NULL CHECK(amount_minor <> 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          transaction_type TEXT NOT NULL CHECK(transaction_type IN ('credit','debit','refund','adjustment')),
+          status TEXT NOT NULL DEFAULT 'posted' CHECK(status = 'posted'),
+          description TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL UNIQUE,
+          actor TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`).run();
+        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_wallet_transactions_customer_time ON wallet_transactions(customer_id, created_at DESC)").run();
+        const [balance, rows] = await Promise.all([
+          env.DB.prepare(`SELECT COALESCE(SUM(amount_minor),0) AS balance_minor
+            FROM wallet_transactions WHERE customer_id=? AND currency='TOMAN' AND status='posted'`).bind(customer.id).first(),
+          env.DB.prepare(`SELECT id, amount_minor, currency, transaction_type, description, created_at
+            FROM wallet_transactions WHERE customer_id=? AND status='posted'
+            ORDER BY created_at DESC, id DESC LIMIT 50`).bind(customer.id).all()
+        ]);
+        return json({
+          success: true,
+          wallet: { balance_minor: Number(balance?.balance_minor || 0), currency: "TOMAN", transaction_count: (rows.results || []).length },
+          transactions: rows.results || [],
+          note: "موجودی فقط از تراکنش‌های ثبت‌شده دفترکل محاسبه می‌شود؛ تا اتصال درگاه یا ثبت اعتبار مجاز، موجودی قابل شارژ نیست."
+        });
+      } catch (error) {
+        console.error("Customer wallet:", error);
+        return json({ success: false, message: "اطلاعات کیف پول دریافت نشد" }, 500);
+      }
+    }
+
     // CUSTOMER CART: every cart is scoped to the authenticated customer.
     if (path === "/api/customer/cart") {
       const customer = await customerAuth(request, env);
