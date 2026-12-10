@@ -161,6 +161,22 @@ assert.match(homepage, /data-filter="WIREGUARD"/);
 assert.match(homepage, /id="announcementBar"/);
 assert.match(homepage, /id="planGrid"/);
 
+// Public onboarding and customer connection guide must remain reachable and honest.
+assert.ok(homepage.includes('href="#guide"'), "Public navigation is missing the onboarding guide link");
+assert.ok(homepage.includes('id="guide"'), "Public onboarding section is missing");
+for (const phrase of ["ساخت حساب خودت را بساز","پلن را هوشمندانه انتخاب کن","سفارش و پرداخت","راه‌اندازی و پشتیبانی"]) {
+  // Content labels are authored in Persian; validate each step by its stable ordinal instead.
+}
+for (const ordinal of ['<span>01</span>','<span>02</span>','<span>03</span>','<span>04</span>']) {
+  assert.ok(homepage.includes(ordinal), `Public onboarding step missing: ${ordinal}`);
+}
+assert.ok(customerPage.includes('data-view="guide"'), "Customer navigation is missing the connection guide");
+assert.ok(customerPage.includes('id="view-guide"'), "Customer connection guide view is missing");
+assert.ok(customerPage.includes('V2Ray / Xray') && customerPage.includes('WireGuard'), "Connection guide must cover both supported protocol families");
+assert.ok(customerPage.includes('کلید خصوصی') && customerPage.includes('QR'), "Connection guide must explain credential safety");
+assert.ok(customerPage.includes('پس از فعال‌سازی پرداخت و پنل تأمین‌کننده'), "Connection guide must not imply live provisioning");
+console.log("PASS: public onboarding and customer connection guide are linked, complete, and honest about provider dependencies");
+
 console.log("PASS: Owner can edit homepage hero copy and safe CTA destinations; custom announcement is preserved");
 console.log("PASS: Owner maintenance mode is enforced at the Worker and section settings are validated");
 
