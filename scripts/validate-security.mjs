@@ -54,7 +54,7 @@ assert.ok(source.includes("server_id: serverId"));
 assert.ok(source.includes('updates.push("server_id=?")'));
 assert.equal((source.match(/p\.server_id IS NULL OR EXISTS/g) || []).length, 4,
   "Public catalog, cart listing, cart addition, and checkout must reject unavailable assigned servers");
-assert.equal((source.match(/v\.status = 'online'/g) || []).length, 4,
+assert.equal((source.match(/v\.status\s*=\s*'online'/g) || []).length, 4,
   "Every customer-facing plan selection path must require an Owner-marked online server");
 assert.ok(source.includes("function regionMatchesPlan(planRegion, serverRegion)"),
   "Region compatibility must use a shared canonical region matcher");
