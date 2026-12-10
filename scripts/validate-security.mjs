@@ -279,6 +279,34 @@ console.log("PASS: same-origin helper enforces exact request origin");
 console.log("PASS: all Owner API paths use the shared Owner session gate");
 console.log("PASS: customer profile mutation checks session and atomically logs changes");
 console.log("PASS: Manager/Admin routes authenticate, scope by role, and enforce permissions");
+
+const ownerManagerCreation = section(
+  'if (path === "/api/owner/managers" && method === "POST")',
+  'if (path.startsWith("/api/owner/staff/")'
+);
+assert.ok(ownerManagerCreation.includes("'MANAGER'"), "Only Owner manager-creation route may create MANAGER accounts");
+assert.ok(ownerManagerCreation.includes("sameOrigin(request)"));
+assert.ok(ownerManagerCreation.includes("INSERT INTO audit"));
+const managerAdminManagement = section(
+  'if (path === "/api/manager/admins" && method === "GET")',
+  "// MANAGER OPERATIONAL DASHBOARD"
+);
+for (const required of [
+  'staff.role !== "MANAGER"',
+  '"staff.admins.manage"',
+  "role = 'ADMIN' AND manager_id = ?",
+  "INSERT INTO security_events",
+  "staff_sessions SET revoked=1"
+]) {
+  assert.ok(managerAdminManagement.includes(required), `Manager must only manage own admins with permission and audit: missing ${required}`);
+}
+const ownerPermissionUpdate = section(
+  'if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "PUT")',
+  'if (path.startsWith("/api/owner/staff/") && method === "PATCH")'
+);
+assert.ok(ownerPermissionUpdate.includes("staff.role===\"ADMIN\" && item.key===\"staff.admins.manage\" && item.enabled"));
+assert.ok(ownerPermissionUpdate.includes("STAFF_PERMISSIONS_UPDATED"));
+console.log("PASS: Owner/Manager/Admin hierarchy and staff-management permissions are enforced server-side");
 const checkout = section(
   'if (path === "/api/customer/checkout" && method === "POST")',
   "// CUSTOMER SUBSCRIPTIONS"
