@@ -240,7 +240,7 @@ assert.match(homepage, /customer\.html\?mode=register/);
 assert.ok(homepage.includes("سرویس WireGuard"));
 assert.doesNotMatch(homepage, /V2Ray|V2RAY|Xray|VMess|VLESS/i, "Public homepage must advertise WireGuard only");
 assert.ok(homepage.includes('id="pubg-gallery"') && homepage.includes("MYTHIC · X-SUIT") && homepage.includes("MYTHIC · OUTFIT") && homepage.includes("EVOLUTION · MK14") && homepage.includes("GAMEPLAY · ERANGEL") && homepage.includes("loading=\"lazy\""), "PUBG gallery must show in-game Mythic, weapon-skin, and gameplay images with lazy loading");
-assert.ok(homepage.includes('id="why-nexping"') && homepage.includes("ما فراتر از پینگ پایین می‌رویم"), "NEX PING brand story section is missing");
+assert.ok(homepage.includes("brand-tagline") && homepage.includes("برای گیمرهایی که هر ثانیه مهم است"), "NEX PING short gamer tagline must stay beside the logo, not in a long bottom section");
 assert.match(homepage, /id="announcementBar"/);
 assert.match(homepage, /id="planGrid"/);
 assert.match(homepage, /settings\.site_title/);
