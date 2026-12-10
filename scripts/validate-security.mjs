@@ -52,10 +52,10 @@ assert.ok(serverMigration.includes("ALTER TABLE plans ADD COLUMN server_id TEXT 
 assert.ok(serverMigration.includes("CREATE INDEX idx_plans_server_id"));
 assert.ok(source.includes("server_id: serverId"));
 assert.ok(source.includes('updates.push("server_id=?")'));
-assert.equal((source.match(/p\.server_id IS NULL OR EXISTS/g) || []).length, 2,
-  "Public catalog and checkout must both reject plans bound to non-online servers");
-assert.equal((source.match(/v\.status = 'online'/g) || []).length, 2,
-  "Only manually marked online server records may keep an assigned plan orderable");
+assert.equal((source.match(/p\.server_id IS NULL OR EXISTS/g) || []).length, 4,
+  "Public catalog, cart listing, cart addition, and checkout must reject unavailable assigned servers");
+assert.equal((source.match(/v\.status = 'online'/g) || []).length, 4,
+  "Every customer-facing plan selection path must require an Owner-marked online server");
 assert.ok(source.includes("function regionMatchesPlan(planRegion, serverRegion)"),
   "Region compatibility must use a shared canonical region matcher");
 assert.ok(source.includes('TURKEY: "TR"') && source.includes('GERMANY: "DE"') &&
