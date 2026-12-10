@@ -1860,6 +1860,18 @@ $("cancelExpenseEdit").addEventListener("click",resetExpenseForm);
 $("applyFinanceRange").addEventListener("click",loadFinancialReport);
 $("clearFinanceRange").addEventListener("click",()=>{$("financeFrom").value="";$("financeTo").value="";loadFinancialReport();});
 
+try{
+ const supportUpdates=new BroadcastChannel("nexping-public-updates");
+ supportUpdates.addEventListener("message",event=>{
+  if(event.data?.type!=="support")return;
+  loadTickets(ticketOffset);
+  if(selectedTicketId)openOwnerTicket(selectedTicketId);
+ });
+}catch{}
+window.addEventListener("storage",event=>{
+ if(event.key!=="nexping_public_update_event")return;
+ try{const update=JSON.parse(event.newValue||"{}");if(update.type==="support"){loadTickets(ticketOffset);if(selectedTicketId)openOwnerTicket(selectedTicketId)}}catch{}
+});
 checkOwner();
 </script>
 <script src="/owner-servers.js" defer></script>\n</body>
