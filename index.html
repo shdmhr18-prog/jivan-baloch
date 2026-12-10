@@ -94,7 +94,7 @@ h1{font-size:clamp(42px,5.4vw,70px);line-height:1.25;letter-spacing:-2px;margin:
   }).join('');
  }
  filters.addEventListener('click',e=>{const b=e.target.closest('[data-quota]');if(!b)return;quota=b.dataset.quota;filters.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
- fetch('/api/plans',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(data=>{if(!data||data.success!==true||!Array.isArray(data.plans))throw new Error('invalid plans');plans=data.plans.filter(p=>String(p.protocol||'').toUpperCase()==='WIREGUARD');render()}).catch(()=>{grid.innerHTML='<div class="plan-state">فعلاً دریافت پلن‌ها ممکن نیست. لطفاً کمی بعد دوباره تلاش کن.</div>'});
+ fetch("/api/plans",{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(data=>{if(!data||data.success!==true||!Array.isArray(data.plans))throw new Error('invalid plans');plans=data.plans.filter(p=>String(p.protocol||'').toUpperCase()==='WIREGUARD');render()}).catch(()=>{grid.innerHTML='<div class="plan-state">فعلاً دریافت پلن‌ها ممکن نیست. لطفاً کمی بعد دوباره تلاش کن.</div>'});
 })();
 </script>
 </body></html>
