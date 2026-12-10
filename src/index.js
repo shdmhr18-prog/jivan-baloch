@@ -2065,7 +2065,9 @@ export default {
         // Ticket detail
         if (path.startsWith("/api/manager/tickets/") &&
             !path.endsWith("/messages") && method === "GET") {
-          const id = decodeURIComponent(path.slice("/api/manager/tickets/".length));
+          let id;
+          try { id = decodeURIComponent(path.slice("/api/manager/tickets/".length)); }
+          catch { return json({ success: false, message: "شناسه تیکت نامعتبر است" }, 400); }
           if (!id || id.includes("/")) return json({ success: false, message: "Invalid ticket ID" }, 400);
 
           const ticket = await env.DB.prepare(`
@@ -2092,9 +2094,9 @@ export default {
             path.endsWith("/messages") && method === "POST") {
           if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
-          const id = decodeURIComponent(
-            path.slice("/api/manager/tickets/".length, -"/messages".length)
-          );
+          let id;
+          try { id = decodeURIComponent(path.slice("/api/manager/tickets/".length, -"/messages".length)); }
+          catch { return json({ success: false, message: "شناسه تیکت نامعتبر است" }, 400); }
 
           if (!id || id.includes("/")) return json({ success: false, message: "Invalid ticket ID" }, 400);
 
@@ -2157,7 +2159,9 @@ export default {
         if (path.startsWith("/api/manager/tickets/") && method === "PATCH") {
           if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
-          const id = decodeURIComponent(path.slice("/api/manager/tickets/".length));
+          let id;
+          try { id = decodeURIComponent(path.slice("/api/manager/tickets/".length)); }
+          catch { return json({ success: false, message: "شناسه تیکت نامعتبر است" }, 400); }
           if (!id || id.includes("/")) return json({ success: false, message: "Invalid ticket ID" }, 400);
 
           const body = await readJson(request);
