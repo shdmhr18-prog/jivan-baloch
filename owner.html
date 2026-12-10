@@ -1295,7 +1295,7 @@ $("createPlanForm").addEventListener("submit",async event=>{
   })});
   $("createPlanForm").reset();$("newPlanQuota").value="10";$("newPlanDuration").value="30";
   $("newPlanDevices").value="1";$("newPlanSort").value="0";
-  toast("پلن جدید ساخته و در سایت منتشر شد.");await loadPlans();loadOverview().catch(()=>{});
+  toast("پلن جدید ساخته و در سایت منتشر شد.");notifyPublicSiteChange("catalog");await loadPlans();loadOverview().catch(()=>{});
  }catch(error){toast(error.message,false);}finally{button.disabled=false;}
 });
 
