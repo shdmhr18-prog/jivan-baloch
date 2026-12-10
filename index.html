@@ -142,6 +142,11 @@
   .guide-grid h3{margin:14px 0 7px;color:var(--gold2);font-size:14px}
   .guide-grid p{margin:0;color:#9fb09a;font-size:11px;line-height:2}
   .guide-note{text-align:center;color:#8f9e89;font-size:11px;margin:18px 0 0}
+  .portal-login-stack{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:145px}
+  .portal-login-main{display:flex!important;text-align:center;padding:8px 14px!important;line-height:1.35}
+  .portal-login-subnav{display:flex;justify-content:center;align-items:center;gap:8px;padding:3px 6px;border:1px solid #d9ac3f55;border-radius:8px;background:#050d07}
+  .portal-login-subnav a{color:#ffe08a;font-size:9px;font-weight:800;white-space:nowrap}
+  .portal-login-subnav span{color:#80652f;font-size:9px}
   .brand-crest:before{display:none}
   .brand-crest img{width:43px;height:43px;object-fit:contain;filter:drop-shadow(0 0 8px #d9ac3f55)}
   .brand-tagline{display:block;margin-top:5px;color:#b6ff9c;font-size:9px;line-height:1.6;font-weight:600;letter-spacing:0}
@@ -182,7 +187,11 @@
     .nav.open { display:flex }
     .nav a { padding:12px; border-bottom:1px solid var(--line) }
     .nav a:last-child { border:0 }
-    .head-actions .btn-ghost { display:none }
+    .head-actions .btn-ghost:not(.portal-login-main) { display:none }
+    .portal-login-stack{min-width:120px}
+    .portal-login-main{padding:7px 10px!important;font-size:10px!important}
+    .portal-login-subnav{gap:5px;padding:2px 3px}
+    .portal-login-subnav a{font-size:7px}
     .head-actions .btn-primary { padding:10px 12px; font-size:10px }
     .menu-btn { display:block }
     .hero { padding:55px 0 60px; min-height:auto }
@@ -255,7 +264,7 @@
         <a href="#faq">پرسش‌ها</a>
       </nav>
       <div class="head-actions">
-        <a class="btn btn-ghost" href="customer.html" id="customerAccessLink" aria-label="ورود مشتری">ورود مشتری</a>
+        <div class="portal-login-stack"><a class="btn btn-ghost portal-login-main" href="customer.html" id="customerAccessLink" aria-label="ورود مشتری">ورود مشتری</a><div class="portal-login-subnav"><a href="staff.html">ورود کارکنان</a><span>·</span><a href="owner.html">ورود مالک</a></div></div>
         <a class="btn btn-primary" href="#plans">مشاهده پلن‌ها <span>✦</span></a>
         <button class="menu-btn" id="menuBtn" aria-label="باز کردن منو" aria-expanded="false">☰</button>
       </div>
