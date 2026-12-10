@@ -2325,6 +2325,19 @@ export default {
       if(keys.includes("provider_ref")){const v=String(body.provider_ref||"").trim().slice(0,128)||null;updates.push("provider_ref=?");values.push(v);changes.provider_ref=v;}
       if(keys.includes("status")){const v=String(body.status);if(!["unconfigured","online","offline","maintenance"].includes(v))return json({success:false,message:"وضعیت سرور معتبر نیست"},400);updates.push("status=?");values.push(v);changes.status=v;}
       if(keys.includes("capacity_limit")){const v=Number(body.capacity_limit);if(!Number.isSafeInteger(v)||v<0||v>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);updates.push("capacity_limit=?");values.push(v);changes.capacity_limit=v;}
+      if (Object.prototype.hasOwnProperty.call(changes, "region")) {
+        try {
+          const incompatiblePlan = await env.DB.prepare(
+            "SELECT id, title, region_code FROM plans WHERE server_id=? AND region_code<>'GLOBAL' AND region_code<>? LIMIT 1"
+          ).bind(serverId, changes.region).first();
+          if (incompatiblePlan) {
+            return json({success:false,message:"منطقه سرور با پلن تخصیص‌یافته سازگار نیست؛ ابتدا منطقه پلن را اصلاح یا تخصیص آن را بردارید"},409);
+          }
+        } catch (error) {
+          console.error("Server region compatibility:", error);
+          return json({success:false,message:"بررسی سازگاری منطقه سرور انجام نشد"},500);
+        }
+      }
       const timestamp=now(),detail=JSON.stringify({serverId,changes});updates.push("updated_at=?");values.push(timestamp,serverId);
       try{
         const result=await env.DB.batch([
