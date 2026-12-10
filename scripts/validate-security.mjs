@@ -84,9 +84,13 @@ for (const id of ["heroBadge","heroTitle","heroSubtitle","heroCtaText","heroCta"
   assert.ok(homepage.includes(`id="${id}"`), `Homepage hero target missing: ${id}`);
 }
 assert.match(homepage, /NEX_CUSTOM_ANNOUNCEMENT/);
-assert.match(homepage, /class="seal-lion-art"/);
-assert.match(homepage, /linearGradient id="maneGold"/);
-assert.match(homepage, /aria-label="شیر طلایی با تاج"/);
+assert.match(homepage, /fetch\("\/api\/plans"/);
+assert.match(homepage, /fetch\("\/api\/site-settings"/);
+assert.match(homepage, /customer\.html\?mode=register/);
+assert.match(homepage, /data-filter="V2RAY"/);
+assert.match(homepage, /data-filter="WIREGUARD"/);
+assert.match(homepage, /id="announcementBar"/);
+assert.match(homepage, /id="planGrid"/);
 
 console.log("PASS: Owner can edit homepage hero copy and safe CTA destinations; custom announcement is preserved");
 console.log("PASS: Owner maintenance mode is enforced at the Worker and section settings are validated");
