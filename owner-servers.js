@@ -72,7 +72,7 @@ async function loadPlanBindings(){
   planSelect.innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+' · '+esc(p.protocol||"V2RAY")+'</option>').join("");
   serverSelect.innerHTML='<option value="">بدون تخصیص</option>'+servers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+' · '+esc(x.region)+'</option>').join("");
   const sync=()=>{const p=plans.find(x=>x.id===planSelect.value);serverSelect.value=p?.server_id||"";};
-  planSelect.addEventListener("change",sync);sync();
+  planSelect.onchange=sync;sync();
  }catch(e){planSelect.innerHTML='<option value="">'+esc(e.message)+'</option>';}
 }
 document.getElementById("savePlanServer").addEventListener("click",async()=>{
