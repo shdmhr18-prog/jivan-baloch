@@ -243,18 +243,57 @@ function date(value){if(!value)return "—";const n=Number(value);const d=Number
 function gb(bytes){const n=Number(bytes);if(!Number.isFinite(n)||n<=0)return "";return (n/1073741824).toLocaleString("fa-IR",{maximumFractionDigits:2})+" گیگابایت"}
 function statusName(s){const map={active:"فعال",pending:"در انتظار پرداخت",paid:"پرداخت‌شده",cancelled:"لغوشده",refunded:"بازپرداخت‌شده",failed:"ناموفق",expired:"منقضی‌شده",suspended:"معلق",blocked:"مسدود"};return map[String(s||"").toLowerCase()]||s||"نامشخص"}
 function statusClass(s){s=String(s||"").toLowerCase();return ["active","paid"].includes(s)?"good":s==="pending"?"waiting":"bad"}
-async function request(path,options={}){const response=await fetch(path,{credentials:"include",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let data={};try{data=await response.json()}catch{}if(!response.ok||data.success===false)throw new Error(data.message||data.error||"ارتباط با سرور ناموفق بود");return data}
+let authTransitioning=false;
+function clearCustomerData(){
+ currentCustomer=null;isLoggedIn=false;cartItems=[];activeTicketId=null;
+ $("authSection").hidden=false;$("customerArea").hidden=true;
+ $("topName").textContent="مهمان";$("topAvatar").textContent="؟";$("logoutBtn").style.display="none";
+ ["orders","subscriptions","ticketList","ticketMessages","cartItems"].forEach(id=>{const el=$(id);if(el)el.replaceChildren()});
+ ["orderCount","subscriptionCount"].forEach(id=>{if($(id))$(id).textContent="۰"});
+ if($("welcomeCredit"))$("welcomeCredit").hidden=true;
+ if($("ticketConversationCard"))$("ticketConversationCard").hidden=true;
+ if($("ticketForm"))$("ticketForm").reset();
+}
+function authMessage(message){let el=$("authMessage");if(!el){el=make("div","notice");el.id="authMessage";$("authSection").querySelector(".auth-card").insertBefore(el,$("authSection").querySelector(".auth-note"))}el.textContent=message;el.style.display="block"}
+function notifyAuthChange(type){
+ const payload={type,at:Date.now()};
+ try{if("BroadcastChannel" in window){const channel=new BroadcastChannel("nexping-customer-auth");channel.postMessage(payload);channel.close()}}catch{}
+ try{localStorage.setItem("nexping_customer_auth_event",JSON.stringify(payload))}catch{}
+}
+async function applyRemoteAuthChange(type){
+ if(type==="logout"){clearCustomerData();authMessage("از حساب در این مرورگر خارج شدی.");return}
+ if(type==="login"){await loadCustomer();return}
+}
+try{
+ if("BroadcastChannel" in window){
+  const authChannel=new BroadcastChannel("nexping-customer-auth");
+  authChannel.addEventListener("message",event=>{const type=event.data?.type;if(type==="login"||type==="logout")applyRemoteAuthChange(type)});
+ }
+}catch{}
+window.addEventListener("storage",event=>{
+ if(event.key!=="nexping_customer_auth_event"||!event.newValue)return;
+ try{const payload=JSON.parse(event.newValue);if(payload.type==="login"||payload.type==="logout")applyRemoteAuthChange(payload.type)}catch{}
+});
+async function request(path,options={}){
+ const response=await fetch(path,{credentials:"include",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ let data={};try{data=await response.json()}catch{}
+ if(response.status===401&&path.startsWith("/api/customer/")&&!["/api/customer/login","/api/customer/register","/api/customer/logout"].includes(path)){
+  if(isLoggedIn&&!authTransitioning){authTransitioning=true;clearCustomerData();authMessage("نشست حساب پایان یافته است؛ دوباره وارد شو.");authTransitioning=false}
+ }
+ if(!response.ok||data.success===false)throw new Error(data.message||data.error||"ارتباط با سرور ناموفق بود");
+ return data
+}
 function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
 function setAuthTab(tab){document.querySelectorAll("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===tab));$("loginForm").classList.toggle("active",tab==="login");$("registerForm").classList.toggle("active",tab==="register");$("authTitle").textContent=tab==="login"?"ورود به پنل مشتری":"ساخت حساب مشتری"}
 document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>setAuthTab(b.dataset.authTab)));
 function setBusy(button,busy,label){button.disabled=busy;button.textContent=busy?"لطفاً صبر کن...":label}
-async function authenticate(path,payload,button,label){setBusy(button,true,label);try{const data=await request(path,{method:"POST",body:JSON.stringify(payload)});if(!data.success)throw new Error(data.message||"عملیات ناموفق بود");const session=await request("/api/customer/me");await enterCustomer(session.customer||data.customer);return true}catch(error){authMessage(error.message);return false}finally{setBusy(button,false,label)}}
+async function authenticate(path,payload,button,label){setBusy(button,true,label);try{const data=await request(path,{method:"POST",body:JSON.stringify(payload)});if(!data.success)throw new Error(data.message||"عملیات ناموفق بود");const session=await request("/api/customer/me");await enterCustomer(session.customer||data.customer);notifyAuthChange("login");return true}catch(error){authMessage(error.message);return false}finally{setBusy(button,false,label)}}
 function authMessage(message){let el=$("authMessage");if(!el){el=make("div","notice");el.id="authMessage";$("authSection").querySelector(".auth-card").insertBefore(el,$("authSection").querySelector(".auth-note"))}el.textContent=message;el.style.display="block"}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value;await authenticate("/api/customer/login",{email,password},$("loginSubmit"),"ورود امن به پنل")});
 $("registerForm").addEventListener("submit",async e=>{e.preventDefault();const password=$("registerPassword").value,password2=$("registerPassword2").value;if(password.length<12){authMessage("رمز عبور باید حداقل ۱۲ کاراکتر باشد.");return}if(password!==password2){authMessage("تکرار رمز عبور با رمز اصلی یکسان نیست.");return}await authenticate("/api/customer/register",{display_name:$("registerName").value.trim(),email:$("registerEmail").value.trim().toLowerCase(),password},$("registerSubmit"),"ساخت حساب و ورود")});
 
 async function enterCustomer(customer){currentCustomer=customer||null;isLoggedIn=true;$("authSection").hidden=true;$("customerArea").hidden=false;const c=currentCustomer||{};const bonus=c.welcome_bonus;const gift=$("welcomeCredit");if(bonus){gift.hidden=false;const remaining=Math.max(0,Number(bonus.remaining_bytes||0));$("welcomeBonusRemaining").textContent=(remaining/1048576).toLocaleString("fa-IR",{maximumFractionDigits:1});$("welcomeBonusStatus").textContent=bonus.status==="available"?"اعتبار هدیه در حساب تو ثبت شده است.":bonus.status==="consumed"?"اعتبار هدیه مصرف شده است.":"وضعیت اعتبار هدیه: "+bonus.status;}else{gift.hidden=true;}const name=c.display_name||"مشتری NEX";$("customerName").textContent=name;$("customerEmail").textContent=c.email||"";$("customerStatus").textContent=statusName(c.status);$("customerId").textContent=c.id||"—";$("customerCreated").textContent=date(c.created_at);$("accountEmail").textContent=c.email||"—";$("displayName").value=c.display_name||"";$("displayName").disabled=false;$("saveProfile").disabled=false;$("avatar").textContent=name.trim().charAt(0)||"J";$("topAvatar").textContent=name.trim().charAt(0)||"J";$("topName").textContent=name;$("logoutBtn").style.display="block";hideNotice();await Promise.all([loadOrders(),loadSubscriptions(),loadTickets(),loadCart()]);renderPlans(allPlans)}
-async function loadCustomer(){try{const data=await request("/api/customer/me");if(!data.customer)throw new Error("ورود لازم است");await enterCustomer(data.customer);return true}catch{$("authSection").hidden=false;$("customerArea").hidden=true;$("topName").textContent="مهمان";$("logoutBtn").style.display="none";if(params.get("mode")==="register")setAuthTab("register");return false}}
+async function loadCustomer(){try{const data=await request("/api/customer/me");if(!data.customer)throw new Error("ورود لازم است");await enterCustomer(data.customer);return true}catch{clearCustomerData();if(params.get("mode")==="register")setAuthTab("register");return false}}
 $("customerPasswordForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const currentPassword=$("customerCurrentPassword").value,newPassword=$("customerNewPassword").value,confirmPassword=$("customerConfirmPassword").value;
@@ -347,7 +386,11 @@ $("backToTickets").addEventListener("click",()=>{
  $("ticketConversationCard").hidden=true;$("ticketForm").closest(".card").hidden=false;$("ticketList").closest(".card").hidden=false;activeTicketId=null;loadTickets();
 });
 
-$("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="...";try{await request("/api/customer/logout",{method:"POST",body:"{}"});location.href="/customer.html"}catch(error){button.disabled=false;button.textContent="خروج از حساب";notice("خروج انجام نشد: "+error.message)}});
+$("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="در حال خروج...";try{await request("/api/customer/logout",{method:"POST",body:"{}"});clearCustomerData();notifyAuthChange("logout");authMessage("با موفقیت از حساب خارج شدی.")}catch(error){button.disabled=false;button.textContent="خروج از حساب";notice("خروج انجام نشد: "+error.message)}});
+let lastSessionCheck=0,sessionCheckPromise=null;
+async function syncCustomerSession(){if(!isLoggedIn)return loadCustomer();if(sessionCheckPromise)return sessionCheckPromise;if(Date.now()-lastSessionCheck<2500)return true;lastSessionCheck=Date.now();sessionCheckPromise=request("/api/customer/me").then(async data=>{if(data.customer)await enterCustomer(data.customer);return true}).catch(()=>false).finally(()=>{sessionCheckPromise=null});return sessionCheckPromise}
+window.addEventListener("focus",()=>{if(isLoggedIn)syncCustomerSession()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCustomerSession()});
 async function init(){await loadPlans();await loadCustomer()}
 init();
 </script>
