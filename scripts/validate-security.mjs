@@ -476,6 +476,19 @@ for (const required of [
   'offset < 0 || offset > 10000000',
   'allowedStatuses.has(status)'
 ]) assert.ok(ownerOrderList.includes(required), `Owner order search must validate status and pagination inputs: missing ${required}`);
+const ownerOrderCancel = section(
+  'if (path.startsWith("/api/owner/orders/") && method === "PATCH")',
+  'if (path === "/api/owner/staff" && method === "GET")'
+);
+for (const required of [
+  'body.status!=="cancelled"',
+  'order.status!=="pending" || order.paid_at!==null',
+  "UPDATE orders SET status='cancelled'",
+  "ORDER_CANCELLED",
+  "ORDER_GROUP_CANCELLED",
+  "بازپرداخت واقعی باید از درگاه پرداخت انجام شود"
+]) assert.ok(ownerOrderCancel.includes(required), `Owner order management must only cancel unpaid orders and must not fake refunds: missing ${required}`);
+console.log("PASS: checkout remains pending until a real gateway confirms payment; Owner can only cancel unpaid orders");
 const ownerCustomerDirectory = section(
   'if (path === "/api/owner/customers" && method === "GET")',
   '// OWNER CUSTOMER DETAIL'
@@ -503,7 +516,9 @@ for (const required of [
   "p.quota_bytes",
   "Number(item.price_minor)",
   "Number(item.quantity)",
-  "payment_configured: false"
+  "payment_configured: false",
+  "payment_required: true",
+  "status: \"pending\""
 ]) {
   assert.ok(checkout.includes(required), `Checkout must derive the payable amount and quota from current database records: missing ${required}`);
 }
