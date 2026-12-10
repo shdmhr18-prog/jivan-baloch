@@ -33,6 +33,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Owner traffic acquisition rates are retained by effective date; historical order margin estimates use the rate effective at payment time.
 - New order lines snapshot the purchased plan quota so later plan edits do not rewrite future historical cost estimates; migration 0004 backfills legacy rows using the currently available plan quota.
 - Checkout validates safe integer arithmetic per item and for the order total, and reserves coupon usage atomically with order creation.
+- Checkout derives prices and quota from the current active plan records and the customer's server-side cart; it does not accept browser-submitted unit prices or totals. Customer order and subscription reads are scoped to the authenticated customer, and malformed order IDs return a controlled client error.
+- Regression validation now checks authoritative checkout pricing, active-plan filtering, immutable quota snapshots, customer order/subscription isolation, and ticket ownership checks.
 
 - Worker syntax, authorization checks, and inline page scripts pass GitHub Actions validation on the reimagined branch.
 
