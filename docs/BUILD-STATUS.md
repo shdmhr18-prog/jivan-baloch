@@ -9,7 +9,9 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Premium dark navy / cyan / violet public storefront.
 - Public plan cards read from `GET /api/plans`; no hard-coded sale prices in the public homepage.
 - Protocol filters for V2Ray/Xray and WireGuard.
-- Owner can create and edit plan protocol and region alongside price, quota, duration, and devices.
+- Owner can create and edit plan protocol and region alongside price, quota, duration, devices, and optional server assignment.
+- Owner has a server inventory control tab to create/update nodes, manage region/capacity/status, and bind plans to managed server records; this is inventory management only, not a live provider connection.
+- A unified original NEX PING vector mark is used across public, customer, staff, and Owner surfaces.
 - Customer registration grants a one-time 100 MiB server-side welcome-credit record, protected by a unique customer key and registration throttling.
 - Customer session endpoint returns the stored welcome-credit balance.
 - Customer panel displays the grant and explains that real traffic consumption awaits upstream integration.
@@ -21,11 +23,12 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
 
-1. **VPN provisioning:** create, extend, suspend, revoke, and fetch V2Ray/WireGuard configurations from the upstream seller panel.
-2. **Usage synchronization:** pull byte counters, update subscription usage, enforce quota/device limits, and consume the welcome-credit balance.
-3. **Payment:** payment initiation, signed callback verification, idempotent settlement, refunds, and reconciliation with the selected gateway.
-4. **Email verification and abuse controls:** verified-email flow and Cloudflare Turnstile or equivalent signup challenge.
-5. **Renewals:** renew existing subscriptions through a paid order, then update the upstream account without creating duplicate credentials.
+1. **Staging migrations:** apply `0002_catalog_and_welcome_bonus.sql` and then `0003_plan_server_binding.sql` to the isolated staging database, after reconciling migration history.
+2. **VPN provisioning:** create, extend, suspend, revoke, and fetch V2Ray/WireGuard configurations from the upstream seller panel.
+3. **Usage synchronization:** pull byte counters, update subscription usage, enforce quota/device limits, and consume the welcome-credit balance.
+4. **Payment:** payment initiation, signed callback verification, idempotent settlement, refunds, and reconciliation with the selected gateway.
+5. **Email verification and abuse controls:** verified-email flow and Cloudflare Turnstile or equivalent signup challenge.
+6. **Renewals:** renew existing subscriptions through a paid order, then update the upstream account without creating duplicate credentials.
 
 ## Required external integration inputs
 
@@ -35,7 +38,7 @@ For payment, choose the gateway and obtain its official callback/signature docum
 
 ## Safe release sequence
 
-1. Apply `migrations/0002_catalog_and_welcome_bonus.sql` to **staging only** after reviewing `docs/STAGING-MIGRATION-0002.md`.
+1. Apply migrations `0002_catalog_and_welcome_bonus.sql` and `0003_plan_server_binding.sql` to **staging only**, in order, after reviewing the migration notes.
 2. Deploy the reimagined branch to the isolated staging Worker, never Production.
 3. Test registration, duplicate-email handling, signup throttling, exactly-one welcome grant, plan filtering, Owner plan CRUD, cart, checkout-pending state, and support replies.
 4. Connect the seller-panel adapter in staging and verify create/extend/revoke/usage against a test account.
