@@ -260,6 +260,30 @@
   @media(max-width:600px){.hero-pubg-collage{height:310px;width:100%}.pubg-shot{border-radius:15px}.pubg-shot span{font-size:8px;bottom:8px;right:9px}.collage-stamp{padding:7px 9px;right:0}.collage-caption{font-size:9px;bottom:-7px}}
   @media(prefers-reduced-motion:reduce){.pubg-shot img{transition:none}}
 
+
+  /* One permanent access point for every account type */
+  .header{position:sticky;top:0;z-index:1000;background:#040a06f5;backdrop-filter:blur(12px)}
+  .head-inner{gap:12px}
+  .portal-login-stack{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex-wrap:wrap}
+  .portal-action{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;border:1px solid #d9ac3f66;border-radius:10px;background:#111b12;color:#ffe08a;font-size:10px;font-weight:850;white-space:nowrap;line-height:1.4;transition:border-color .15s,filter .15s}
+  .portal-action.portal-register{background:linear-gradient(135deg,#a7ff7a,#58ff2e 55%,#25b816);color:#07130a;border-color:transparent}
+  .portal-action.portal-owner{color:#b6ff9c;border-color:#58ff2e66}
+  .portal-action:hover{filter:brightness(1.12);border-color:#58ff2e}
+  .head-actions>.btn-primary{display:none!important}
+  @media(max-width:900px){.head-inner{gap:8px}.portal-login-stack{gap:4px}.portal-action{font-size:9px;padding:7px 8px}.nav{gap:10px}}
+  @media(max-width:650px){
+    .header{top:0}
+    .head-inner{height:auto;min-height:64px;flex-wrap:wrap;padding:8px 0;gap:7px}
+    .brand{min-width:0;flex:1}
+    .brand-tagline{font-size:7px;max-width:160px}
+    .head-actions{width:100%;margin:0;display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .portal-login-stack{min-width:0;flex:1;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+    .portal-login-stack::-webkit-scrollbar{display:none}
+    .portal-action{flex:0 0 auto;font-size:8px;padding:7px 8px}
+    .menu-btn{flex:0 0 auto}
+    .nav{top:100%;right:10px;left:10px}
+  }
+
 </style>
 </head>
 <body>
