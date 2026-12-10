@@ -164,9 +164,6 @@ assert.match(homepage, /id="planGrid"/);
 // Public onboarding and customer connection guide must remain reachable and honest.
 assert.ok(homepage.includes('href="#guide"'), "Public navigation is missing the onboarding guide link");
 assert.ok(homepage.includes('id="guide"'), "Public onboarding section is missing");
-for (const phrase of ["ساخت حساب خودت را بساز","پلن را هوشمندانه انتخاب کن","سفارش و پرداخت","راه‌اندازی و پشتیبانی"]) {
-  // Content labels are authored in Persian; validate each step by its stable ordinal instead.
-}
 for (const ordinal of ['<span>01</span>','<span>02</span>','<span>03</span>','<span>04</span>']) {
   assert.ok(homepage.includes(ordinal), `Public onboarding step missing: ${ordinal}`);
 }
