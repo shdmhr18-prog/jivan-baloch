@@ -407,6 +407,31 @@ for (const required of [
 }
 console.log("PASS: Owner expense CRUD and historical traffic-cost rates validate amounts, preserve history, and record audit/security events");
 
+const expenseWriteRoutes = section(
+  'if (path === "/api/owner/expenses" && (method === "POST" || method === "PATCH"))',
+  'if (path === "/api/owner/expenses" && method === "DELETE")'
+);
+for (const required of [
+  'typeof body.description==="string"',
+  'description.length>240',
+  'Number.isSafeInteger(amount)',
+  'UPDATE owner_expenses SET category=?,description=?,amount_minor=?,expense_date=?,updated_at=? WHERE id=? AND deleted_at IS NULL',
+  'EXPENSE_UPDATED',
+  'security_events'
+]) assert.ok(expenseWriteRoutes.includes(required), `Expense create/edit must reject malformed descriptions, validate amounts, avoid editing archived rows, and audit changes: missing ${required}`);
+const expenseArchiveRoute = section(
+  'if (path === "/api/owner/expenses" && method === "DELETE")',
+  '// OWNER SUPPORT TICKET COMMAND CENTER'
+);
+for (const required of [
+  'UPDATE owner_expenses SET deleted_at=?,updated_at=? WHERE id=? AND deleted_at IS NULL',
+  'EXPENSE_ARCHIVED',
+  'security_events',
+  'meta?.changes||0'
+]) assert.ok(expenseArchiveRoute.includes(required), `Expense archive must be soft, idempotent, and audited: missing ${required}`);
+console.log("PASS: expense descriptions have a strict 240-character limit; edits and soft archives are owner-scoped and audited");
+
+
 const checkout = section(
   'if (path === "/api/customer/checkout" && method === "POST")',
   "// CUSTOMER SUBSCRIPTIONS"
