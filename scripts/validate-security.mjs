@@ -721,7 +721,8 @@ for (const required of [
   "tickets.manage"
 ]) assert.ok(source.includes(required), `Manager support access control or audit missing: ${required}`);
 for (const required of [
-  "setInterval(refreshActiveTicket,15000)",
+  "setInterval(refreshActiveTicket,60000)",
+  '!$("view-tickets")?.classList.contains("active")',
   'ticket.status==="open"',
   'ticketConversationStatus',
   'event.data?.type==="support"',
