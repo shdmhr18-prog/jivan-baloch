@@ -1,0 +1,58 @@
+(()=>{
+"use strict";
+const apiPath="/api/owner/servers";
+const nav=document.querySelector(".nav");
+const content=document.querySelector(".content");
+if(!nav||!content||typeof api!=="function")return;
+const button=document.createElement("button");
+button.dataset.tab="servers";
+button.innerHTML='<span class="nav-icon">⌁</span>مدیریت سرورها';
+nav.insertBefore(button,nav.querySelector('[data-tab="discounts"]'));
+const section=document.createElement("section");
+section.id="tab-servers";section.className="tab";
+section.innerHTML=`
+ <div class="heading"><div class="eyebrow">NETWORK INFRASTRUCTURE</div><h1>اتاق کنترل <span>سرورها</span></h1><p>ثبت و مدیریت مقصدهای سرویس، منطقه، ظرفیت و وضعیت عملیاتی. وضعیت آنلاین در این بخش به‌معنی تست اتصال فروشنده نیست.</p></div>
+ <div class="panel"><div class="panel-head"><h2>افزودن سرور یا نود جدید</h2><span class="pill">اطلاعات غیرمحرمانه</span></div>
+ <form id="serverCreateForm" class="grid">
+  <label class="field span-6">نام نمایشی<input name="label" maxlength="100" required placeholder="مثلاً Istanbul Gaming 01"></label>
+  <label class="field span-3">منطقه<input name="region" maxlength="32" required placeholder="TR-IST"></label>
+  <label class="field span-3">ظرفیت مجاز کاربر<input name="capacity_limit" type="number" min="0" max="10000000" value="0" required></label>
+  <label class="field span-6">شناسه سرور در پنل فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128" placeholder="اختیاری"></label>
+  <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
+  <div class="span-3" style="display:flex;align-items:end"><button class="btn primary" type="submit">＋ ثبت سرور</button></div>
+ </form><div id="serverMessage" class="notice-line" aria-live="polite"></div></div>
+ <div class="panel"><div class="panel-head"><h2>فهرست زیرساخت</h2><button class="btn secondary" id="reloadServers" type="button">↻ تازه‌سازی</button></div><div id="serverList" class="table-wrap"><div class="empty">برای دریافت فهرست، تازه‌سازی را بزن.</div></div></div>
+ <div class="panel"><p class="muted">نکته امنیتی: کلید API و رمز پنل فروشنده را اینجا وارد نکن. اتصال واقعی، صدور کانفیگ و همگام‌سازی مصرف پس از دریافت مستندات رسمی فروشنده و ذخیره امن Secretها پیاده‌سازی می‌شود.</p></div>`;
+content.appendChild(section);
+const titles=document.getElementById("pageTitle");
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function statusLabel(s){return ({unconfigured:"پیکربندی‌نشده",online:"آنلاین (ثبت دستی)",offline:"خاموش",maintenance:"تعمیرات"})[s]||s;}
+async function loadServers(){
+ const box=document.getElementById("serverList");box.innerHTML='<div class="empty">در حال دریافت اطلاعات...</div>';
+ try{
+  const data=await api("/owner/servers");const rows=data.servers||[];
+  if(!rows.length){box.innerHTML='<div class="empty">هنوز سروری ثبت نشده است.</div>';return;}
+  box.innerHTML='<table><thead><tr><th>نام</th><th>منطقه</th><th>شناسه فروشنده</th><th>اشتراک‌ها</th><th>ظرفیت</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+rows.map(x=>'<tr data-server="'+esc(x.id)+'"><td><b>'+esc(x.label)+'</b></td><td>'+esc(x.region)+'</td><td>'+esc(x.provider_ref||"—")+'</td><td>'+Number(x.active_subscriptions||0)+'</td><td>'+Number(x.capacity_limit||0)+'</td><td>'+esc(statusLabel(x.status))+'</td><td><button class="btn secondary server-edit" type="button">ویرایش</button> <button class="btn danger server-off" type="button">خاموش‌کردن</button></td></tr>').join("")+'</tbody></table>';
+  box.querySelectorAll(".server-edit").forEach(b=>b.addEventListener("click",()=>editServer(rows.find(x=>x.id===b.closest("tr").dataset.server))));
+  box.querySelectorAll(".server-off").forEach(b=>b.addEventListener("click",async()=>{const x=rows.find(y=>y.id===b.closest("tr").dataset.server);if(!x)return;if(!confirm("وضعیت این سرور به خاموش تغییر کند؟"))return;try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:"offline"})});await loadServers();}catch(e){alert(e.message);}}));
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function editServer(x){
+ if(!x)return;
+ const label=prompt("نام نمایشی سرور",x.label);if(label===null)return;
+ const region=prompt("کد منطقه",x.region);if(region===null)return;
+ const capacity=prompt("ظرفیت مجاز",String(x.capacity_limit));if(capacity===null)return;
+ const status=prompt("وضعیت: unconfigured / online / offline / maintenance",x.status);if(status===null)return;
+ const provider_ref=prompt("شناسه فروشنده (بدون Secret)",x.provider_ref||"");if(provider_ref===null)return;
+ try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({label,region,capacity_limit:Number(capacity),status,provider_ref})});await loadServers();}catch(e){alert(e.message);}
+}
+document.getElementById("serverCreateForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.currentTarget;const b=f.querySelector('button[type="submit"]');b.disabled=true;
+ const fd=new FormData(f);const body=Object.fromEntries(fd.entries());body.capacity_limit=Number(body.capacity_limit);
+ try{await api("/owner/servers",{method:"POST",body:JSON.stringify(body)});f.reset();f.elements.capacity_limit.value="0";document.getElementById("serverMessage").textContent="سرور ثبت شد.";await loadServers();}
+ catch(err){document.getElementById("serverMessage").textContent=err.message;}
+ finally{b.disabled=false;}
+});
+document.getElementById("reloadServers").addEventListener("click",loadServers);
+button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));button.classList.add("active");section.classList.add("active");titles.textContent="مدیریت سرورها";loadServers();});
+})();
