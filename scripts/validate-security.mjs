@@ -66,11 +66,15 @@ assert.equal((source.match(/regionMatchesPlan\(/g) || []).length, 4,
   "Plan creation, plan update, and server update must all enforce region compatibility");
 assert.ok(source.includes("function serverSupportsProtocol(server, protocol)"),
   "Server protocol capability checks must use a shared validator");
-assert.ok(source.includes('supported_protocols TEXT NOT NULL DEFAULT'),
-  "Server protocol capability migration must define a safe empty default");
-assert.equal((source.match(/instr\(',' \|\| v\.supported_protocols/g) || []).length, 0,
-  "Protocol filtering is checked below using its explicit SQL expression");
-assert.equal((source.match(/instr\(',' \|\| v\.supported_protocols/g) || []).length, 0);
+const serverCapabilitiesMigration = fs.readFileSync("migrations/0005_server_protocol_capabilities.sql", "utf8");
+assert.ok(serverCapabilitiesMigration.includes("ALTER TABLE vpn_servers ADD COLUMN supported_protocols TEXT NOT NULL DEFAULT"));
+assert.ok(source.includes('if(keys.includes("supported_protocols"))'));
+assert.ok(source.includes("serverSupportsProtocol(assignedServer, protocol)"));
+assert.ok(source.includes("serverSupportsProtocol(assignedServer, nextProtocol)"));
+assert.equal((source.match(/instr\(',' \|\| v\.supported_protocols \|\| ',', ',' \|\| p\.protocol \|\| ',\) > 0/g) || []).length, 4,
+  "Public catalog, cart listing, cart addition, and checkout must enforce server protocol capability");
+assert.ok(ownerServers.includes('name="supported_protocols"'));
+assert.ok(ownerServers.includes('fd.getAll("supported_protocols")'));
 assert.ok(ownerServers.includes('api("/owner/plans")'));
 assert.ok(ownerServers.includes('id="serverPlanSelect"'));
 assert.ok(ownerServers.includes('id="serverAssignSelect"'));
