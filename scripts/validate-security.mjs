@@ -461,6 +461,7 @@ for (const required of [
   'revokedOtherSessions: true'
 ]) assert.ok(ownerPasswordChange.includes(required), `Owner password change must preserve the current session, revoke others, and audit: missing ${required}`);
 assert.ok(source.includes('WHERE token_hash = ? AND expires_at > ?'), "Owner sessions must be checked against their expiry");
+assert.ok(source.includes("EXISTS (SELECT 1 FROM owner_account WHERE singleton_id = 1)"), "Owner sessions must be tied to the one configured Owner account");
 console.log("PASS: all Owner API routes share the session gate; logout revokes its session and password changes revoke other sessions");
 
 
