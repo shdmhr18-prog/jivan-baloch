@@ -390,6 +390,8 @@ $("backToTickets").addEventListener("click",()=>{
 $("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="در حال خروج...";try{await request("/api/customer/logout",{method:"POST",body:"{}"});clearCustomerData();notifyAuthChange("logout");authMessage("با موفقیت از حساب خارج شدی.")}catch(error){button.disabled=false;button.textContent="خروج از حساب";notice("خروج انجام نشد: "+error.message)}});
 let lastSessionCheck=0,sessionCheckPromise=null;
 async function syncCustomerSession(){if(!isLoggedIn)return loadCustomer();if(sessionCheckPromise)return sessionCheckPromise;if(Date.now()-lastSessionCheck<2500)return true;lastSessionCheck=Date.now();sessionCheckPromise=request("/api/customer/me").then(async data=>{if(data.customer)await enterCustomer(data.customer);return true}).catch(()=>false).finally(()=>{sessionCheckPromise=null});return sessionCheckPromise}
+try{const publicUpdates=new BroadcastChannel("nexping-public-updates");publicUpdates.addEventListener("message",event=>{if(event.data?.type==="catalog"){loadPlans();if(isLoggedIn)loadCart()}if(event.data?.type==="settings"){} })}catch{}
+window.addEventListener("storage",event=>{if(event.key==="nexping_public_update_event"){try{const update=JSON.parse(event.newValue||"{}");if(update.type==="catalog"){loadPlans();if(isLoggedIn)loadCart()}}catch{}}});
 window.addEventListener("focus",()=>{if(isLoggedIn)syncCustomerSession()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCustomerSession()});
 async function init(){await loadPlans();await loadCustomer()}
