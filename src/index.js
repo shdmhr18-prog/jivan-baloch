@@ -1263,7 +1263,9 @@ export default {
     if (path.startsWith("/api/customer/orders/") && method === "GET") {
       const customer = await customerAuth(request, env);
       if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
-      const groupId = decodeURIComponent(path.slice("/api/customer/orders/".length));
+      let groupId;
+      try { groupId = decodeURIComponent(path.slice("/api/customer/orders/".length)); }
+      catch { return json({ success: false, message: "شناسه سفارش نامعتبر است" }, 400); }
       if (!groupId || groupId.includes("/")) return json({ success: false, message: "شناسه سفارش نامعتبر است" }, 400);
       try {
         await env.DB.prepare(`
