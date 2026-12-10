@@ -415,6 +415,24 @@ assert.ok(checkout.includes("Number.isSafeInteger(item.lineTotal)"), "Checkout m
 assert.ok(checkout.includes("Number.isSafeInteger(item.quantity)"), "Checkout must validate each cart quantity server-side");
 assert.ok(checkout.includes("Number.isSafeInteger(baseTotal)"), "Checkout must validate the aggregate order total");
 
+// Checkout is priced from the server-owned cart and current active catalog, never from browser-supplied amounts.
+for (const required of [
+  "FROM customer_cart_items ci",
+  "JOIN plans p ON p.id = ci.plan_id",
+  "WHERE ci.customer_id = ? AND p.is_active = 1",
+  "AS price_minor",
+  "p.quota_bytes",
+  "Number(item.price_minor)",
+  "Number(item.quantity)",
+  "payment_configured: false"
+]) {
+  assert.ok(checkout.includes(required), `Checkout must derive the payable amount and quota from current database records: missing ${required}`);
+}
+assert.ok(!/checkoutBody\\.(?:items|total|unit_price|unitPrice)/.test(checkout),
+  "Checkout must not accept item prices or totals supplied by the browser");
+assert.ok(checkout.includes("WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"),
+  "Checkout must clear the cart only after the server-side order group exists");
+
 const quotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
 assert.ok(quotaMigration.includes("ADD COLUMN quota_bytes INTEGER NOT NULL DEFAULT 0"), "Order-line quota snapshot migration is missing");
 assert.ok(quotaMigration.includes("UPDATE customer_order_group_items"), "Legacy order-line quota backfill is missing");
