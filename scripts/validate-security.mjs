@@ -757,7 +757,7 @@ for (const required of [
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
   'loginLimitKey(request, email, "OWNER")'
 ]) assert.ok(ownerLoginThrottle.includes(required), `Owner login IP/email throttling missing: ${required}`);
-const staffLoginThrottle = section('// STAFF LOGIN', '// STAFF LOGOUT');
+const staffLoginThrottle = section('// STAFF LOGIN', '// STAFF PASSWORD CHANGE (MANAGER OR ADMIN)');
 for (const required of [
   'STAFF_LOGIN_IP',
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
