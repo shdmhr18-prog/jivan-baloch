@@ -355,7 +355,7 @@ export default {
       try {
         const result = await env.DB.prepare(`
           SELECT p.id, p.title, p.description, p.duration_days,
-            p.quota_bytes, p.device_limit, p.protocol, p.region_code,
+            p.quota_bytes, p.device_limit, p.protocol, p.region_code, p.server_id,
             CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
               AND (r.ends_at IS NULL OR r.ends_at>?)
               THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
@@ -3599,7 +3599,7 @@ export default {
       try {
         const result = await env.DB.prepare(`
           SELECT p.id, p.title, p.description, p.duration_days, p.quota_bytes,
-            p.device_limit, p.protocol, p.region_code,
+            p.device_limit, p.protocol, p.region_code, p.server_id,
             p.price_minor, p.currency, p.is_active, p.sort_order,
             r.special_price_minor, r.auto_discount_percent, r.starts_at AS price_starts_at,
             r.ends_at AS price_ends_at, COALESCE(r.is_active,0) AS price_rule_active
@@ -3700,10 +3700,12 @@ export default {
       const deviceLimit = Number(body.device_limit), price = Number(body.price_minor);
       const protocol = String(body.protocol || "V2RAY").trim().toUpperCase();
       const regionCode = String(body.region_code || "GLOBAL").trim().toUpperCase();
+      const serverId = body.server_id === "" || body.server_id == null ? null : String(body.server_id).trim();
       const sortOrder = body.sort_order === undefined || body.sort_order === "" ? 0 : Number(body.sort_order);
       if (!title) return json({ success: false, message: "نام پلن الزامی است" }, 400);
       if (!["V2RAY", "WIREGUARD"].includes(protocol)) return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
       if (!/^[A-Z0-9_-]{2,32}$/.test(regionCode)) return json({ success: false, message: "کد منطقه پلن معتبر نیست" }, 400);
+      if (serverId && (serverId.length > 128 || serverId.includes("/"))) return json({ success: false, message: "شناسه سرور معتبر نیست" }, 400);
       if (!Number.isInteger(duration) || duration < 1 || duration > 3650) return json({ success: false, message: "مدت پلن نامعتبر است" }, 400);
       if (!Number.isFinite(quotaGb) || quotaGb <= 0 || quotaGb > 100000) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
       if (!Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 100) return json({ success: false, message: "محدودیت دستگاه نامعتبر است" }, 400);
@@ -3713,14 +3715,15 @@ export default {
       if (!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0) return json({ success: false, message: "حجم واردشده بیش از حد مجاز است" }, 400);
       const planId = crypto.randomUUID(), timestamp = now();
       try {
-        const detail = JSON.stringify({ planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price });
+        if (serverId && !(await env.DB.prepare("SELECT id FROM vpn_servers WHERE id=?").bind(serverId).first())) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
+        const detail = JSON.stringify({ planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price, serverId });
         const results = await env.DB.batch([
           env.DB.prepare(`
             INSERT INTO plans
               (id, title, description, duration_days, quota_bytes, device_limit,
-               protocol, region_code, price_minor, currency, is_active, sort_order, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
-          `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, protocol, regionCode, price, sortOrder, timestamp, timestamp),
+               protocol, region_code, server_id, price_minor, currency, is_active, sort_order, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
+          `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, protocol, regionCode, serverId, price, sortOrder, timestamp, timestamp),
           env.DB.prepare(`
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, 'OWNER', 'PLAN_CREATED', ? WHERE changes() = 1
@@ -3728,7 +3731,7 @@ export default {
         ]);
         if (Number(results?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "ساخت پلن انجام نشد" }, 409);
-        return json({ success: true, plan: { id: planId, title, duration_days: duration, quota_bytes: quotaBytes, device_limit: deviceLimit, protocol, region_code: regionCode, price_minor: price, currency: "TOMAN", is_active: 1, sort_order: sortOrder } }, 201);
+        return json({ success: true, plan: { id: planId, title, duration_days: duration, quota_bytes: quotaBytes, device_limit: deviceLimit, protocol, region_code: regionCode, server_id: serverId, price_minor: price, currency: "TOMAN", is_active: 1, sort_order: sortOrder } }, 201);
       } catch (error) {
         console.error("Plan creation:", error);
         return json({ success: false, message: "ساخت پلن انجام نشد" }, 500);
@@ -3750,7 +3753,7 @@ export default {
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
-      const allowed = ["title", "description", "duration_days", "quota_gb", "device_limit", "price_minor", "is_active", "sort_order", "protocol", "region_code"];
+      const allowed = ["title", "description", "duration_days", "quota_gb", "device_limit", "price_minor", "is_active", "sort_order", "protocol", "region_code", "server_id"];
       const supplied = allowed.filter(key => Object.prototype.hasOwnProperty.call(body, key));
       if (!supplied.length) return json({ success: false, message: "No changes supplied" }, 400);
       const updates = [], values = [], changes = {};
@@ -3782,6 +3785,12 @@ export default {
         const v = String(body.region_code || "").trim().toUpperCase();
         if (!/^[A-Z0-9_-]{2,32}$/.test(v)) return json({ success: false, message: "کد منطقه پلن معتبر نیست" }, 400);
         updates.push("region_code=?"); values.push(v); changes.region_code = v;
+      }
+      if (supplied.includes("server_id")) {
+        const v = body.server_id === "" || body.server_id == null ? null : String(body.server_id).trim();
+        if (v !== null && (v.length > 128 || v.includes("/"))) return json({ success: false, message: "شناسه سرور معتبر نیست" }, 400);
+        if (v !== null && !(await env.DB.prepare("SELECT id FROM vpn_servers WHERE id=?").bind(v).first())) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
+        updates.push("server_id=?"); values.push(v); changes.server_id = v;
       }
       if (supplied.includes("device_limit")) {
         const v = Number(body.device_limit);
