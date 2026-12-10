@@ -75,6 +75,11 @@ assert.equal(source.split("instr(',' || v.supported_protocols || ',', ',' || p.p
   "Public catalog, cart listing, cart addition, and checkout must enforce server protocol capability");
 assert.ok(ownerServers.includes('name="supported_protocols"'));
 assert.ok(ownerServers.includes('fd.getAll("supported_protocols")'));
+assert.ok(source.includes('nextStatus === "online" && nextProtocols.length === 0'));
+assert.ok(source.includes("SELECT COUNT(*) AS total FROM subscriptions WHERE server_id=? AND status='active'"));
+assert.ok(source.includes("activeCount > changes.capacity_limit"));
+assert.ok(ownerServers.includes("اشتراک فعال / سقف"));
+assert.ok(ownerServers.includes("عدد صفر یعنی سقف تعریف نشده است."));
 assert.ok(ownerServers.includes('api("/owner/plans")'));
 assert.ok(ownerServers.includes('id="serverPlanSelect"'));
 assert.ok(ownerServers.includes('id="serverAssignSelect"'));
