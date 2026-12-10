@@ -80,7 +80,7 @@
 <header><div class="wrap nav">
 <a class="brand" href="#"><span class="brandmark"><img src="/nex-ping-mark.svg" alt="NEX PING"></span><span>NEX PING<small>THE NEXT LEVEL OF CONNECTION</small></span></a>
 <nav class="links"><a href="#network">شبکه ما</a><a href="#protocols">پروتکل‌ها</a><a href="#plans">پلن‌ها</a><a href="#dashboard">پنل مشتری</a><a href="#guide">راهنما</a><a href="#faq">سوالات</a></nav>
-<div class="nav-actions"><a class="btn" href="/customer.html">ورود مشتری / سبد خرید</a><a class="btn primary" href="#plans">انتخاب سرویس ↗</a></div>
+<div class="nav-actions"><a class="btn" id="customerAccessLink" href="/customer.html">ورود مشتری / سبد خرید</a><a class="btn primary" href="#plans">انتخاب سرویس ↗</a></div>
 </div></header>
 <main>
 <section class="wrap hero">
@@ -194,6 +194,25 @@ async function loadSiteSettings(){
   if(settings.hero_secondary_text)document.getElementById("heroSecondaryText").textContent=settings.hero_secondary_text;
  }catch(error){}
 }
+async function syncCustomerAccess(){
+ const link=document.getElementById("customerAccessLink");if(!link)return;
+ try{
+  const response=await fetch("/api/customer/me",{credentials:"same-origin",headers:{Accept:"application/json"}});
+  const data=await response.json();
+  if(response.ok&&data.success&&data.customer){link.textContent="پنل مشتری من · "+(data.customer.display_name||data.customer.email||"حساب من");link.href="/customer.html"}
+  else{link.textContent="ورود مشتری / سبد خرید";link.href="/customer.html"}
+ }catch(error){link.textContent="ورود مشتری / سبد خرید";link.href="/customer.html"}
+}
+try{
+ if("BroadcastChannel" in window){
+  const customerAuthChannel=new BroadcastChannel("nexping-customer-auth");
+  customerAuthChannel.addEventListener("message",event=>{if(event.data?.type==="login"||event.data?.type==="logout")syncCustomerAccess()});
+ }
+}catch{}
+window.addEventListener("storage",event=>{if(event.key==="nexping_customer_auth_event")syncCustomerAccess()});
+window.addEventListener("focus",syncCustomerAccess);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCustomerAccess()});
+syncCustomerAccess();
 loadPlans();
 loadSiteSettings();
 </script>
