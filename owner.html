@@ -1418,7 +1418,7 @@ async function changeOwnerTicketStatus(status){
  const button=status==="closed"?$("closeTicket"):$("reopenTicket");button.disabled=true;
  try{
   const result=await api("/owner/tickets/"+encodeURIComponent(selectedTicketId),{method:"PATCH",body:JSON.stringify({status})});
-  toast(result.message||"وضعیت تیکت تغییر کرد.");
+  toast(result.message||"وضعیت تیکت تغییر کرد.");notifyPublicSiteChange("support");
   await openOwnerTicket(selectedTicketId);await loadTickets(ticketOffset);
  }catch(error){toast(error.message,false);}finally{button.disabled=false;}
 }
@@ -1429,7 +1429,7 @@ $("ticketReplyForm").addEventListener("submit",async event=>{
  const button=$("sendTicketReply");button.disabled=true;
  try{
   await api("/owner/tickets/"+encodeURIComponent(selectedTicketId)+"/messages",{method:"POST",body:JSON.stringify({body:message})});
-  $("ticketReply").value="";toast("پاسخ برای مشتری ارسال شد.");
+  $("ticketReply").value="";toast("پاسخ برای مشتری ارسال شد.");notifyPublicSiteChange("support");
   await openOwnerTicket(selectedTicketId);await loadTickets(ticketOffset);
  }catch(error){toast(error.message,false);}finally{button.disabled=false;}
 });
