@@ -11,12 +11,12 @@ nav.insertBefore(button,nav.querySelector('[data-tab="discounts"]'));
 const section=document.createElement("section");
 section.id="tab-servers";section.className="tab";
 section.innerHTML=`
- <div class="heading"><div class="eyebrow">NETWORK INFRASTRUCTURE</div><h1>اتاق کنترل <span>سرورها</span></h1><p>ثبت و مدیریت مقصدهای سرویس، منطقه، ظرفیت هدف و وضعیت دستی. ظرفیت هنوز محدودیت اتصال واقعی اعمال نمی‌کند و وضعیت آنلاین به‌معنی تست اتصال فروشنده نیست.</p></div>
+ <div class="heading"><div class="eyebrow">NETWORK INFRASTRUCTURE</div><h1>اتاق کنترل <span>سرورها</span></h1><p>ثبت و مدیریت مقصدهای سرویس، منطقه، ظرفیت اشتراک فعال و وضعیت دستی. سقف ظرفیت در کنترل مالک بررسی می‌شود؛ وضعیت آنلاین به‌معنی تست زنده اتصال فروشنده نیست.</p></div>
  <div class="panel"><div class="panel-head"><h2>افزودن سرور یا نود جدید</h2><span class="pill">اطلاعات غیرمحرمانه</span></div>
  <form id="serverCreateForm" class="grid">
   <label class="field span-6">نام نمایشی<input name="label" maxlength="100" required placeholder="مثلاً Istanbul Gaming 01"></label>
   <label class="field span-3">منطقه<input name="region" maxlength="32" required placeholder="TR-IST"></label>
-  <label class="field span-3">ظرفیت هدف (کاربر)<input name="capacity_limit" type="number" min="0" max="10000000" value="0" required></label>
+  <label class="field span-3">سقف اشتراک فعال<input name="capacity_limit" type="number" min="0" max="10000000" value="0" required><small>عدد صفر یعنی سقف تعریف نشده است.</small></label>
   <label class="field span-6">شناسه سرور در پنل فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128" placeholder="اختیاری"></label>
   <label class="field span-6">پروتکل‌های پشتیبانی‌شده<select name="supported_protocols" multiple size="2"><option value="V2RAY">V2Ray / Xray</option><option value="WIREGUARD">WireGuard</option></select><small>برای انتخاب چند مورد، از Ctrl یا لمس چندگانه استفاده کن.</small></label>
   <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
@@ -33,7 +33,7 @@ async function loadServers(){
  try{
   const data=await api("/owner/servers");const rows=data.servers||[];
   if(!rows.length){box.innerHTML='<div class="empty">هنوز سروری ثبت نشده است.</div>';return;}
-  box.innerHTML='<table><thead><tr><th>نام</th><th>منطقه</th><th>شناسه فروشنده</th><th>اشتراک‌ها</th><th>ظرفیت</th><th>پروتکل‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+rows.map(x=>'<tr data-server="'+esc(x.id)+'"><td><b>'+esc(x.label)+'</b></td><td>'+esc(x.region)+'</td><td>'+esc(x.provider_ref||"—")+'</td><td>'+Number(x.active_subscriptions||0)+'</td><td>'+Number(x.capacity_limit||0)+'</td><td>'+esc((x.supported_protocols||'').split(',').filter(Boolean).join(' / ')||'ثبت‌نشده')+'</td><td>'+esc(statusLabel(x.status))+'</td><td><button class="btn secondary server-edit" type="button">ویرایش</button> <button class="btn danger server-off" type="button">خاموش‌کردن</button></td></tr>').join("")+'</tbody></table>';
+  box.innerHTML='<table><thead><tr><th>نام</th><th>منطقه</th><th>شناسه فروشنده</th><th>اشتراک‌ها</th><th>اشتراک فعال / سقف</th><th>پروتکل‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+rows.map(x=>'<tr data-server="'+esc(x.id)+'"><td><b>'+esc(x.label)+'</b></td><td>'+esc(x.region)+'</td><td>'+esc(x.provider_ref||"—")+'</td><td>'+Number(x.active_subscriptions||0)+'</td><td>'+Number(x.active_subscriptions||0)+' / '+(Number(x.capacity_limit||0)>0?Number(x.capacity_limit):'بدون سقف')+'</td><td>'+esc((x.supported_protocols||').split(',').filter(Boolean).join(' / ')||'ثبت‌نشده')+'</td><td>'+esc(statusLabel(x.status))+'</td><td><button class="btn secondary server-edit" type="button">ویرایش</button> <button class="btn danger server-off" type="button">خاموش‌کردن</button></td></tr>').join("")+'</tbody></table>';
   box.querySelectorAll(".server-edit").forEach(b=>b.addEventListener("click",()=>editServer(rows.find(x=>x.id===b.closest("tr").dataset.server))));
   box.querySelectorAll(".server-off").forEach(b=>b.addEventListener("click",async()=>{const x=rows.find(y=>y.id===b.closest("tr").dataset.server);if(!x)return;if(!confirm("وضعیت این سرور به خاموش تغییر کند؟"))return;try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:"offline"})});await loadServers();await loadPlanBindings();}catch(e){alert(e.message);}}));
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
