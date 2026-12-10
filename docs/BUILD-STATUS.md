@@ -10,6 +10,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Public plan cards read from `GET /api/plans`; no hard-coded sale prices in the public homepage.
 - Protocol filters for V2Ray/Xray and WireGuard.
 - Owner can create and edit plan protocol and region alongside price, quota, duration, devices, and optional server assignment.
+- Owner command center includes staff role hierarchy and configurable permissions: the single Owner creates Managers, Managers create their own Admins, Admins cannot create or promote staff; Owner can change permissions, block/reactivate staff, and revoke sessions.
 - Owner has a server inventory control tab to create/update nodes, manage region/capacity/status, and bind plans to managed server records; this is inventory management only, not a live provider connection.
 - A unified original NEX PING vector mark is used across public, customer, staff, and Owner surfaces.
 - Customer registration grants a one-time 100 MiB server-side welcome-credit record, protected by a unique customer key and registration throttling.
