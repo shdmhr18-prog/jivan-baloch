@@ -79,3 +79,13 @@ button,input,select,textarea{font-family:inherit}
  #customerArea>.nav .nav-icon{display:none}
  #customerArea>.notice,#customerArea>.welcome-credit,#customerArea>main{grid-column:1;grid-row:auto}
 }
+
+/* Compact role-based portal access menu in the public header */
+.nav-actions{display:flex;align-items:center;gap:10px}
+.portal-access{position:relative}
+.portal-access>summary{list-style:none;cursor:pointer;white-space:nowrap}
+.portal-access>summary::-webkit-details-marker{display:none}
+.portal-access-menu{position:absolute;z-index:60;top:calc(100% + 10px);right:0;min-width:210px;padding:8px;display:grid;gap:5px;background:#171717;border:1px solid #806a43;border-radius:14px;box-shadow:0 18px 45px #000b}
+.portal-access-menu a{display:block;padding:11px 12px;border-radius:9px;color:#f4f0e7;text-decoration:none;font-weight:700}
+.portal-access-menu a:hover{background:#c9a96e20;color:#ead8ae}
+@media(max-width:640px){.nav-actions{gap:6px}.portal-access>summary{font-size:11px;padding:9px 10px}.portal-access-menu{right:auto;left:0}}
