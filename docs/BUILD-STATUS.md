@@ -14,6 +14,9 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Owner has a server inventory control tab to create/update nodes, manage region/capacity-target/status, and bind plans to managed server records; capacity is metadata only and this is not a live provider connection.
 - A unified original NEX PING vector mark is used across public, customer, staff, and Owner surfaces.
 - Customer registration grants a one-time 100 MiB server-side welcome-credit record, protected by a unique customer key and registration throttling.
+- Customer account access uses one email/password identity and an HttpOnly, Secure, SameSite=Strict cookie scoped to the whole site; session records are checked server-side for expiry, revocation, and active account status.
+- Customer login and logout state synchronizes across open site tabs with BroadcastChannel and a non-sensitive localStorage event; the public homepage account link reflects the current session.
+- Customer panel revalidates the session when the page regains focus or visibility, and clears account UI when the server reports an expired/revoked session.
 - Customer session endpoint returns the stored welcome-credit balance.
 - Customer panel displays the grant and explains that real traffic consumption awaits upstream integration.
 - Fixed customer ticket replies to send the API's expected `body` field.
