@@ -64,6 +64,13 @@ assert.ok(source.includes('TURKEY: "TR"') && source.includes('GERMANY: "DE"') &&
   "Known catalog regions must map to their server location prefixes");
 assert.equal((source.match(/regionMatchesPlan\(/g) || []).length, 4,
   "Plan creation, plan update, and server update must all enforce region compatibility");
+assert.ok(source.includes("function serverSupportsProtocol(server, protocol)"),
+  "Server protocol capability checks must use a shared validator");
+assert.ok(source.includes('supported_protocols TEXT NOT NULL DEFAULT'),
+  "Server protocol capability migration must define a safe empty default");
+assert.equal((source.match(/instr\(',' \|\| v\.supported_protocols/g) || []).length, 0,
+  "Protocol filtering is checked below using its explicit SQL expression");
+assert.equal((source.match(/instr\(',' \|\| v\.supported_protocols/g) || []).length, 0);
 assert.ok(ownerServers.includes('api("/owner/plans")'));
 assert.ok(ownerServers.includes('id="serverPlanSelect"'));
 assert.ok(ownerServers.includes('id="serverAssignSelect"'));
