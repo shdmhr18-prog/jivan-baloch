@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#080d18">
 <link rel="icon" type="image/svg+xml" href="/nex-ping-mark.svg">
 <title>پنل مشتری | NEX PING</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+
 <style>
 :root{--bg:#070c16;--panel:#101a2b;--panel2:#142238;--line:#263b56;--cyan:#45e6e2;--blue:#718fff;--purple:#a77aff;--text:#f2f6ff;--muted:#91a4bc;--green:#57e6a5;--red:#ff718c;--amber:#ffd27a}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0%,#17446644,transparent 35%),radial-gradient(ellipse at 0% 80%,#37245b25,transparent 35%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
@@ -102,6 +102,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#183e7655,transparent 38%),rad
 
 </style>
  <link rel="stylesheet" href="/nex-ping-theme.css?v=3">
+<link rel="stylesheet" href="/nex-ping-refresh.css?v=1">
 </head>
 <body>
 <div class="shell">
@@ -404,7 +405,7 @@ async function openTicket(id,{silent=false}={}){
 }
 let ticketRefreshInFlight=false;
  async function refreshActiveTicket(){
-  if(!isLoggedIn||!activeTicketId||document.hidden||ticketRefreshInFlight)return;
+  if(!isLoggedIn||!activeTicketId||document.hidden||ticketRefreshInFlight||!$("view-tickets")?.classList.contains("active"))return;
   ticketRefreshInFlight=true;
   try{const id=activeTicketId;await openTicket(id,{silent:true});await loadTickets()}
   finally{ticketRefreshInFlight=false}
@@ -440,7 +441,7 @@ try{const publicUpdates=new BroadcastChannel("nexping-public-updates");publicUpd
 window.addEventListener("storage",event=>{if(event.key==="nexping_public_update_event"){try{const update=JSON.parse(event.newValue||"{}");if(update.type==="catalog"){loadPlans();if(isLoggedIn)loadCart()}if(update.type==="support"&&isLoggedIn){loadTickets();refreshActiveTicket()}}catch{}}});
 window.addEventListener("focus",()=>{if(isLoggedIn){syncCustomerSession();refreshActiveTicket()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isLoggedIn){syncCustomerSession();refreshActiveTicket()}});
- setInterval(refreshActiveTicket,15000);
+ setInterval(refreshActiveTicket,60000);
 async function init(){await loadPlans();await loadCustomer()}
 init();
 </script>
