@@ -994,12 +994,21 @@ export default {
         }
 
         const timestamp = now();
-        const baseItems = items.map(item => ({
-          ...item,
-          unitPrice: Number(item.price_minor),
-          lineTotal: Number(item.price_minor) * Number(item.quantity),
-          discountShare: 0
-        }));
+        const baseItems = items.map(item => {
+          const unitPrice = Number(item.price_minor);
+          const quantity = Number(item.quantity);
+          const lineTotal = unitPrice * quantity;
+          return { ...item, unitPrice, quantity, lineTotal, discountShare: 0 };
+        });
+        // Validate every line as well as the aggregate. A safe aggregate check alone
+        // is not sufficient if an individual multiplication has already overflowed.
+        if (baseItems.some(item =>
+          !Number.isSafeInteger(item.unitPrice) || item.unitPrice < 0 ||
+          !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 20 ||
+          !Number.isSafeInteger(item.lineTotal) || item.lineTotal < 0
+        )) {
+          return json({ success: false, message: "مبلغ یا تعداد یکی از اقلام سفارش معتبر نیست" }, 409);
+        }
         const baseTotal = baseItems.reduce((sum, item) => sum + item.lineTotal, 0);
         if (!Number.isSafeInteger(baseTotal) || baseTotal < 0) {
           return json({ success: false, message: "مبلغ سفارش معتبر نیست" }, 409);
