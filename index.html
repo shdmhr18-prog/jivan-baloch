@@ -182,6 +182,37 @@ async function loadSiteSettings(){
   const response=await fetch("/api/site-settings",{credentials:"same-origin",headers:{Accept:"application/json"}});
   const data=await response.json();if(!response.ok||data.success!==true)return;
   const settings=data.settings||{};
+  if(settings.site_title)document.title=settings.site_title;
+  const sectionRules=[
+   ["features_enabled",".features"],
+   ["network_enabled","#locations"],
+   ["plans_enabled","#plans"],
+   ["games_enabled","#games"],
+   ["faq_enabled","#faq"]
+  ];
+  for(const [key,selector] of sectionRules){
+   const section=document.querySelector(selector);
+   if(section) {
+    const visible=settings[key]!=="false";
+    section.hidden=!visible;
+    if(section.id)document.querySelectorAll('a[href="#'+section.id+'"]').forEach(link=>link.hidden=!visible);
+   }
+  }
+  const promoEnabled=settings.promo_enabled==="true"&&Boolean(settings.promo_text);
+  let promo=document.getElementById("ownerPromoBar");
+  if(promoEnabled){
+   if(!promo){
+    promo=document.createElement("div");promo.id="ownerPromoBar";promo.className="announcement";
+    const content=document.createElement("div");content.className="wrap";
+    const link=document.createElement("a");link.id="ownerPromoLink";link.style.color="inherit";link.style.fontWeight="800";
+    content.appendChild(link);promo.appendChild(content);
+    const anchor=document.getElementById("announcementBar");
+    anchor.insertAdjacentElement("afterend",promo);
+   }
+   const link=document.getElementById("ownerPromoLink");
+   link.textContent=settings.promo_text;
+   link.href=settings.promo_link||"#plans";
+  }else if(promo){promo.remove();}
   if(settings.announcement_enabled==="true"&&settings[NEX_CUSTOM_ANNOUNCEMENT]){
    document.getElementById("announcementText").textContent=settings[NEX_CUSTOM_ANNOUNCEMENT];
    document.getElementById("announcementBar").hidden=false;
