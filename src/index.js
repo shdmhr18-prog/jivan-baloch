@@ -355,7 +355,7 @@ export default {
       try {
         const result = await env.DB.prepare(`
           SELECT p.id, p.title, p.description, p.duration_days,
-            p.quota_bytes, p.device_limit, p.protocol, p.region_code, p.server_id,
+            p.quota_bytes, p.device_limit, p.protocol, p.region_code,
             CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
               AND (r.ends_at IS NULL OR r.ends_at>?)
               THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
@@ -3530,7 +3530,7 @@ export default {
       try {
         const result = await env.DB.prepare(`
           SELECT p.id, p.title, p.description, p.duration_days, p.quota_bytes,
-            p.device_limit, p.protocol, p.region_code, p.server_id,
+            p.device_limit, p.protocol, p.region_code,
             p.price_minor, p.currency, p.is_active, p.sort_order,
             r.special_price_minor, r.auto_discount_percent, r.starts_at AS price_starts_at,
             r.ends_at AS price_ends_at, COALESCE(r.is_active,0) AS price_rule_active
