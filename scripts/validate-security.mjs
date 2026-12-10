@@ -71,7 +71,7 @@ assert.ok(serverCapabilitiesMigration.includes("ALTER TABLE vpn_servers ADD COLU
 assert.ok(source.includes('if(keys.includes("supported_protocols"))'));
 assert.ok(source.includes("serverSupportsProtocol(assignedServer, protocol)"));
 assert.ok(source.includes("serverSupportsProtocol(assignedServer, nextProtocol)"));
-assert.equal((source.match(/instr\(',' \|\| v\.supported_protocols \|\| ',', ',' \|\| p\.protocol \|\| ',\) > 0/g) || []).length, 4,
+assert.equal(source.split("instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0").length - 1, 4,
   "Public catalog, cart listing, cart addition, and checkout must enforce server protocol capability");
 assert.ok(ownerServers.includes('name="supported_protocols"'));
 assert.ok(ownerServers.includes('fd.getAll("supported_protocols")'));
