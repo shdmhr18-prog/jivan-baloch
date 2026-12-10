@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="t d">
-<title id="t">NEX PING emblem</title><desc id="d">A chrome N X monogram orbiting a glowing global network in cyan and violet.</desc>
+<title id="t">NEX PING emblem</title><desc id="d">A champagne-gold N X monogram orbiting a warm charcoal global network.</desc>
 <defs>
- <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#9cefff"/><stop offset=".58" stop-color="#627eae"/><stop offset=".82" stop-color="#e7edff"/><stop offset="1" stop-color="#8d7cff"/></linearGradient>
- <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#45f4ff"/><stop offset=".52" stop-color="#338eff"/><stop offset="1" stop-color="#b34cff"/></linearGradient>
- <radialGradient id="planet"><stop stop-color="#1b5b91"/><stop offset=".68" stop-color="#0b1c3c"/><stop offset="1" stop-color="#050b1b"/></radialGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#f1dfb8"/><stop offset=".58" stop-color="#a88750"/><stop offset=".82" stop-color="#fff0cf"/><stop offset="1" stop-color="#80643a"/></linearGradient>
+ <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2d69b"/><stop offset=".52" stop-color="#c49b58"/><stop offset="1" stop-color="#8d6a36"/></linearGradient>
+ <radialGradient id="planet"><stop stop-color="#51432d"/><stop offset=".68" stop-color="#211d17"/><stop offset="1" stop-color="#0b0b0c"/></radialGradient>
  <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<circle cx="80" cy="76" r="52" fill="url(#planet)" stroke="#57dcff" stroke-opacity=".5" stroke-width="1.5"/>
-<path d="M37 73c13-23 42-38 70-30M36 87c23 17 58 16 87-3M80 24c-17 16-23 39-18 60 3 15 11 27 19 43M83 25c15 17 21 40 15 61-3 15-10 27-18 41" fill="none" stroke="#52dfff" stroke-opacity=".34" stroke-width="1.5"/>
+<circle cx="80" cy="76" r="52" fill="url(#planet)" stroke="#d7bd88" stroke-opacity=".5" stroke-width="1.5"/>
+<path d="M37 73c13-23 42-38 70-30M36 87c23 17 58 16 87-3M80 24c-17 16-23 39-18 60 3 15 11 27 19 43M83 25c15 17 21 40 15 61-3 15-10 27-18 41" fill="none" stroke="#bfa06a" stroke-opacity=".34" stroke-width="1.5"/>
 <path d="M16 91C34 139 106 151 142 91c9-15 9-33 1-47" fill="none" stroke="url(#neon)" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/>
-<path d="M22 54C47 6 115 2 145 48" fill="none" stroke="#50eaff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
-<path d="M38 40h17l28 39 25-39h17L91 91l34 37h-19L80 96l-27 32H35l36-42z" fill="#030b1a" opacity=".8"/>
-<path d="M35 37h17l28 39 25-39h18L89 88l34 39h-19L80 96l-27 31H35l36-42z" fill="url(#metal)" stroke="#75eaff" stroke-width="1.8" stroke-linejoin="round" filter="url(#glow)"/>
-<path d="M17 92c-2-9-1-18 3-27M142 45l7-9" stroke="#d7a4ff" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
-<circle cx="19" cy="64" r="4" fill="#a96cff"/><circle cx="148" cy="36" r="4" fill="#63f5ff" filter="url(#glow)"/>
+<path d="M22 54C47 6 115 2 145 48" fill="none" stroke="#ead8ae" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
+<path d="M38 40h17l28 39 25-39h17L91 91l34 37h-19L80 96l-27 32H35l36-42z" fill="#090909" opacity=".8"/>
+<path d="M35 37h17l28 39 25-39h18L89 88l34 39h-19L80 96l-27 31H35l36-42z" fill="url(#metal)" stroke="#ead8ae" stroke-width="1.8" stroke-linejoin="round" filter="url(#glow)"/>
+<path d="M17 92c-2-9-1-18 3-27M142 45l7-9" stroke="#b38d51" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
+<circle cx="19" cy="64" r="4" fill="#9d7841"/><circle cx="148" cy="36" r="4" fill="#f0d7a2" filter="url(#glow)"/>
 <path d="M20 145h120" stroke="url(#neon)" stroke-width="2" stroke-linecap="round" opacity=".85"/>
 </svg>
