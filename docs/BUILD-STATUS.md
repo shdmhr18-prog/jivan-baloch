@@ -24,6 +24,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Added a customer-only connection guide covering the general V2Ray/Xray and WireGuard setup flow, credential safety, and support troubleshooting; it explicitly avoids claiming provisioning is live.
 - Added a public location showcase for Turkey, Germany, Netherlands, France, Finland, and expanding locations, with availability caveats.
 - Owner command center colors aligned to the new public design.
+- Portal navigation is unified: the public homepage, customer portal, Owner command center, and staff workspace share the same NEX PING identity and consistent return links. Owner and staff workspaces provide direct links back to the public site and customer portal; the public homepage intentionally does not expose privileged Owner/staff entry points.
 
 - Owner finance report separates database-recorded paid, pending, cancelled, failed, and refund-marked orders; payment-provider settlement is explicitly unverified.
 - Owner expense ledger supports create/edit/soft-archive with same-origin checks and audit/security events.
