@@ -1,0 +1,72 @@
+/* NEX PING — original emerald / gold identity for every portal */
+:root{
+ color-scheme:dark;
+ --bg:#030805;--bg2:#071009;--panel:#0a160d;--panel2:#0e1b11;
+ --line:#ffffff18;--line2:#d9ac3f66;--ink:#f4f6ee;--text:#f4f6ee;
+ --muted:#9fb09a;--green:#58ff2e;--green2:#b6ff9c;
+ --gold:#d9ac3f;--gold2:#ffe08a;--red:#e27d76;
+}
+html,body{background-color:#030805!important;color:#f4f6ee!important}
+body{
+ background-image:radial-gradient(ellipse at 50% 0,#2bd12326,transparent 45%),radial-gradient(ellipse at 0 60%,#1fae2a1f,transparent 35%),radial-gradient(ellipse at 100% 90%,#d9ac3f14,transparent 35%)!important;
+ font-family:Vazirmatn,Tahoma,sans-serif!important;
+}
+:where(header,.header,.topbar,.top,.sidebar,.nav,.announcement){
+ background-color:#050d07!important;border-color:#58ff2e44!important;color:#f4f6ee!important;
+}
+:where(.card,.panel,.stat,.stat-card,.dash-card,.ticket,.wallet,.plan,.auth-card,.login,.modal,.box,.table-wrap,.tools,.item,.notice,.info,.quick,.guide-step,.region-card,.protocol,.server,.empty,.owner-card){
+ background:linear-gradient(145deg,#0d1a10,#070d08)!important;border-color:#ffffff20!important;color:#f4f6ee!important;
+ box-shadow:0 16px 42px #0008!important;
+}
+:where(h1,h2,h3,h4,h5,strong,b,label,summary,th,.heading,.title){color:#f4f6ee}
+:where(p,small,.muted,.note,.description,.auth-note,.help,.sub,.meta){color:#9fb09a}
+:where(.eyebrow,.kicker,.tag,.price,.online,.feature-icon,.icon,.nav-icon,.metric,.role,.gold,.owner-chip){color:#ffe08a!important}
+:where(.btn,.button,button,.order-btn){border-color:#d9ac3f77!important}
+:where(.btn.primary,.primary,.order-btn,.btn-gold,.btn.full,.btn:not(.secondary):not(.danger):not(.success):not(.tab)){
+ background:linear-gradient(135deg,#a7ff7a,#58ff2e 55%,#25b816)!important;color:#07130a!important;border-color:transparent!important;
+ box-shadow:0 0 22px #58ff2e30!important;font-weight:850!important;
+}
+:where(.btn.secondary,.button.secondary,.btn:not(.primary):not(.danger):not(.success),.chip,.tab){
+ background:#111b12!important;color:#ffe08a!important;border-color:#80652f!important;
+}
+:where(.btn.danger,.danger){background:#321f1d!important;color:#ffc1ba!important;border-color:#75413a!important}
+:where(.nav button,.nav a){color:#c3d1bd!important}
+:where(.nav button:hover,.nav a:hover,.nav button.active,.nav a.active,.tab.active,.chip.active){
+ background:#58ff2e16!important;color:#b6ff9c!important;border-color:#58ff2e88!important;
+}
+:where(.nav button.active){box-shadow:inset -3px 0 #58ff2e!important}
+:where(.logo,.avatar,.brandmark,.icon,.nav-icon){
+ background:linear-gradient(145deg,#ffe9a3,#d9ac3f 58%,#8a6420)!important;color:#151006!important;border-color:#ffe08a88!important;
+ box-shadow:0 7px 22px #d9ac3f22!important;
+}
+:where(input,select,textarea,.field input,.signup-box input){
+ background:#050b06!important;color:#f4f6ee!important;border-color:#526344!important;
+}
+:where(input:focus,select:focus,textarea:focus){
+ border-color:#58ff2e!important;box-shadow:0 0 0 3px #58ff2e20!important;outline:none!important;
+}
+:where(th){background:#142016!important;color:#ffe08a!important;border-color:#394a32!important}
+:where(td){background:#09110b!important;color:#e8eee3!important;border-color:#263326!important}
+:where(tr:hover){background:#58ff2e0c!important}
+:where(.status.active,.status.paid,.status.open,.message.success,.notice.success){
+ background:#102515!important;color:#b6ff9c!important;border-color:#58ff2e66!important;
+}
+:where(.status.pending,.waiting){background:#2a2110!important;color:#ffe08a!important;border-color:#80652f!important}
+:where(.status.blocked,.status.failed,.status.closed,.status.cancelled,.message.error,.notice.bad){
+ background:#321f1d!important;color:#ffc1ba!important;border-color:#75413a!important;
+}
+:where(.meter,.progress,.track){background:#1b2a1b!important}
+:where(.meter i,.progress i,.progress-bar){background:linear-gradient(90deg,#25b816,#58ff2e,#b6ff9c)!important}
+:where(hr,.divider){border-color:#ffffff18!important}
+::selection{background:#58ff2e55;color:#fff}
+#customerArea>.nav,#managerArea>.nav,.sidebar{
+ background:linear-gradient(160deg,#0d1a10,#050b06)!important;border-color:#d9ac3f55!important;
+}
+#customerArea>.nav:before,#managerArea>.nav:before{color:#ffe08a!important;border-bottom-color:#ffffff20!important}
+:where(.hero,.welcome-credit){
+ background:radial-gradient(circle at 85% 20%,#58ff2e16,transparent 38%),linear-gradient(115deg,#102113,#050b06 72%,#151007)!important;
+ border-color:#d9ac3f77!important;color:#f4f6ee!important;
+}
+:where(.owner-card,.role,.owner-chip){background:#19170f!important;border-color:#d9ac3f77!important;color:#ffe08a!important}
+:where(.header,.top,.topbar){box-shadow:0 8px 28px #0008!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
