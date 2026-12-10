@@ -431,6 +431,39 @@ for (const required of [
 ]) assert.ok(expenseArchiveRoute.includes(required), `Expense archive must be soft, idempotent, and audited: missing ${required}`);
 console.log("PASS: expense descriptions have a strict 240-character limit; edits and soft archives are owner-scoped and audited");
 
+const ownerRouteGate = section(
+  '// OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.',
+  '// OWNER SERVER REGISTRY'
+);
+for (const required of [
+  'const isOwnerRoute = path.startsWith("/api/owner/")',
+  'if (isOwnerRoute)',
+  'ownerAuth(request, env)',
+  'if (!session) return json({ success: false, message: "Owner login required" }, 401)'
+]) assert.ok(ownerRouteGate.includes(required), `Every Owner API route must pass the shared session gate: missing ${required}`);
+assert.ok(source.indexOf('if (isOwnerRoute)') < source.indexOf('// OWNER SERVER REGISTRY'));
+const ownerLogout = section(
+  'if (path === "/api/owner/logout" && method === "POST")',
+  '// STAFF LOGIN'
+);
+for (const required of ['sameOrigin(request)', 'DELETE FROM owner_sessions WHERE token_hash = ?', 'clearOwnerCookie()']) {
+  assert.ok(ownerLogout.includes(required), `Owner logout must revoke the database session and clear the cookie: missing ${required}`);
+}
+const ownerPasswordChange = section(
+  'if (path === "/api/owner/change-password" && method === "POST")',
+  'if (path === "/api/owner/me" && method === "GET")'
+);
+for (const required of [
+  'sameOrigin(request)',
+  'UPDATE owner_account SET password_hash=?',
+  'DELETE FROM owner_sessions WHERE token_hash<>?',
+  'OWNER_PASSWORD_CHANGED',
+  'revokedOtherSessions: true'
+]) assert.ok(ownerPasswordChange.includes(required), `Owner password change must preserve the current session, revoke others, and audit: missing ${required}`);
+assert.ok(source.includes('WHERE token_hash = ? AND expires_at > ?'), "Owner sessions must be checked against their expiry");
+console.log("PASS: all Owner API routes share the session gate; logout revokes its session and password changes revoke other sessions");
+
+
 
 const checkout = section(
   'if (path === "/api/customer/checkout" && method === "POST")',
