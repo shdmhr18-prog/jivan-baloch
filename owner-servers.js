@@ -23,6 +23,19 @@ section.innerHTML=`
   <div class="span-3" style="display:flex;align-items:end"><button class="btn primary" type="submit">＋ ثبت سرور</button></div>
  </form><div id="serverMessage" class="notice-line" aria-live="polite"></div></div>
  <div class="panel"><div class="panel-head"><h2>فهرست زیرساخت</h2><button class="btn secondary" id="reloadServers" type="button">↻ تازه‌سازی</button></div><div id="serverList" class="table-wrap"><div class="empty">برای دریافت فهرست، تازه‌سازی را بزن.</div></div></div>
+ <div class="panel" id="serverEditPanel" hidden>
+  <div class="panel-head"><h2>ویرایش اطلاعات سرور</h2><button class="btn secondary" id="cancelServerEdit" type="button">بستن</button></div>
+  <form id="serverEditForm" class="grid">
+   <input type="hidden" name="id">
+   <label class="field span-6">نام نمایشی<input name="label" maxlength="100" required></label>
+   <label class="field span-3">منطقه<input name="region" maxlength="32" required></label>
+   <label class="field span-3">سقف اشتراک فعال<input name="capacity_limit" type="number" min="0" max="10000000" required><small>صفر یعنی بدون سقف تعریف‌شده.</small></label>
+   <label class="field span-6">شناسه سرور فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128"></label>
+   <fieldset class="field span-6" style="border:0;margin:0;padding:0"><legend>پروتکل‌های پشتیبانی‌شده</legend><div style="display:flex;gap:16px;flex-wrap:wrap;padding:10px 0"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="V2RAY"> V2Ray / Xray</label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="WIREGUARD"> WireGuard</label></div></fieldset>
+   <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="online">آنلاین (ثبت دستی)</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
+   <div class="span-3" style="display:flex;align-items:end;gap:8px"><button class="btn primary" type="submit">ذخیره تغییرات</button></div>
+  </form><div id="serverEditMessage" class="notice-line" aria-live="polite"></div>
+ </div>
  <div class="panel"><p class="muted">نکته امنیتی: کلید API و رمز پنل فروشنده را اینجا وارد نکن. اتصال واقعی، صدور کانفیگ و همگام‌سازی مصرف پس از دریافت مستندات رسمی فروشنده و ذخیره امن Secretها پیاده‌سازی می‌شود.</p></div>`;
 content.appendChild(section);
 const titles=document.getElementById("pageTitle");
@@ -40,14 +53,19 @@ async function loadServers(){
 }
 async function editServer(x){
  if(!x)return;
- const label=prompt("نام نمایشی سرور",x.label);if(label===null)return;
- const region=prompt("کد منطقه",x.region);if(region===null)return;
- const capacity=prompt("حداکثر تعداد اشتراک فعال (صفر = بدون سقف)",String(x.capacity_limit));if(capacity===null)return;
- const status=prompt("وضعیت: unconfigured / online / offline / maintenance",x.status);if(status===null)return;
- const provider_ref=prompt("شناسه فروشنده (بدون Secret)",x.provider_ref||"");if(provider_ref===null)return;
- const protocolText=prompt("پروتکل‌های پشتیبانی‌شده را با کاما وارد کن: V2RAY,WIREGUARD",x.supported_protocols||"");if(protocolText===null)return;
- const supported_protocols=protocolText.split(",").map(v=>v.trim().toUpperCase()).filter(Boolean);
- try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({label,region,capacity_limit:Number(capacity),status,provider_ref,supported_protocols})});await loadServers();}catch(e){alert(e.message);}
+ const panel=document.getElementById("serverEditPanel"),form=document.getElementById("serverEditForm");
+ form.elements.id.value=x.id;
+ form.elements.label.value=x.label||"";
+ form.elements.region.value=x.region||"";
+ form.elements.capacity_limit.value=String(x.capacity_limit??0);
+ form.elements.provider_ref.value=x.provider_ref||"";
+ form.elements.status.value=x.status||"unconfigured";
+ const supported=String(x.supported_protocols||"").split(",").map(v=>v.trim().toUpperCase());
+ form.querySelectorAll('input[name="supported_protocols"]').forEach(el=>{el.checked=supported.includes(el.value);});
+ document.getElementById("serverEditMessage").textContent="";
+ panel.hidden=false;
+ panel.scrollIntoView({behavior:"smooth",block:"start"});
+ form.elements.label.focus({preventScroll:true});
 }
 document.getElementById("serverCreateForm").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget;const b=f.querySelector('button[type="submit"]');b.disabled=true;
@@ -57,6 +75,17 @@ document.getElementById("serverCreateForm").addEventListener("submit",async e=>{
  finally{b.disabled=false;}
 });
 document.getElementById("reloadServers").addEventListener("click",loadServers);
+document.getElementById("cancelServerEdit").addEventListener("click",()=>{document.getElementById("serverEditPanel").hidden=true;});
+document.getElementById("serverEditForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),message=document.getElementById("serverEditMessage");
+ const fd=new FormData(form),id=String(fd.get("id")||"");
+ const body={label:String(fd.get("label")||"").trim(),region:String(fd.get("region")||"").trim(),capacity_limit:Number(fd.get("capacity_limit")),provider_ref:String(fd.get("provider_ref")||"").trim(),status:String(fd.get("status")||"unconfigured"),supported_protocols:fd.getAll("supported_protocols")};
+ if(!id||!body.label||!body.region||!Number.isSafeInteger(body.capacity_limit)||body.capacity_limit<0){message.textContent="اطلاعات واردشده معتبر نیست.";return;}
+ submit.disabled=true;message.textContent="در حال ذخیره...";
+ try{await api("/owner/servers/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify(body)});message.textContent="تغییرات سرور ذخیره شد.";await loadServers();await loadPlanBindings();document.getElementById("serverEditPanel").hidden=true;}
+ catch(err){message.textContent=err.message||"ذخیره تغییرات انجام نشد.";}
+ finally{submit.disabled=false;}
+});
 button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));button.classList.add("active");section.classList.add("active");titles.textContent="مدیریت سرورها";loadServers();loadPlanBindings();});
 
 const assignment=document.createElement("div");
