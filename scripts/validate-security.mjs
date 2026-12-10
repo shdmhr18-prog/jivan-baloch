@@ -34,7 +34,7 @@ for (const required of [
 }
 for (const required of [
   'api("/owner/servers")',
-  'data-tab="servers"',
+  'button.dataset.tab="servers"',
   'id="serverCreateForm"',
   'id="serverList"',
   "typeof api!==\"function\""
