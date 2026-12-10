@@ -20,8 +20,6 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Customer login and logout state synchronizes across open site tabs with BroadcastChannel and a non-sensitive localStorage event; the public homepage account link reflects the current session.
 - Customer panel revalidates the session when the page regains focus or visibility, and clears account UI when the server reports an expired/revoked session.
 - Customer session endpoint returns the stored welcome-credit balance.
-- Every `/api/owner/*` endpoint after setup/login is protected by one prefix-wide owner-session gate; owner sessions require the singleton Owner account to exist, expire server-side, and are revoked on logout or password recovery/change as appropriate.
-- Customer panel displays the grant and explains that real traffic consumption awaits upstream integration.
 - Fixed customer ticket replies to send the API's expected `body` field.
 - Added a public four-step onboarding section explaining registration, plan selection, pending checkout, and post-integration activation.
 - Added a customer-only connection guide covering the general V2Ray/Xray and WireGuard setup flow, credential safety, and support troubleshooting; it explicitly avoids claiming provisioning is live.
@@ -76,3 +74,7 @@ For payment, choose the gateway and obtain its official callback/signature docum
 4. Connect the seller-panel adapter in staging and verify create/extend/revoke/usage against a test account.
 5. Connect and test payment callbacks.
 6. Only after full staging acceptance, prepare a separate Production release for explicit Owner approval.
+
+## Cloudflare staging build trigger
+
+The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but that workflow only runs checks; it does not deploy Cloudflare Workers. The isolated Cloudflare Worker must be configured to build from this branch with deploy command `npx wrangler deploy --config wrangler.staging.toml`. A new push to this branch is required to trigger a fresh Git-integrated build after changing the branch setting. This documentation-only commit is intended to trigger that staging build; it does not change application code, database schema, or Production.
