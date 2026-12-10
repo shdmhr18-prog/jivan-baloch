@@ -3576,7 +3576,9 @@ export default {
 
     // OWNER BLOCKS OR ACTIVATES STAFF
     if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET") {
-      const staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length));
+      let staffId;
+      try { staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length)); }
+      catch { return json({success:false,message:"شناسه کارمند نامعتبر است"},400); }
       if(!staffId || staffId.includes("/"))return json({success:false,message:"شناسه کارمند نامعتبر است"},400);
       try{
         const staff=await env.DB.prepare("SELECT id,email,role,manager_id,status FROM staff_accounts WHERE id=?").bind(staffId).first();
@@ -3589,7 +3591,9 @@ export default {
 
     if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "PUT") {
       if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
-      const staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length));
+      let staffId;
+      try { staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length)); }
+      catch { return json({success:false,message:"شناسه کارمند نامعتبر است"},400); }
       if(!staffId || staffId.includes("/"))return json({success:false,message:"شناسه کارمند نامعتبر است"},400);
       const body=await readJson(request);
       if(!Array.isArray(body?.permissions))return json({success:false,message:"فهرست مجوزها نامعتبر است"},400);
