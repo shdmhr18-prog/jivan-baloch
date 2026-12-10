@@ -192,6 +192,12 @@ assert.match(homepage, /data-filter="V2RAY"/);
 assert.match(homepage, /data-filter="WIREGUARD"/);
 assert.match(homepage, /id="announcementBar"/);
 assert.match(homepage, /id="planGrid"/);
+assert.match(homepage, /settings\.site_title/);
+assert.match(homepage, /sectionRules/);
+assert.match(homepage, /ownerPromoBar/);
+assert.match(homepage, /promo_link/);
+assert.match(customerPage, /String\(currentCustomer\.id\|\|""\)!==nextId/);
+assert.match(customerPage, /clearCustomerData\(\);currentCustomer=customer\|\|null/);
 
 // Public onboarding and customer connection guide must remain reachable and honest.
 assert.ok(homepage.includes('href="#guide"'), "Public navigation is missing the onboarding guide link");
