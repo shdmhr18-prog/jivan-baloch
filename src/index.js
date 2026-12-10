@@ -398,7 +398,12 @@ export default {
       try {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "CUSTOMER_REGISTER");
+        const ipKey = await loginLimitIpKey(request, "CUSTOMER_REGISTER_IP");
         const timestamp = now();
+        const ipReservation = await reserveLoginAttempt(env, ipKey, timestamp);
+        if (!ipReservation) {
+          return json({ success: false, message: "از این شبکه ثبت‌نام‌های زیادی انجام شده است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
+        }
         const reservation = await reserveLoginAttempt(env, key, timestamp);
         if (!reservation) {
           return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
