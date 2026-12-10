@@ -70,3 +70,75 @@ body{
 :where(.owner-card,.role,.owner-chip){background:#19170f!important;border-color:#d9ac3f77!important;color:#ffe08a!important}
 :where(.header,.top,.topbar){box-shadow:0 8px 28px #0008!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* NEX PING — one emerald / gold identity across public, customer, staff and owner */
+:root{color-scheme:dark!important;--bg:#030805!important;--bg2:#071009!important;--panel:#0a160d!important;--panel2:#0e1b11!important;--line:#ffffff18!important;--line2:#d9ac3f66!important;--ink:#f4f6ee!important;--text:#f4f6ee!important;--muted:#9fb09a!important;--green:#58ff2e!important;--green2:#b6ff9c!important;--gold:#d9ac3f!important;--gold2:#ffe08a!important}
+html,body{background-color:#030805!important;color:#f4f6ee!important}
+body{background-image:radial-gradient(ellipse at 50% 0,#2bd12326,transparent 45%),radial-gradient(ellipse at 0 60%,#1fae2a1f,transparent 35%),radial-gradient(ellipse at 100% 90%,#d9ac3f14,transparent 35%)!important;font-family:Vazirmatn,Tahoma,sans-serif!important}
+body .header,body header.brand,body .nex-global-bar,body .topbar{background:#050d07f5!important;border-color:#58ff2e55!important;color:#f4f6ee!important;box-shadow:0 10px 32px #0009!important}
+body .card,body .panel,body .stat,body .auth-card,body .login,body .plan,body .item,body .wallet,body .quick,body .table-wrap,body .tools,body .content{background:linear-gradient(145deg,#0d1a10,#070d08)!important;border-color:#ffffff20!important;color:#f4f6ee!important;box-shadow:0 16px 42px #0008!important}
+body .hero,body .welcome-credit{background:radial-gradient(circle at 85% 20%,#58ff2e16,transparent 38%),linear-gradient(115deg,#102113,#050b06 72%,#151007)!important;border:1px solid #d9ac3f77!important;color:#f4f6ee!important}
+body h1,body h2,body h3,body h4,body .brand b,body .brand strong,body .card-head h2,body .item h3,body .plan h3,body .heading h1,body .auth-card h1,body .login h1,body .login h2{color:#f4f6ee!important}
+body p,body small,body .brand small,body .brand p,body .user,body .note,body .auth-note,body .heading p,body .hero p,body .item p,body .plan p,body .field label,body .stat small,body .stat span{color:#9fb09a!important}
+body .eyebrow,body .kicker,body .price,body .stat strong,body .role,body .tag,body .owner-chip{color:#ffe08a!important}
+body .btn,body button.btn,body .order-btn{border-color:#d9ac3f77!important}
+body .btn.primary,body .btn.full,body .order-btn,body .btn-primary,body .btn:not(.secondary):not(.danger):not(.success):not(.tab){background:linear-gradient(135deg,#a7ff7a,#58ff2e 55%,#25b816)!important;color:#07130a!important;border-color:transparent!important;box-shadow:0 0 22px #58ff2e30!important}
+body .btn.secondary,body .btn:not(.primary):not(.danger):not(.success):not(.full){background:#111b12!important;color:#ffe08a!important;border-color:#80652f!important}
+body .btn.danger{background:#321f1d!important;color:#ffc1ba!important;border-color:#75413a!important}
+body .nav button,body .nav a{color:#c3d1bd!important}
+body .nav button:hover,body .nav button.active,body .nav a:hover,body .nav a.active,body .tab.active,body .chip.active{background:#58ff2e16!important;color:#b6ff9c!important;border-color:#58ff2e88!important}
+body input,body select,body textarea,body .field input{background:#050b06!important;color:#f4f6ee!important;border-color:#526344!important}
+body input:focus,body select:focus,body textarea:focus,body .field input:focus{border-color:#58ff2e!important;box-shadow:0 0 0 3px #58ff2e20!important}
+body th{background:#142016!important;color:#ffe08a!important;border-color:#394a32!important}
+body td{background:#09110b!important;color:#e8eee3!important;border-color:#263326!important}
+body .status.active,body .status.paid,body .status.open,body .message.success,body .notice.success{background:#102515!important;color:#b6ff9c!important;border-color:#58ff2e66!important}
+body .status.pending,body .waiting{background:#2a2110!important;color:#ffe08a!important;border-color:#80652f!important}
+body .status.blocked,body .status.failed,body .status.closed,body .status.cancelled,body .message.error,body .notice.bad{background:#321f1d!important;color:#ffc1ba!important;border-color:#75413a!important}
+
+/* Sticky public header and one account-access cluster */
+body .header{position:sticky!important;top:0!important;z-index:1000!important;border-radius:0 0 16px 16px!important;backdrop-filter:blur(12px)!important}
+body .header .portal-login-stack{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;min-width:0!important;flex-wrap:wrap}
+body .header .portal-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:9px 11px!important;border:1px solid #d9ac3f66!important;border-radius:10px!important;background:#111b12!important;color:#ffe08a!important;font-size:10px!important;font-weight:850!important;text-decoration:none!important;white-space:nowrap!important;line-height:1.4!important}
+body .header .portal-action.portal-register{background:linear-gradient(135deg,#a7ff7a,#58ff2e 55%,#25b816)!important;color:#07130a!important;border-color:transparent!important}
+body .header .portal-action.portal-owner{border-color:#58ff2e66!important;color:#b6ff9c!important}
+body .header .portal-action:hover{filter:brightness(1.12)!important}
+body .header .head-actions{gap:8px!important}
+body .header .head-actions>.btn-primary{display:none!important}
+body .header .brand-tagline{color:#b6ff9c!important}
+body .header .nav{background:transparent!important;border:0!important;box-shadow:none!important}
+body .header .nav a{color:#d8e4d3!important}
+body .header .nav a:hover{color:#b6ff9c!important}
+body .header .menu-btn{border-color:#d9ac3f77!important;color:#ffe08a!important}
+@media(max-width:850px){body .header .head-inner{gap:8px!important}body .header .portal-login-stack{gap:5px!important}body .header .portal-action{font-size:9px!important;padding:7px 8px!important}}
+@media(max-width:620px){body .header{top:0!important}body .header .head-inner{flex-wrap:wrap!important}body .header .head-actions{margin-right:auto!important;gap:5px!important}body .header .portal-login-stack{max-width:100%!important;justify-content:flex-end!important}body .header .portal-action{font-size:8px!important;padding:6px 7px!important}body .header .brand-tagline{font-size:7px!important;max-width:145px!important}}
+
+/* Sticky account bar on customer portal */
+body .shell>.header{position:sticky!important;top:0!important;z-index:1000!important;border-radius:0 0 16px 16px!important}
+body .shell>.header .portal-actions{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important}
+body .shell>.header .portal-actions a{display:inline-flex!important;padding:7px 9px!important;border:1px solid #d9ac3f66!important;border-radius:9px!important;background:#111b12!important;color:#ffe08a!important;font-size:9px!important;font-weight:800!important;white-space:nowrap!important}
+body .shell>.header .portal-actions a:first-child{background:linear-gradient(135deg,#a7ff7a,#58ff2e 55%,#25b816)!important;color:#07130a!important;border-color:transparent!important}
+@media(max-width:700px){body .shell>.header{align-items:flex-start!important;flex-wrap:wrap!important}body .shell>.header .header-right{width:100%!important;justify-content:space-between!important;flex-wrap:wrap!important}body .shell>.header .portal-actions{width:100%!important;justify-content:space-between!important;gap:4px!important}body .shell>.header .portal-actions a{font-size:8px!important;padding:6px 7px!important}}
+
+/* Sticky staff and owner bars */
+body .wrap>header.brand{position:sticky!important;top:0!important;z-index:1000!important;border-radius:0 0 16px 16px!important;margin-bottom:22px!important;background:#050d07f5!important}
+body .wrap>header.brand .portal-links a{background:#111b12!important;color:#ffe08a!important;border-color:#d9ac3f66!important}
+body .wrap>header.brand .portal-links a:hover{border-color:#58ff2e!important;color:#b6ff9c!important}
+body .nex-global-bar{position:sticky!important;top:0!important;z-index:1100!important;background:#050d07f5!important;border-color:#58ff2e55!important}
+body .nex-global-links a{background:#111b12!important;color:#ffe08a!important;border-color:#d9ac3f66!important}
+body .nex-global-links a:first-child{background:linear-gradient(135deg,#a7ff7a,#58ff2e 55%,#25b816)!important;color:#07130a!important;border-color:transparent!important}
+body .nex-global-links a:hover{border-color:#58ff2e!important;color:#b6ff9c!important}
+@media(max-width:620px){body .wrap>header.brand{top:0!important}body .wrap>header.brand .portal-links{overflow-x:auto!important;flex-wrap:nowrap!important}body .nex-global-bar{width:100%!important}}
+
+/* Shared auth card and customer dashboard */
+body .auth-wrap{margin-top:24px!important}
+body .auth-card,body .login{background:linear-gradient(145deg,#0d1a10,#070d08)!important;border:1px solid #d9ac3f77!important;color:#f4f6ee!important}
+body .auth-tabs{background:#101b12!important}
+body .auth-tabs button{background:#050b06!important;color:#9fb09a!important;border-color:#526344!important}
+body .auth-tabs button.active{background:#58ff2e16!important;color:#b6ff9c!important;border-color:#58ff2e88!important}
+body #customerArea>.nav,body #managerArea>.nav,body .sidebar,body .sidebar .nav{background:linear-gradient(160deg,#0d1a10,#050b06)!important;border-color:#d9ac3f55!important}
+body #customerArea .hero{background:radial-gradient(circle at 85% 20%,#58ff2e16,transparent 38%),linear-gradient(115deg,#102113,#050b06 72%,#151007)!important}
+body #customerArea .stat,body #customerArea .card,body #customerArea .item,body #customerArea .plan,body #customerArea .wallet{background:linear-gradient(145deg,#0d1a10,#070d08)!important;border-color:#ffffff20!important;color:#f4f6ee!important}
+body #customerArea .stat strong,body #customerArea .price,body #customerArea .welcome-amount strong{color:#ffe08a!important}
+body #customerArea .nav button.active,body #customerArea .nav button:hover{background:#58ff2e16!important;color:#b6ff9c!important;border-color:#58ff2e88!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
