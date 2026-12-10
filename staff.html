@@ -466,6 +466,21 @@ function loadKind(k){return({orders:loadOrders,customers:loadCustomers,subscript
 document.querySelectorAll("[data-refresh]").forEach(b=>{
  b.addEventListener("click",()=>{const n=b.dataset.refresh;const loaders={overview:loadOverview,orders:loadOrders,customers:loadCustomers,subscriptions:loadSubscriptions,tickets:loadTickets,reports:loadReports,admins:loadAdmins};loaders[n]?.()});
 });
+try{
+ const supportUpdates=new BroadcastChannel("nexping-public-updates");
+ supportUpdates.addEventListener("message",event=>{
+  if(event.data?.type!=="support")return;
+  if($("view-tickets").classList.contains("active"))loadTickets();
+  if(ticketSelected)openTicket(ticketSelected.id);
+ });
+}catch{}
+window.addEventListener("storage",event=>{
+ if(event.key!=="nexping_public_update_event")return;
+ try{const update=JSON.parse(event.newValue||"{}");if(update.type==="support"){
+  if($("view-tickets").classList.contains("active"))loadTickets();
+  if(ticketSelected)openTicket(ticketSelected.id);
+ }}catch{}
+});
 async function checkSession(){try{const d=await api("/api/staff/me");showDashboard(d.staff)}catch{showLogin()}}
 checkSession();
 </script>
