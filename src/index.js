@@ -3282,10 +3282,7 @@ export default {
           !Number.isSafeInteger(offset) || offset < 0 || offset > 10000000) {
         return json({success:false,message:"فیلتر یا محدوده صفحه‌بندی سفارش‌ها معتبر نیست"},400);
       }
-      const pattern = "%" + q.replace(/[\\%_]/g, "\\      const status = String(url.searchParams.get("status") || "").trim();
-      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
-      const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
-      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";") + "%";
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
       try {
         const result = await env.DB.prepare(`
           SELECT o.id,o.customer_id,c.email,o.plan_id,p.title AS plan_title,
