@@ -1,36 +1,13 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#030805">
-<title>ورود به حساب | NEX PING</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#030805;--panel:#09150c;--green:#58ff2e;--green2:#b6ff9c;--gold:#d9ac3f;--gold2:#ffe08a;--text:#f4f6ee;--muted:#9fb09a;--line:#ffffff19}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#2bd12325,transparent 42%),radial-gradient(ellipse at 0 100%,#d9ac3f12,transparent 35%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif;display:flex;flex-direction:column}
-a{color:inherit;text-decoration:none}.top{height:78px;border-bottom:1px solid #58ff2e44;background:#040a06eF;display:flex;align-items:center}.top-inner{width:min(1100px,calc(100% - 32px));margin:auto;display:flex;align-items:center;justify-content:space-between}
-.brand{direction:ltr;font-weight:900;font-size:23px;font-style:italic;letter-spacing:1px}.brand span:first-child{color:#f4f6ee}.brand span:last-child{color:var(--green);text-shadow:0 0 16px #58ff2e66}.back{font-size:12px;color:var(--gold2);border:1px solid #d9ac3f66;padding:9px 14px;border-radius:10px}
-main{width:min(900px,calc(100% - 30px));margin:auto;padding:62px 0 72px;flex:1}.intro{text-align:center;margin-bottom:34px}.eyebrow{font-size:10px;letter-spacing:3px;color:var(--green2);font-weight:800;direction:ltr}.intro h1{font-size:clamp(28px,5vw,43px);margin:12px 0 8px}.intro p{margin:0;color:var(--muted);font-size:13px;line-height:2}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.card{position:relative;min-height:245px;padding:25px 22px;border:1px solid #d9ac3f55;border-radius:19px;background:linear-gradient(145deg,#102015,#060c07 75%);display:flex;flex-direction:column;transition:transform .2s,border-color .2s,box-shadow .2s;overflow:hidden}.card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(transparent,var(--green),transparent);opacity:.7}.card:hover{transform:translateY(-5px);border-color:var(--green);box-shadow:0 15px 40px #58ff2e18}.symbol{width:49px;height:49px;border:1px solid #58ff2e66;border-radius:14px;display:grid;place-items:center;color:var(--green);font-size:23px;background:#58ff2e10}.card h2{font-size:17px;color:var(--gold2);margin:19px 0 7px}.card p{font-size:11px;line-height:2;color:#aab9a5;margin:0 0 20px;flex:1}.go{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-radius:10px;background:linear-gradient(120deg,#a7ff7a,var(--green));color:#06120a;font-weight:900;font-size:12px}.go span{font-size:17px}
-.register{text-align:center;margin:26px 0 0;padding:19px;border:1px solid var(--line);border-radius:14px;background:#ffffff05;color:#b5c3af;font-size:12px}.register a{color:var(--green2);font-weight:800;margin-right:5px;border-bottom:1px dashed #58ff2e88;padding-bottom:2px}
-.note{text-align:center;margin:17px 0 0;color:#71816d;font-size:10px;line-height:2}
-@media(max-width:700px){main{padding:42px 0 55px}.cards{grid-template-columns:1fr;gap:11px}.card{min-height:0;padding:19px}.card h2{margin:12px 0 5px}.card p{margin-bottom:14px}.symbol{width:43px;height:43px}.intro{margin-bottom:24px}.top{height:68px}}
-</style>
-</head>
-<body>
-<header class="top"><div class="top-inner"><a class="brand" href="/" aria-label="NEX PING"><span>NEX</span> <span>PING</span></a><a class="back" href="/">بازگشت به سایت اصلی</a></div></header>
-<main>
-<section class="intro"><div class="eyebrow">YOUR ACCOUNT PORTAL</div><h1>به NEX PING خوش آمدید</h1><p>برای ادامه، نوع حساب خود را انتخاب کنید.</p></section>
-<section class="cards" aria-label="انتخاب نوع حساب">
-<a class="card" href="customer.html?mode=login"><span class="symbol" aria-hidden="true">♙</span><h2>حساب مشتری</h2><p>ورود به داشبورد شخصی، مشاهده پلن‌ها، سفارش‌ها و پشتیبانی.</p><span class="go">ورود مشتری <span>←</span></span></a>
-<a class="card" href="staff.html"><span class="symbol" aria-hidden="true">♜</span><h2>کارکنان و مدیران</h2><p>ورود یکپارچه کارکنان؛ سطح دسترسی بر اساس نقش حساب تعیین می‌شود.</p><span class="go">ورود کارکنان و مدیران <span>←</span></span></a>
-<a class="card" href="owner.html"><span class="symbol" aria-hidden="true">♛</span><h2>مدیریت مالک</h2><p>ورود مالک برای دسترسی به اتاق فرماندهی و تنظیمات مدیریتی.</p><span class="go">ورود مالک <span>←</span></span></a>
-</section>
-<div class="register">هنوز حساب مشتری نداری؟ <a href="customer.html?mode=register">ایجاد حساب مشتری</a></div>
-<p class="note">امنیت حساب‌ها و سطح دسترسی‌ها توسط سامانه NEX PING کنترل می‌شود.</p>
-</main>
-</body>
-</html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080b09"><title>ورود به حساب | NEX PING</title><link rel="icon" href="/nex-ping-mark.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/nex-ping-unified.css"><style>
+*{box-sizing:border-box}body{min-height:100vh;display:flex;flex-direction:column}.bar{height:76px;border-bottom:1px solid #b8f36a33;background:#090e0bef}.bar-in{width:min(1080px,calc(100% - 30px));height:100%;margin:auto;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:11px;direction:ltr;font-weight:900;font-size:19px}.brand img{width:42px;height:42px}.brand small{display:block;color:#a5ad9e;font-size:8px;letter-spacing:2px}.back{font-size:11px;color:#d5ff9b}.main{width:min(1050px,calc(100% - 30px));margin:auto;padding:55px 0 65px;flex:1}.intro{text-align:center;margin-bottom:34px}.eyebrow{color:#b8f36a;font-size:10px;letter-spacing:2px;font-weight:900}.intro h1{font-size:clamp(29px,5vw,43px);margin:9px 0}.intro p{color:#a5ad9e;font-size:12px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{padding:25px;border:1px solid #ffffff1c;border-radius:19px;background:linear-gradient(145deg,#172019,#0d130e);min-height:230px;display:flex;flex-direction:column;align-items:flex-start;transition:.22s}.card:hover{transform:translateY(-5px);border-color:#b8f36a88;box-shadow:0 20px 55px #0008}.symbol{width:48px;height:48px;border:1px solid #b8f36a55;border-radius:14px;display:grid;place-items:center;color:#d5ff9b;font-size:21px}.card h2{font-size:17px;margin:18px 0 5px}.card p{font-size:11px;color:#a5ad9e;line-height:2;margin:0 0 20px}.go{margin-top:auto;color:#d5ff9b;font-size:11px;font-weight:900}.register{margin:22px auto 0;padding:19px 22px;border:1px solid #c9a45b55;border-radius:16px;background:#c9a45b0b;display:flex;align-items:center;justify-content:space-between;gap:14px}.register p{margin:0;color:#c5cabb;font-size:12px}.register a{color:#f0d99c;font-weight:900;font-size:12px}.foot{text-align:center;color:#778071;font-size:9px;padding:0 0 22px}
+@media(max-width:720px){.cards{grid-template-columns:1fr}.card{min-height:180px}.register{flex-direction:column;text-align:center}.main{padding-top:38px}}
+</style></head><body><header class="bar"><div class="bar-in"><a class="brand" href="/"><img src="/nex-ping-mark.svg" alt=""><span>NEX PING<small>ACCOUNT ACCESS</small></span></a><a class="back" href="/">بازگشت به سایت ←</a></div></header>
+<main class="main"><div class="intro"><span class="eyebrow">WELCOME TO NEX PING</span><h1>به کدام بخش وارد می‌شوی؟</h1><p>نوع حساب خود را انتخاب کن تا به فضای اختصاصی همان بخش منتقل شوی.</p></div>
+<div class="cards">
+<a class="card" href="/customer.html?mode=login"><span class="symbol">◉</span><h2>حساب مشتری</h2><p>ورود به داشبورد شخصی، خرید پلن، سفارش‌ها، کیف پول و پشتیبانی.</p><span class="go">ورود به حساب مشتری ←</span></a>
+<a class="card" href="/staff.html"><span class="symbol">⌘</span><h2>کارکنان و مدیران</h2><p>ورود امن به مرکز کاری بر اساس نقش و سطح دسترسی تعریف‌شده.</p><span class="go">ورود کارکنان و مدیران ←</span></a>
+<a class="card" href="/owner.html"><span class="symbol">♛</span><h2>اتاق فرماندهی مالک</h2><p>مدیریت سامانه، پلن‌ها، کارکنان، مشتریان و تنظیمات اصلی.</p><span class="go">ورود مالک ←</span></a>
+</div>
+<div class="register"><p>هنوز حساب مشتری نداری؟ ثبت‌نام کن و هدیهٔ خوش‌آمدگویی را دریافت کن.</p><a href="/customer.html?mode=register">ساخت حساب مشتری ↗</a></div>
+</main><footer class="foot">NEX PING · GAMING CONNECTION</footer></body></html>
