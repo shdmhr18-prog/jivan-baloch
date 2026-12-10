@@ -181,7 +181,7 @@ assert.match(source, /\.\.\.SECURITY_HEADERS/);
 assert.match(source, /return applySecurityHeaders\(assetResponse\)/);
 console.log("PASS: API and static asset responses include the browser security baseline");
 
-const mutatingApiRoutes = [...source.matchAll(/^\\s{4}if\\s*\\(path[^\\n]*method[^\\n]*(?:POST|PUT|PATCH|DELETE)[^\\n]*\\)\\s*\\{/gm)];
+const mutatingApiRoutes = [...source.matchAll(/^\s{4}if\s*\(path[^\n]*method[^\n]*(?:POST|PUT|PATCH|DELETE)[^\n]*\)\s*\{/gm)];
 assert.ok(mutatingApiRoutes.length >= 30, "Expected the mutating API route inventory to be covered");
 for (const route of mutatingApiRoutes) {
   const routeSource = source.slice(route.index, route.index + 500);
