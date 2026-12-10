@@ -279,5 +279,14 @@ console.log("PASS: same-origin helper enforces exact request origin");
 console.log("PASS: all Owner API paths use the shared Owner session gate");
 console.log("PASS: customer profile mutation checks session and atomically logs changes");
 console.log("PASS: Manager/Admin routes authenticate, scope by role, and enforce permissions");
+const checkout = section(
+  'if (path === "/api/customer/checkout" && method === "POST")',
+  "// CUSTOMER ORDERS"
+);
+assert.ok(checkout.includes("Number.isSafeInteger(item.lineTotal)"), "Checkout must validate each calculated line total");
+assert.ok(checkout.includes("Number.isSafeInteger(item.quantity)"), "Checkout must validate each cart quantity server-side");
+assert.ok(checkout.includes("Number.isSafeInteger(baseTotal)"), "Checkout must validate the aggregate order total");
+console.log("PASS: checkout validates line amounts, quantities, and aggregate totals against unsafe integer arithmetic");
+
 console.log("PASS: same-origin guards remain present across the Worker");
 console.log("PASS: explicit and dynamic mutation routes enforce same-origin guards");
