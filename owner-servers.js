@@ -33,7 +33,7 @@ async function loadServers(){
  try{
   const data=await api("/owner/servers");const rows=data.servers||[];
   if(!rows.length){box.innerHTML='<div class="empty">هنوز سروری ثبت نشده است.</div>';return;}
-  box.innerHTML='<table><thead><tr><th>نام</th><th>منطقه</th><th>شناسه فروشنده</th><th>اشتراک‌ها</th><th>اشتراک فعال / سقف</th><th>پروتکل‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+rows.map(x=>'<tr data-server="'+esc(x.id)+'"><td><b>'+esc(x.label)+'</b></td><td>'+esc(x.region)+'</td><td>'+esc(x.provider_ref||"—")+'</td><td>'+Number(x.active_subscriptions||0)+' / '+(Number(x.capacity_limit||0)>0?Number(x.capacity_limit):'بدون سقف')+'</td><td>'+esc((x.supported_protocols||'').split(',').filter(Boolean).join(' / ')||'ثبت‌نشده')+'</td><td>'+esc(statusLabel(x.status))+'</td><td><button class="btn secondary server-edit" type="button">ویرایش</button> <button class="btn danger server-off" type="button">خاموش‌کردن</button></td></tr>').join("")+'</tbody></table>';
+  box.innerHTML='<table><thead><tr><th>نام</th><th>منطقه</th><th>شناسه فروشنده</th><th>اشتراک فعال / سقف</th><th>پروتکل‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+rows.map(x=>'<tr data-server="'+esc(x.id)+'"><td><b>'+esc(x.label)+'</b></td><td>'+esc(x.region)+'</td><td>'+esc(x.provider_ref||"—")+'</td><td>'+Number(x.active_subscriptions||0)+' / '+(Number(x.capacity_limit||0)>0?Number(x.capacity_limit):'بدون سقف')+'</td><td>'+esc((x.supported_protocols||'').split(',').filter(Boolean).join(' / ')||'ثبت‌نشده')+'</td><td>'+esc(statusLabel(x.status))+'</td><td><button class="btn secondary server-edit" type="button">ویرایش</button> <button class="btn danger server-off" type="button">خاموش‌کردن</button></td></tr>').join("")+'</tbody></table>';
   box.querySelectorAll(".server-edit").forEach(b=>b.addEventListener("click",()=>editServer(rows.find(x=>x.id===b.closest("tr").dataset.server))));
   box.querySelectorAll(".server-off").forEach(b=>b.addEventListener("click",async()=>{const x=rows.find(y=>y.id===b.closest("tr").dataset.server);if(!x)return;if(!confirm("وضعیت این سرور به خاموش تغییر کند؟"))return;try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:"offline"})});await loadServers();await loadPlanBindings();}catch(e){alert(e.message);}}));
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
@@ -42,7 +42,7 @@ async function editServer(x){
  if(!x)return;
  const label=prompt("نام نمایشی سرور",x.label);if(label===null)return;
  const region=prompt("کد منطقه",x.region);if(region===null)return;
- const capacity=prompt("ظرفیت هدف",String(x.capacity_limit));if(capacity===null)return;
+ const capacity=prompt("حداکثر تعداد اشتراک فعال (صفر = بدون سقف)",String(x.capacity_limit));if(capacity===null)return;
  const status=prompt("وضعیت: unconfigured / online / offline / maintenance",x.status);if(status===null)return;
  const provider_ref=prompt("شناسه فروشنده (بدون Secret)",x.provider_ref||"");if(provider_ref===null)return;
  const protocolText=prompt("پروتکل‌های پشتیبانی‌شده را با کاما وارد کن: V2RAY,WIREGUARD",x.supported_protocols||"");if(protocolText===null)return;
