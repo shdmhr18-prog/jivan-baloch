@@ -47,6 +47,14 @@ console.log("PASS: Owner server inventory API is session-gated, same-origin prot
 console.log("PASS: Owner server control tab and shared NEX PING logo are present");
 
 
+const serverMigration = fs.readFileSync("migrations/0003_plan_server_binding.sql", "utf8");
+assert.ok(serverMigration.includes("ALTER TABLE plans ADD COLUMN server_id TEXT REFERENCES vpn_servers(id)"));
+assert.ok(serverMigration.includes("CREATE INDEX idx_plans_server_id"));
+assert.ok(source.includes("server_id: serverId"));
+assert.ok(source.includes('updates.push("server_id=?")'));
+assert.ok(ownerServers.includes('api("/owner/plans")'));
+assert.ok(ownerServers.includes('id="serverPlanSelect"'));
+assert.ok(ownerServers.includes('id="serverAssignSelect"'));
 const migration = fs.readFileSync("migrations/0002_catalog_and_welcome_bonus.sql", "utf8");
 const customerRegistration = section(
   'if (path === "/api/customer/register" && method === "POST")',
