@@ -21,13 +21,20 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Added a customer-only connection guide covering the general V2Ray/Xray and WireGuard setup flow, credential safety, and support troubleshooting; it explicitly avoids claiming provisioning is live.
 - Added a public location showcase for Turkey, Germany, Netherlands, France, Finland, and expanding locations, with availability caveats.
 - Owner command center colors aligned to the new public design.
+
+- Owner finance report separates database-recorded paid, pending, cancelled, failed, and refund-marked orders; payment-provider settlement is explicitly unverified.
+- Owner expense ledger supports create/edit/soft-archive with same-origin checks and audit/security events.
+- Owner traffic acquisition rates are retained by effective date; historical order margin estimates use the rate effective at payment time.
+- New order lines snapshot the purchased plan quota so later plan edits do not rewrite future historical cost estimates; migration 0004 backfills legacy rows using the currently available plan quota.
+- Checkout validates safe integer arithmetic per item and for the order total, and reserves coupon usage atomically with order creation.
+
 - Worker syntax, authorization checks, and inline page scripts pass GitHub Actions validation on the reimagined branch.
 
 ## Not represented as live yet
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
 
-1. **Staging migrations:** apply `0002_catalog_and_welcome_bonus.sql` and then `0003_plan_server_binding.sql` to the isolated staging database, after reconciling migration history.
+1. **Staging migrations:** apply `0002_catalog_and_welcome_bonus.sql`, `0003_plan_server_binding.sql`, and `0004_order_item_quota_snapshot.sql` to the isolated staging database in order, after reconciling migration history.
 2. **VPN provisioning:** create, extend, suspend, revoke, and fetch V2Ray/WireGuard configurations from the upstream seller panel.
 3. **Usage synchronization:** pull byte counters, update subscription usage, enforce quota/device limits, and consume the welcome-credit balance.
 4. **Payment:** payment initiation, signed callback verification, idempotent settlement, refunds, and reconciliation with the selected gateway.
@@ -42,7 +49,7 @@ For payment, choose the gateway and obtain its official callback/signature docum
 
 ## Safe release sequence
 
-1. Apply migrations `0002_catalog_and_welcome_bonus.sql` and `0003_plan_server_binding.sql` to **staging only**, in order, after reviewing the migration notes.
+1. Apply migrations `0002_catalog_and_welcome_bonus.sql`, `0003_plan_server_binding.sql`, and `0004_order_item_quota_snapshot.sql` to **staging only**, in order, after reviewing the migration notes.
 2. Deploy the reimagined branch to the isolated staging Worker, never Production.
 3. Test registration, duplicate-email handling, signup throttling, exactly-one welcome grant, plan filtering, Owner plan CRUD, cart, checkout-pending state, and support replies.
 4. Connect the seller-panel adapter in staging and verify create/extend/revoke/usage against a test account.
