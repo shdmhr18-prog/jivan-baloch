@@ -239,7 +239,7 @@ assert.match(homepage, /fetch\("\/api\/site-settings"/);
 assert.match(homepage, /customer\.html\?mode=register/);
 assert.ok(homepage.includes("سرویس WireGuard"));
 assert.doesNotMatch(homepage, /V2Ray|V2RAY|Xray|VMess|VLESS/i, "Public homepage must advertise WireGuard only");
-assert.ok(homepage.includes('id="pubg-gallery"') && homepage.includes("hero-pubg-collage") && homepage.includes("ANUKHRA X-SUIT") && homepage.includes("PHARAOH X-SUIT") && homepage.includes("MK14 · EVOLUTION") && homepage.includes("MYTHIC · OUTFIT") && homepage.includes('loading="lazy"'), "PUBG in-game images must be integrated into the main hero instead of a detached gallery");
+assert.ok(homepage.includes('id="pubg-gallery"') && homepage.includes("hero-pubg-collage") && homepage.includes("ANUKHRA X-SUIT") && homepage.includes("PHARAOH X-SUIT") && homepage.includes("MYTHIC") && homepage.includes("MK14 · EVOLUTION") && homepage.includes("MYTHIC · OUTFIT") && homepage.includes('loading="lazy"'), "PUBG in-game images must be integrated into the main hero instead of a detached gallery");
 assert.ok(!homepage.includes('class="section pubg-section"'), "PUBG imagery must not render as a separate gallery section");
 assert.ok(homepage.includes("brand-tagline") && homepage.includes("فراتر از پینگ پایین؛ برای لحظه‌های تعیین‌کننده"), "NEX PING short Persian gamer tagline must stay beside the logo at the top");
 assert.match(homepage, /id="announcementBar"/);
