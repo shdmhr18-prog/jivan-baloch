@@ -18,7 +18,7 @@ section.innerHTML=`
   <label class="field span-3">منطقه<input name="region" maxlength="32" required placeholder="TR-IST"></label>
   <label class="field span-3">سقف اشتراک فعال<input name="capacity_limit" type="number" min="0" max="10000000" value="0" required><small>عدد صفر یعنی سقف تعریف نشده است.</small></label>
   <label class="field span-6">شناسه سرور در پنل فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128" placeholder="اختیاری"></label>
-  <label class="field span-6">پروتکل‌های پشتیبانی‌شده<select name="supported_protocols" multiple size="2"><option value="V2RAY">V2Ray / Xray</option><option value="WIREGUARD">WireGuard</option></select><small>برای انتخاب چند مورد، از Ctrl یا لمس چندگانه استفاده کن.</small></label>
+  <fieldset class="field span-6" style="border:0;margin:0;padding:0"><legend>پروتکل‌های پشتیبانی‌شده</legend><div style="display:flex;gap:16px;flex-wrap:wrap;padding:10px 0"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="V2RAY"> V2Ray / Xray</label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="supported_protocols" value="WIREGUARD"> WireGuard</label></div><small>فقط پروتکل‌هایی را انتخاب کن که پشتیبانی آن‌ها از فروشنده تأیید شده است.</small></fieldset>
   <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
   <div class="span-3" style="display:flex;align-items:end"><button class="btn primary" type="submit">＋ ثبت سرور</button></div>
  </form><div id="serverMessage" class="notice-line" aria-live="polite"></div></div>
