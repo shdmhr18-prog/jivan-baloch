@@ -14,11 +14,12 @@
 @media(max-width:560px){.wrap{width:min(100% - 28px,1160px)}.nav{height:68px}.nav-actions .btn:first-child{display:none}.hero{padding:43px 0 30px}.hero h1{font-size:39px}.lead{font-size:13px}.visual{min-height:310px}.orbit{width:270px;height:270px}.core{width:175px;height:175px}.core strong{font-size:38px}.float{padding:9px 11px}.f1{right:-2px;top:25px}.f2{left:-2px;bottom:25px}.f3{right:4px;bottom:0}.section{padding:45px 0}.section-head{display:block}.features{gap:9px}.feature{padding:15px}.protocols,.plans,.faq{grid-template-columns:1fr}.protocol{padding:20px}.dashgrid{gap:7px}.dash-card{padding:11px}.price{font-size:24px}}
 
 .freeband{margin:8px auto 0;padding:23px 26px;border:1px solid #62e8ff55;border-radius:22px;background:linear-gradient(105deg,#142443,#142039 55%,#202044);display:flex;align-items:center;justify-content:space-between;gap:18px;box-shadow:0 20px 60px #02040c55;position:relative;overflow:hidden}.freeband:after{content:"100";position:absolute;left:20%;top:-65px;font-size:170px;font-weight:900;color:#62e8ff08;pointer-events:none}.freeband h2{font-size:21px;margin:3px 0}.freeband p{font-size:12px;color:var(--muted);margin:0}.free-number{font-size:35px;font-weight:900;color:var(--cyan);white-space:nowrap}.free-number small{font-size:12px;color:var(--muted)}.freeband .btn{white-space:nowrap}.section-dark{position:relative}.statline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}.statline div{border-top:1px solid #62e8ff45;padding-top:12px}.statline b{font-size:22px;display:block}.statline span{font-size:10px;color:var(--muted)}.signup-modal{position:fixed;inset:0;z-index:60;background:#030714c9;backdrop-filter:blur(12px);display:none;place-items:center;padding:18px}.signup-modal.open{display:grid}.signup-box{width:min(440px,100%);background:#121c32;border:1px solid #62e8ff50;border-radius:24px;padding:26px;box-shadow:0 30px 100px #000b}.signup-box h3{margin:8px 0}.signup-box p{color:var(--muted);font-size:12px}.signup-box input{width:100%;padding:14px;border:1px solid #ffffff25;background:#080f20;color:white;border-radius:12px;font:inherit;direction:ltr;margin:10px 0}.signup-box .btn{width:100%;margin-top:8px}.closemodal{float:left;background:none;border:0;color:#aab8d5;font-size:23px}.demo-disclaimer{font-size:10px!important;color:#ffca91!important}
-.empty{padding:18px;border:1px dashed #ffffff25;border-radius:16px;text-align:center;color:var(--muted);font-size:12px}
+.empty{padding:18px;border:1px dashed #ffffff25;border-radius:16px;text-align:center;color:var(--muted);font-size:12px}.announcement{padding:8px 0;background:#62e8ff12;border-bottom:1px solid #62e8ff35;color:var(--cyan);font-size:11px;text-align:center}.announcement[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="topline"></div>
+<div class="announcement" id="announcementBar" hidden><div class="wrap" id="announcementText"></div></div>
 <header><div class="wrap nav">
 <a class="brand" href="#"><span class="brandmark">N</span><span>NEX PING<small>THE NEXT LEVEL OF CONNECTION</small></span></a>
 <nav class="links"><a href="#network">شبکه ما</a><a href="#protocols">پروتکل‌ها</a><a href="#plans">پلن‌ها</a><a href="#dashboard">پنل مشتری</a><a href="#faq">سوالات</a></nav>
@@ -26,10 +27,10 @@
 </div></header>
 <main>
 <section class="wrap hero">
-<div><span class="eyebrow"><i class="pulse"></i> THE NETWORK ADVANTAGE · NEX PING</span>
-<h1>بازی را عوض کن؛<br><em>نه فقط پینگ را.</em></h1>
-<p class="lead">یک اکوسیستم یکپارچه برای گیمرهایی که به اتصال قابل اتکا، انتخاب دقیق و کنترل کامل اهمیت می‌دهند. سرویس‌های V2Ray و WireGuard، مسیرهای گیمینگ و پنلی که از خرید تا تمدید کنار توست.</p>
-<div class="hero-cta"><a class="btn primary" href="/customer.html?mode=register">ساخت حساب رایگان ←</a><a class="btn" href="#free">دریافت هدیه رایگان</a></div>
+<div><span class="eyebrow" id="heroBadge"><i class="pulse"></i> THE NETWORK ADVANTAGE · NEX PING</span>
+<h1 id="heroTitle">بازی را عوض کن؛<br><em>نه فقط پینگ را.</em></h1>
+<p class="lead" id="heroSubtitle">یک اکوسیستم یکپارچه برای گیمرهایی که به اتصال قابل اتکا، انتخاب دقیق و کنترل کامل اهمیت می‌دهند. سرویس‌های V2Ray و WireGuard، مسیرهای گیمینگ و پنلی که از خرید تا تمدید کنار توست.</p>
+<div class="hero-cta"><a class="btn primary" id="heroCta" href="/customer.html?mode=register"><span id="heroCtaText">ساخت حساب رایگان ←</span></a><a class="btn" id="heroSecondary" href="#free"><span id="heroSecondaryText">دریافت هدیه رایگان</span></a></div>
 <div class="microproof"><span class="avatars"><i></i><i></i><i></i></span><span>کاتالوگ پویا با مدیریت مالک</span><span>•</span><span>یک پنل برای همه سرویس‌ها</span></div></div>
 <div class="visual"><div class="orbit"></div><div class="core"><div><strong>LOW<br>PING</strong><span>ENGINEERED FOR PLAY</span></div></div><div class="float f1"><b>شبکه چندمسیره</b><small>Smart Gaming Routes</small></div><div class="float f2"><b class="metric">۱۰۰ مگابایت هدیه</b><small>برای شروع آشنایی</small></div><div class="float f3"><b>CONTROL CENTER</b><small>Customer · Staff · Owner</small></div></div>
 </section>
@@ -59,6 +60,7 @@
 <footer><div class="wrap"><div class="foot"><a class="brand" href="#"><span class="brandmark">N</span><span>NEX PING<small>PLAY WITHOUT LIMITS</small></span></a><span>ENGINEERED FOR THE NEXT LEVEL</span><span>© NEX PING · GAMING NETWORK</span></div></div></footer>
 <script>
 "use strict";
+const NEX_CUSTOM_ANNOUNCEMENT="announcement_text";
 const grid=document.getElementById("planGrid");
 let allPlans=[];let activeFilter="all";
 const fa=n=>Number(n||0).toLocaleString("fa-IR");
@@ -86,6 +88,24 @@ async function loadPlans(){
  }catch(error){grid.innerHTML='<div class="empty" style="grid-column:1/-1;padding:24px;color:var(--muted)">فهرست پلن‌ها در دسترس نیست. لطفاً چند لحظه بعد دوباره تلاش کن.</div>';}
 }
 document.querySelectorAll("[data-filter]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.remove("active"));button.classList.add("active");activeFilter=button.dataset.filter;renderPlans();}));
+async function loadSiteSettings(){
+ try{
+  const response=await fetch("/api/site-settings",{credentials:"same-origin",headers:{Accept:"application/json"}});
+  const data=await response.json();if(!response.ok||data.success!==true)return;
+  const settings=data.settings||{};
+  if(settings.announcement_enabled==="true"&&settings[NEX_CUSTOM_ANNOUNCEMENT]){
+   document.getElementById("announcementText").textContent=settings[NEX_CUSTOM_ANNOUNCEMENT];
+   document.getElementById("announcementBar").hidden=false;
+  }
+  if(settings.hero_badge)document.getElementById("heroBadge").textContent=settings.hero_badge;
+  if(settings.hero_title)document.getElementById("heroTitle").textContent=settings.hero_title;
+  if(settings.hero_subtitle)document.getElementById("heroSubtitle").textContent=settings.hero_subtitle;
+  if(settings.hero_cta_text)document.getElementById("heroCtaText").textContent=settings.hero_cta_text;
+  if(settings.hero_cta_link)document.getElementById("heroCta").href=settings.hero_cta_link;
+  if(settings.hero_secondary_text)document.getElementById("heroSecondaryText").textContent=settings.hero_secondary_text;
+ }catch(error){}
+}
 loadPlans();
+loadSiteSettings();
 </script>
 </body></html>
