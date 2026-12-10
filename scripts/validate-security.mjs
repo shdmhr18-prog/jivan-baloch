@@ -39,6 +39,17 @@ for (const required of [
   'id="serverList"',
   "typeof api!==\"function\""
 ]) assert.ok(ownerServers.includes(required), `Owner server interface missing: ${required}`);
+for (const required of [
+  'id="serverEditPanel"',
+  'id="serverEditForm"',
+  'id="cancelServerEdit"',
+  'form.querySelectorAll(\'input[name="supported_protocols"]\')',
+  'api("/owner/servers/"+encodeURIComponent(id),{method:"PATCH"',
+  'Number.isSafeInteger(body.capacity_limit)',
+  'await loadPlanBindings();',
+  'id="serverAssignMessage"',
+  'message.textContent="تخصیص سرور پلن ذخیره شد."'
+]) assert.ok(ownerServers.includes(required), `Owner server editor or plan-binding feedback missing: ${required}`);
 assert.ok(logo.includes("<svg") && logo.includes("NEX PING"));
 for (const page of [homepage,ownerPage,staffPage,customerPage]) {
   assert.ok(page.includes("/nex-ping-mark.svg"), "A product surface is missing the unified NEX PING logo");
