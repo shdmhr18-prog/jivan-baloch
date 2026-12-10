@@ -485,6 +485,47 @@ for (const required of [
   "support_messages WHERE ticket_id = ?"
 ]) assert.ok(customerTicketDetail.includes(required), `Customer ticket detail ownership check missing: ${required}`);
 assert.ok(checkout.includes("WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"), "Order children must only be inserted after group creation");
+
+const customerTicketReply = section(
+  'if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")',
+  "// CUSTOMER PASSWORD CHANGE"
+);
+for (const required of [
+  "customerAuth(request, env)",
+  "support_tickets WHERE id = ? AND customer_id = ?",
+  "ticket.status !== \"open\"",
+  "status='open'",
+  "CUSTOMER_TICKET_MESSAGE_SENT"
+]) assert.ok(customerTicketReply.includes(required), `Customer ticket reply must be owner-scoped, open-only, and audited: missing ${required}`);
+const ownerTicketRoutes = section(
+  "// OWNER SUPPORT TICKET COMMAND CENTER",
+  'if (path === "/api/owner/settings" && method === "PUT")'
+);
+for (const required of [
+  "OWNER_TICKET_REPLY",
+  "OWNER_TICKET_STATUS_CHANGED",
+  "sameOrigin(request)",
+  "support_messages WHERE ticket_id=?"
+]) assert.ok(ownerTicketRoutes.includes(required), `Owner support command-center safeguard missing: ${required}`);
+for (const required of [
+  "staff_customer_assignments",
+  "TICKET_REPLY",
+  "TICKET_STATUS_CHANGED",
+  "tickets.reply",
+  "tickets.manage"
+]) assert.ok(source.includes(required), `Manager support access control or audit missing: ${required}`);
+for (const required of [
+  "setInterval(refreshActiveTicket,15000)",
+  'ticket.status==="open"',
+  'ticketConversationStatus',
+  'event.data?.type==="support"',
+  'update.type==="support"'
+]) assert.ok(customerPage.includes(required), `Customer support refresh/status UI missing: ${required}`);
+assert.ok(ownerPage.includes('event.data?.type!=="support"') && ownerPage.includes('openOwnerTicket(selectedTicketId)'),
+  "Owner support console must refresh open conversations when support changes arrive");
+assert.ok(staffPage.includes('event.data?.type!=="support"') && staffPage.includes('openTicket(ticketSelected.id)'),
+  "Staff support console must refresh open conversations when support changes arrive");
+console.log("PASS: customer, Owner, and staff support threads refresh after changes; customer sees ticket status and cannot reply to closed tickets");
 console.log("PASS: checkout validates line amounts, quantities, aggregate totals, and atomic coupon usage reservations");
 
 console.log("PASS: same-origin guards remain present across the Worker");
