@@ -334,6 +334,31 @@ for (const required of ["orders_without_cost_rate", "estimated_traffic_cost_mino
   assert.ok(ownerPage.includes(required), `Owner finance renderer must display cost coverage transparently: missing ${required}`);
 }
 console.log("PASS: finance reporting labels paid/pending/refund evidence, estimated traffic cost coverage, and settlement limitations");
+
+const ownerLedgers = section(
+  "// OWNER COST-RATE HISTORY",
+  "// OWNER SUPPORT TICKET COMMAND CENTER"
+);
+for (const required of [
+  'path === "/api/owner/cost-rates" && method === "GET"',
+  'path === "/api/owner/cost-rates" && method === "POST"',
+  "effective_from INTEGER NOT NULL UNIQUE",
+  "ORDER BY r.effective_from DESC LIMIT 1",
+  "COST_RATE_CREATED",
+  'path === "/api/owner/expenses" && method === "GET"',
+  'path === "/api/owner/expenses" && (method === "POST" || method === "PATCH")',
+  'path === "/api/owner/expenses" && method === "DELETE"',
+  "Number.isSafeInteger(amount)",
+  "EXPENSE_CREATED",
+  "EXPENSE_UPDATED",
+  "EXPENSE_ARCHIVED",
+  "deleted_at IS NULL",
+  "sameOrigin(request)"
+]) {
+  assert.ok(ownerLedgers.includes(required), `Owner financial ledger safeguard missing: ${required}`);
+}
+console.log("PASS: Owner expense CRUD and historical traffic-cost rates validate amounts, preserve history, and record audit/security events");
+
 const checkout = section(
   'if (path === "/api/customer/checkout" && method === "POST")',
   "// CUSTOMER SUBSCRIPTIONS"
