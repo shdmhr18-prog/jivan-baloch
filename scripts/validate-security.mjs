@@ -740,3 +740,29 @@ console.log("PASS: explicit and dynamic mutation routes enforce same-origin guar
 const ownerStaffPermissionRoutes = source.slice(source.indexOf('if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET")'), source.indexOf("// OWNER PLAN PRICING RULES"));
 assert.equal((ownerStaffPermissionRoutes.split('catch { return json({success:false,message:"شناسه کارمند نامعتبر است"},400); }').length - 1), 2,
   "Owner staff permission GET and PUT routes must reject malformed encoded IDs with HTTP 400");
+
+
+const loginThrottle = section(
+  '// CUSTOMER LOGIN',
+  '// CUSTOMER LOGOUT'
+);
+for (const required of [
+  'CUSTOMER_LOGIN_IP',
+  'reserveLoginAttempt(env, ipKey, timestamp, 30)',
+  'loginLimitKey(request, email, "CUSTOMER")'
+]) assert.ok(loginThrottle.includes(required), `Customer login IP/email throttling missing: ${required}`);
+const ownerLoginThrottle = section('// OWNER LOGIN', '// OWNER PASSWORD CHANGE');
+for (const required of [
+  'OWNER_LOGIN_IP',
+  'reserveLoginAttempt(env, ipKey, timestamp, 30)',
+  'loginLimitKey(request, email, "OWNER")'
+]) assert.ok(ownerLoginThrottle.includes(required), `Owner login IP/email throttling missing: ${required}`);
+const staffLoginThrottle = section('// STAFF LOGIN', '// STAFF LOGOUT');
+for (const required of [
+  'STAFF_LOGIN_IP',
+  'reserveLoginAttempt(env, ipKey, timestamp, 30)',
+  'loginLimitKey(request, email, "STAFF")'
+]) assert.ok(staffLoginThrottle.includes(required), `Staff login IP/email throttling missing: ${required}`);
+assert.ok(source.includes('async function reserveLoginAttempt(env, key, timestamp, maxAttempts = 5)'));
+assert.ok(source.includes('owner_login_limits.attempts < ?'));
+console.log("PASS: customer, Owner, and staff login attempts are throttled by both account/IP and IP-wide limits");
