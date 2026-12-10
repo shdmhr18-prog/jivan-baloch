@@ -466,7 +466,7 @@ function renderPlans(){
 async function loadPlans(){
  const grid=$('#plansGrid');grid.innerHTML='<div class="plan-empty">در حال دریافت پلن‌های فعال…</div>';
  try{
-  const response=await fetch('/api/plans',{headers:{Accept:'application/json'},cache:'no-store'});
+  const response=await fetch("/api/plans",{headers:{Accept:'application/json'},cache:'no-store'});
   if(!response.ok)throw new Error(`HTTP ${response.status}`);
   const data=await response.json();
   if(data.success===false)throw new Error(data.message||'دریافت پلن‌ها ناموفق بود');
