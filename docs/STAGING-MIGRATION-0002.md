@@ -67,3 +67,20 @@ WHERE quota_bytes = 0;
 ```
 
 A zero quota can be legitimate only if the underlying plan truly has no quota; investigate unexpected zero values before relying on margin reports. Do not apply migration 0004 to Production until the staging release is reviewed and explicitly approved.
+
+
+## Migration 0005 — declared server protocol capabilities
+
+After migrations 0002, 0003, and 0004 have been applied and verified on the isolated `nex-ping-staging` database, apply `migrations/0005_server_protocol_capabilities.sql` exactly once. It adds `vpn_servers.supported_protocols`, a comma-separated capability list containing only `V2RAY` and/or `WIREGUARD`. Existing servers receive an empty value, which is intentionally treated as supporting neither protocol until the Owner explicitly records verified capabilities.
+
+Verify on staging:
+
+```sql
+PRAGMA table_info(vpn_servers);
+
+SELECT id, label, region, status, supported_protocols
+FROM vpn_servers
+ORDER BY created_at DESC;
+```
+
+The Owner server editor can record capabilities after this migration. Do not mark a protocol as supported unless the upstream server/provider actually supports it. The field is operational metadata, not a live vendor API probe. Do not apply migration 0005 to Production without explicit release approval.
