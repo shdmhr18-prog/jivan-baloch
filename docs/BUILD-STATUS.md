@@ -36,6 +36,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Checkout validates safe integer arithmetic per item and for the order total, and reserves coupon usage atomically with order creation. Owner order search now validates allowed statuses and pagination bounds; customer paid totals require both `status='paid'` and a recorded `paid_at`. Checkout explicitly remains pending with payment unconfigured, and Owner cancellation is limited to unpaid orders.
 - Checkout derives prices and quota from the current active plan records and the customer's server-side cart; it does not accept browser-submitted unit prices or totals.
 - Public catalog and checkout both exclude plans assigned to a server whose manually recorded status is not `online`; unassigned plans remain orderable. The `online` flag is an Owner-maintained inventory label, not a live provider health check or proof of VPN provisioning.
+- VPN server records now have an explicit `supported_protocols` capability list. Owner plan assignment validates the selected protocol against that list; public catalog, cart listing/addition, and checkout all reject server-bound plans whose protocol is not recorded as supported. Changing a server's region or protocol capabilities is blocked if it would invalidate any assigned plan. Apply migration 0005 on staging before using these endpoints. Empty capability lists are treated as unsupported, not assumed to support every protocol.
 - Owner plan creation and edits validate the assigned server region against the plan region, mapping catalog regions such as `TURKEY` to server location prefixes such as `TR-IST`; changing a server region is blocked if it would invalidate assigned non-`GLOBAL` plans. Plan protocol values are validated (`V2RAY`/`WIREGUARD`), but server records do not yet declare provider-supported protocols; protocol compatibility must not be represented as verified until that server capability field and vendor evidence are added. Customer order and subscription reads are scoped to the authenticated customer, and malformed order IDs return a controlled client error.
 - Regression validation now checks authoritative checkout pricing, active-plan filtering, immutable quota snapshots, customer order/subscription isolation, and ticket ownership checks.
 - Customer support conversations refresh while open (15-second foreground polling, focus/visibility refresh, and same-browser support-change notifications). Owner and staff portals refresh affected ticket lists and open conversations on same-browser notifications. Customer UI displays open/closed state and disables replies for closed tickets; support APIs continue to enforce customer ownership, staff assignment scope, role permissions, and audit records. Cross-device customer refresh is provided by polling; cross-device staff/owner live push is not claimed.
@@ -47,7 +48,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
 
-1. **Staging migrations:** apply `0002_catalog_and_welcome_bonus.sql`, `0003_plan_server_binding.sql`, and `0004_order_item_quota_snapshot.sql` to the isolated staging database in order, after reconciling migration history.
+1. **Staging migrations:** apply `0002_catalog_and_welcome_bonus.sql`, `0003_plan_server_binding.sql`, `0004_order_item_quota_snapshot.sql`, and `0005_server_protocol_capabilities.sql` to the isolated staging database in order, after reconciling migration history.
 2. **VPN provisioning:** create, extend, suspend, revoke, and fetch V2Ray/WireGuard configurations from the upstream seller panel.
 3. **Usage synchronization:** pull byte counters, update subscription usage, enforce quota/device limits, and consume the welcome-credit balance.
 4. **Payment:** payment initiation, signed callback verification, idempotent settlement, refunds, and reconciliation with the selected gateway.
@@ -62,7 +63,7 @@ For payment, choose the gateway and obtain its official callback/signature docum
 
 ## Safe release sequence
 
-1. Apply migrations `0002_catalog_and_welcome_bonus.sql`, `0003_plan_server_binding.sql`, and `0004_order_item_quota_snapshot.sql` to **staging only**, in order, after reviewing the migration notes.
+1. Apply migrations `0002_catalog_and_welcome_bonus.sql` through `0005_server_protocol_capabilities.sql` to **staging only**, in order, after reviewing the migration notes.
 2. Deploy the reimagined branch to the isolated staging Worker, never Production.
 3. Test registration, duplicate-email handling, signup throttling, exactly-one welcome grant, plan filtering, Owner plan CRUD, cart, checkout-pending state, and support replies.
 4. Connect the seller-panel adapter in staging and verify create/extend/revoke/usage against a test account.
