@@ -501,7 +501,17 @@ for (const required of [
 ]) assert.ok(ownerPasswordChange.includes(required), `Owner password change must preserve the current session, revoke others, and audit: missing ${required}`);
 assert.ok(source.includes('WHERE token_hash = ? AND expires_at > ?'), "Owner sessions must be checked against their expiry");
 assert.ok(source.includes("EXISTS (SELECT 1 FROM owner_account WHERE singleton_id = 1)"), "Owner sessions must be tied to the one configured Owner account");
-console.log("PASS: all Owner API routes share the session gate; logout revokes its session and password changes revoke other sessions");
+const staffSessionAuth = section("async function staffAuth(request, env)", "const STAFF_PERMISSION_CATALOG");
+for (const required of [
+  "s.expires_at > ?",
+  "s.revoked = 0",
+  "a.status = 'active'",
+  "a.role = 'MANAGER'",
+  "a.role = 'ADMIN'",
+  "m.role = 'MANAGER'",
+  "m.status = 'active'"
+]) assert.ok(staffSessionAuth.includes(required), `Staff sessions must be valid, unrevoked, active, and subordinate to an active Manager: missing ${required}`);
+console.log("PASS: Owner API routes share the session gate; Owner logout/password changes revoke sessions; staff sessions enforce expiry, revocation, active status, and hierarchy");
 
 const ownerOrderList = section(
   'if (path === "/api/owner/orders" && method === "GET")',
