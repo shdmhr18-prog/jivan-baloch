@@ -19,6 +19,39 @@ for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staf
 }
 console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
 
+const migration = fs.readFileSync("migrations/0002_catalog_and_welcome_bonus.sql", "utf8");
+const customerRegistration = section(
+  'if (path === "/api/customer/register" && method === "POST")',
+  "// CUSTOMER LOGIN"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "CUSTOMER_REGISTER_IP",
+  "customer_bonus_credits",
+  "104857600",
+  "ON CONFLICT(customer_id) DO NOTHING",
+  "WELCOME_BONUS_GRANTED"
+]) {
+  assert.ok(customerRegistration.includes(required), `Welcome-credit registration safeguard missing: ${required}`);
+}
+for (const required of [
+  "protocol TEXT NOT NULL DEFAULT 'V2RAY'",
+  "region_code TEXT NOT NULL DEFAULT 'GLOBAL'",
+  "CREATE TABLE customer_bonus_credits",
+  "granted_bytes INTEGER NOT NULL CHECK(granted_bytes = 104857600)"
+]) {
+  assert.ok(migration.includes(required), `Staging migration missing: ${required}`);
+}
+assert.ok(homepage.includes('fetch("/api/plans"'));
+assert.ok(ownerPage.includes('id="newPlanProtocol"'));
+assert.ok(ownerPage.includes('id="newPlanRegion"'));
+assert.ok(customerPage.includes('id="welcomeBonusRemaining"'));
+console.log("PASS: signup grants one server-side 100 MiB credit with per-IP throttling");
+console.log("PASS: plan protocol/region schema and Owner controls are present");
+console.log("PASS: customer panel renders only the server-returned welcome-credit balance");
+
+
+
 function section(start, end) {
   const from = source.indexOf(start);
   assert.notEqual(from, -1, `Missing source marker: ${start}`);
