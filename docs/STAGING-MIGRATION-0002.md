@@ -48,3 +48,22 @@ The 100 MiB record is a server-side welcome-credit balance. It becomes usable VP
 ## Migration 0003 — optional plan/server assignment
 
 After migration 0002 is applied and verified on the isolated `nex-ping-staging` database, apply `migrations/0003_plan_server_binding.sql` exactly once. It adds nullable `plans.server_id` referencing `vpn_servers(id)` with `ON DELETE SET NULL`, plus an index. Existing plans remain unassigned. Do not apply to Production. The Owner server inventory and plan assignment UI requires both migrations 0002 and 0003 to be present in staging.
+
+
+## Migration 0004 — preserve purchased plan quota
+
+After migrations 0002 and 0003 are applied and verified on the isolated staging database, apply `migrations/0004_order_item_quota_snapshot.sql` exactly once. It adds `customer_order_group_items.quota_bytes` and backfills legacy rows from the currently available plan quota.
+
+New checkout rows snapshot the plan quota at purchase time. Finance reports use that snapshot first, so later Owner edits to a plan's traffic allowance do not rewrite the estimated traffic cost for future reports. For old rows, the backfill can only use the plan value available when migration 0004 is applied; it cannot reconstruct a historical quota that was changed earlier.
+
+Verify on staging:
+
+```sql
+PRAGMA table_info(customer_order_group_items);
+
+SELECT COUNT(*) AS order_lines_without_quota
+FROM customer_order_group_items
+WHERE quota_bytes = 0;
+```
+
+A zero quota can be legitimate only if the underlying plan truly has no quota; investigate unexpected zero values before relying on margin reports. Do not apply migration 0004 to Production until the staging release is reviewed and explicitly approved.
