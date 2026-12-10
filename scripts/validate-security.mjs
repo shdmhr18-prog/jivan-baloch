@@ -464,6 +464,26 @@ assert.ok(source.includes('WHERE token_hash = ? AND expires_at > ?'), "Owner ses
 assert.ok(source.includes("EXISTS (SELECT 1 FROM owner_account WHERE singleton_id = 1)"), "Owner sessions must be tied to the one configured Owner account");
 console.log("PASS: all Owner API routes share the session gate; logout revokes its session and password changes revoke other sessions");
 
+const ownerOrderList = section(
+  'if (path === "/api/owner/orders" && method === "GET")',
+  'if (path.startsWith("/api/owner/orders/") && method === "PATCH")'
+);
+for (const required of [
+  'new Set(["pending","paid","cancelled","failed","refunded"])',
+  '!Number.isSafeInteger(limit)',
+  'limit < 1 || limit > 100',
+  '!Number.isSafeInteger(offset)',
+  'offset < 0 || offset > 10000000',
+  'allowedStatuses.has(status)'
+]) assert.ok(ownerOrderList.includes(required), `Owner order search must validate status and pagination inputs: missing ${required}`);
+const ownerCustomerDirectory = section(
+  'if (path === "/api/owner/customers" && method === "GET")',
+  '// OWNER CUSTOMER DETAIL'
+);
+assert.ok(ownerCustomerDirectory.includes("o.status='paid' AND o.paid_at IS NOT NULL"), "Customer lifetime paid totals must exclude paid records without a payment timestamp");
+console.log("PASS: Owner order filters reject invalid status/pagination; customer paid totals require a recorded payment timestamp");
+
+
 
 
 const checkout = section(
