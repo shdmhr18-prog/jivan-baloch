@@ -532,8 +532,8 @@ const managerAdminStatus = section(
   '// MANAGER OPERATIONAL DASHBOARD'
 );
 for (const required of [
-  "a.role='ADMIN'",
-  "manager_id=?",
+  "role = 'ADMIN'",
+  "manager_id = ?",
   "UPDATE staff_sessions SET revoked=1",
   "body.status===\"blocked\"?1:0",
   "ADMIN_STATUS_CHANGED"
