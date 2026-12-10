@@ -6,7 +6,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 ## Implemented in the reimagined branch
 
-- Login throttling applies independently per normalized account identity (5 attempts per 15 minutes, regardless of source IP) and per source IP across account names (30 attempts per 15 minutes) for customer, Owner, and staff authentication; the shared D1 rate-limit table stores only hashed keys. Regression checks verify both keys are applied to all three login flows.
+- Login throttling applies independently per normalized account identity (5 attempts per 15 minutes, regardless of source IP) and per source IP across account names (30 attempts per 15 minutes) for customer, Owner, and staff authentication; the shared D1 rate-limit table stores only hashed keys. Successful authentication clears that account's failed-attempt counter while retaining the IP-wide counter. Regression checks verify both keys and successful-login reset behavior across all three login flows.
 
 - Premium dark navy / cyan / violet public storefront.
 - Public plan cards read from `GET /api/plans`; no hard-coded sale prices in the public homepage.
