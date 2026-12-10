@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t d">
+<title id="t">NEX PING</title><desc id="d">Angular N and X monogram with a cyan orbital connection pulse.</desc>
+<defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7fbff"/><stop offset=".48" stop-color="#68efff"/><stop offset="1" stop-color="#5a63ff"/></linearGradient><linearGradient id="b" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#7b4dff"/><stop offset=".5" stop-color="#00d9ff"/><stop offset="1" stop-color="#8ef8ff"/></linearGradient></defs>
+<path d="M22 18h20l45 60V18h19v92H86L41 50v60H22z" fill="url(#a)"/>
+<path d="M29 104 91 23h18L47 104z" fill="#071126" opacity=".92"/>
+<path d="M28 105 93 21h15L43 105z" fill="url(#b)"/>
+<path d="M11 77c18 32 65 43 103 16" fill="none" stroke="url(#b)" stroke-width="4" stroke-linecap="round"/>
+<path d="M92 88h12l6-11 7 22 7-14h7" fill="none" stroke="#7cf6ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M91 11q21 2 28 24M99 2q29 4 35 33" fill="none" stroke="#00d9ff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+<circle cx="18" cy="77" r="4" fill="#a88aff"/>
+</svg>
