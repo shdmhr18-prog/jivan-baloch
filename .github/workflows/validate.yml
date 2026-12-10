@@ -39,7 +39,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const vm = require('node:vm');
-          const pages = ['index.html', 'customer.html', 'staff.html', 'owner.html'];
+          const pages = ['index.html', 'access.html', 'customer.html', 'staff.html', 'owner.html'];
 
           for (const page of pages) {
             const html = fs.readFileSync(page, 'utf8');
