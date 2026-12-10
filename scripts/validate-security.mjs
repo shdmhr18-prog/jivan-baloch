@@ -286,7 +286,20 @@ const checkout = section(
 assert.ok(checkout.includes("Number.isSafeInteger(item.lineTotal)"), "Checkout must validate each calculated line total");
 assert.ok(checkout.includes("Number.isSafeInteger(item.quantity)"), "Checkout must validate each cart quantity server-side");
 assert.ok(checkout.includes("Number.isSafeInteger(baseTotal)"), "Checkout must validate the aggregate order total");
-console.log("PASS: checkout validates line amounts, quantities, and aggregate totals against unsafe integer arithmetic");
+for (const required of [
+  "usage_count=usage_count+1",
+  "usage_count<max_uses",
+  "discount_redemptions",
+  "per_customer_limit",
+  "pendingReservationStatements",
+  "await env.DB.batch(statements)",
+  "ظرفیت این کد یا سقف استفاده شما هم‌اکنون تکمیل شده است"
+]) {
+  assert.ok(checkout.includes(required), `Coupon checkout reservation must be concurrency-safe and atomic: missing ${required}`);
+}
+assert.ok(checkout.includes("INSERT INTO discount_redemptions"), "Coupon checkout must persist a redemption record");
+assert.ok(checkout.includes("WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"), "Order children must only be inserted after group creation");
+console.log("PASS: checkout validates line amounts, quantities, aggregate totals, and atomic coupon usage reservations");
 
 console.log("PASS: same-origin guards remain present across the Worker");
 console.log("PASS: explicit and dynamic mutation routes enforce same-origin guards");
