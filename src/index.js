@@ -2415,7 +2415,7 @@ export default {
               COALESCE(SUM(CASE WHEN cost_per_gb_minor IS NOT NULL
                 THEN CAST(ROUND(quantity*quota_bytes/1073741824.0*cost_per_gb_minor) AS INTEGER) ELSE 0 END),0) AS estimated_traffic_cost_minor,
               COALESCE(SUM(CASE WHEN cost_per_gb_minor IS NOT NULL THEN revenue_minor ELSE 0 END),0) AS cost_covered_revenue_minor,
-              SUM(CASE WHEN cost_per_gb_minor IS NULL THEN 1 ELSE 0 END) AS orders_without_cost_rate
+              COUNT(DISTINCT CASE WHEN cost_per_gb_minor IS NULL THEN order_id END) AS orders_without_cost_rate
             FROM paid_lines
             GROUP BY plan_id,plan_title
             ORDER BY revenue_minor DESC,units_sold DESC LIMIT 100
@@ -2444,7 +2444,7 @@ export default {
               COALESCE(SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NOT NULL
                 THEN CAST(ROUND(paid_lines.quantity*paid_lines.quota_bytes/1073741824.0*paid_lines.cost_per_gb_minor) AS INTEGER) ELSE 0 END),0) AS estimated_traffic_cost_minor,
               COALESCE(SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NOT NULL THEN paid_lines.revenue_minor ELSE 0 END),0) AS cost_covered_revenue_minor,
-              SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NULL THEN 1 ELSE 0 END) AS orders_without_cost_rate
+              COUNT(DISTINCT CASE WHEN paid_lines.cost_per_gb_minor IS NULL THEN paid_lines.order_id END) AS orders_without_cost_rate
             FROM paid_lines
             JOIN customers c ON c.id=paid_lines.customer_id
             GROUP BY c.id,c.email,c.display_name
