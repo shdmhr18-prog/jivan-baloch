@@ -1,0 +1,52 @@
+/* NEX PING unified black-gold design system — shared by every portal */
+:root{
+ color-scheme:dark;
+ --bg:#0b0b0c;--bg2:#111112;--panel:#171717;--panel2:#202020;
+ --line:#39342b;--line2:#62543b;--ink:#f4f0e7;--text:#f4f0e7;
+ --muted:#aaa397;--cyan:#d2b477;--blue:#c9ae78;--purple:#a98d59;
+ --violet:#c9ae78;--coral:#dfb77d;--green:#c5a66c;--good:#d7bd88;
+ --gold:#c9a96e;--gold2:#ead8ae;--red:#e27d76;
+ --radius:18px;--shadow:0 20px 60px #0009;
+}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{background:radial-gradient(ellipse at 82% 0%,#a9853a17,transparent 36%),radial-gradient(ellipse at 0% 75%,#c9a66a0c,transparent 38%),#0b0b0c!important;color:#f4f0e7!important}
+a{color:inherit}
+button,input,select,textarea{font-family:inherit}
+:where(header,.header,.brand,.nav,.topbar,.sidebar,.login,.login-wrap,.app,.wrap,.shell,.container){border-color:#39342b}
+:where(.header,header,.topbar,.sidebar,.login,.login-wrap,.panel,.card,.feature,.plan,.dash-card,.protocol,.region-card,.server,.modal,.box,.ticket,.stat-card){
+ background-color:#171717;
+ border-color:#39342b;
+ color:#f4f0e7;
+}
+:where(.card,.panel,.feature,.plan,.dash-card,.protocol,.region-card,.server,.stat-card,.login){
+ box-shadow:0 14px 40px #0005;
+ border-radius:18px;
+}
+:where(h1,h2,h3,h4,strong,b,label,summary){color:#f4f0e7}
+:where(p,small,.muted,.note,.auth-note,.description){color:#aaa397}
+:where(.eyebrow,.kicker,.tag,.price,.good,.online,.feature-icon,.icon,.nav-icon){color:#d7bd88}
+:where(.eyebrow,.tag,.chip,.pill,.badge){border-color:#806a43}
+:where(.btn,.button,button,.order-btn){
+ border-color:#806a43;
+}
+:where(.btn.primary,.primary,.order-btn,.btn-gold){
+ background:linear-gradient(115deg,#c4a36a,#ead8ae)!important;
+ color:#17130d!important;
+ border-color:transparent!important;
+ box-shadow:0 8px 25px #c5a66c22;
+}
+:where(.btn:hover,.button:hover,button:hover,.order-btn:hover){border-color:#d7bd88}
+:where(input,select,textarea){
+ background:#101010!important;color:#f4f0e7!important;border-color:#514735!important;
+}
+:where(input,select,textarea):focus{outline:none;border-color:#d2b477!important;box-shadow:0 0 0 3px #c9a96e20}
+:where(.chip.active,.tab.active,.nav button.active,.nav a.active,.active>.nav-link){
+ background:#c9a96e20!important;color:#ead8ae!important;border-color:#c9a96e!important;
+}
+:where(.meter,.progress,.track){background:#37332b}
+:where(.meter i,.progress i,.progress-bar){background:linear-gradient(90deg,#9c7c45,#ead8ae)}
+:where(.divider,hr){border-color:#39342b}
+::selection{background:#c9a96e55;color:#fff}
+@media(prefers-reduced-motion:no-preference){
+ :where(.card,.panel,.feature,.plan,.region-card,.btn){transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+}
