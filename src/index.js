@@ -894,6 +894,12 @@ export default {
           created_at INTEGER NOT NULL
         )`).run();
         await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_wallet_transactions_customer_time ON wallet_transactions(customer_id, created_at DESC)").run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS wallet_transactions_no_update
+          BEFORE UPDATE ON wallet_transactions
+          BEGIN SELECT RAISE(ABORT, 'wallet ledger is append-only'); END`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS wallet_transactions_no_delete
+          BEFORE DELETE ON wallet_transactions
+          BEGIN SELECT RAISE(ABORT, 'wallet ledger is append-only'); END`).run();
         const [balance, rows] = await Promise.all([
           env.DB.prepare(`SELECT COALESCE(SUM(amount_minor),0) AS balance_minor
             FROM wallet_transactions WHERE customer_id=? AND currency='TOMAN' AND status='posted'`).bind(customer.id).first(),
