@@ -18,6 +18,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Customer login and logout state synchronizes across open site tabs with BroadcastChannel and a non-sensitive localStorage event; the public homepage account link reflects the current session.
 - Customer panel revalidates the session when the page regains focus or visibility, and clears account UI when the server reports an expired/revoked session.
 - Customer session endpoint returns the stored welcome-credit balance.
+- Every `/api/owner/*` endpoint after setup/login is protected by one prefix-wide owner-session gate; owner sessions require the singleton Owner account to exist, expire server-side, and are revoked on logout or password recovery/change as appropriate.
 - Customer panel displays the grant and explains that real traffic consumption awaits upstream integration.
 - Fixed customer ticket replies to send the API's expected `body` field.
 - Added a public four-step onboarding section explaining registration, plan selection, pending checkout, and post-integration activation.
@@ -29,7 +30,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Owner plan and site-setting changes notify open public/customer tabs through a same-browser update channel, refreshing the public catalog, customer catalog/cart, and homepage settings without requiring a manual reload.
 
 - Owner finance report separates database-recorded paid, pending, cancelled, failed, and refund-marked orders; payment-provider settlement is explicitly unverified.
-- Owner expense ledger supports create/edit/soft-archive with same-origin checks and audit/security events.
+- Owner expense ledger supports create/edit/soft-archive with same-origin checks and audit/security events. Expense descriptions are strictly limited to 240 characters, edits cannot target archived rows, and archive is a soft-delete operation.
 - Owner traffic acquisition rates are retained by effective date; historical order margin estimates use the rate effective at payment time.
 - New order lines snapshot the purchased plan quota so later plan edits do not rewrite future historical cost estimates; migration 0004 backfills legacy rows using the currently available plan quota.
 - Checkout validates safe integer arithmetic per item and for the order total, and reserves coupon usage atomically with order creation.
