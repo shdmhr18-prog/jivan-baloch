@@ -523,6 +523,9 @@ for (const required of [
 ]) assert.ok(customerPage.includes(required), `Customer support refresh/status UI missing: ${required}`);
 assert.ok(ownerPage.includes('event.data?.type!=="support"') && ownerPage.includes('openOwnerTicket(selectedTicketId)'),
   "Owner support console must refresh open conversations when support changes arrive");
+const managerTicketRoutes = source.slice(source.indexOf("// MANAGER OPERATIONAL DASHBOARD"), source.indexOf("// OWNER SUPPORT TICKET COMMAND CENTER"));
+assert.equal((managerTicketRoutes.match(/catch \{ return json\(\{ success: false, message: "شناسه تیکت نامعتبر است" \}, 400\); \}/g) || []).length, 3,
+  "All manager ticket detail/reply/status routes must reject malformed encoded IDs with HTTP 400");
 assert.ok(staffPage.includes('event.data?.type!=="support"') && staffPage.includes('openTicket(ticketSelected.id)'),
   "Staff support console must refresh open conversations when support changes arrive");
 console.log("PASS: customer, Owner, and staff support threads refresh after changes; customer sees ticket status and cannot reply to closed tickets");
