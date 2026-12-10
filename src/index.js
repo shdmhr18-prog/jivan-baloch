@@ -283,6 +283,10 @@ async function loginLimitKey(request, email, type = "OWNER") {
   return tokenHash(`${type}|${ip}|${email}`);
 }
 
+async function loginLimitAccountKey(email, type) {
+  return tokenHash(type + "|ACCOUNT|" + email);
+}
+
 async function loginLimitIpKey(request, type) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   return tokenHash(`${type}|${ip}`);
@@ -530,7 +534,7 @@ export default {
 
       try {
         await ensureLoginTable(env);
-        const key = await loginLimitKey(request, email, "CUSTOMER");
+        const key = await loginLimitAccountKey(email, "CUSTOMER");
         const ipKey = await loginLimitIpKey(request, "CUSTOMER_LOGIN_IP");
         const timestamp = now();
         const ipReservation = await reserveLoginAttempt(env, ipKey, timestamp, 30);
@@ -1516,7 +1520,7 @@ export default {
 
       try {
         await ensureLoginTable(env);
-        const key = await loginLimitKey(request, email, "OWNER");
+        const key = await loginLimitAccountKey(email, "OWNER");
         const ipKey = await loginLimitIpKey(request, "OWNER_LOGIN_IP");
         const timestamp = now();
         const ipReservation = await reserveLoginAttempt(env, ipKey, timestamp, 30);
@@ -1641,7 +1645,7 @@ export default {
 
       try {
         await ensureLoginTable(env);
-        const key = await loginLimitKey(request, email, "STAFF");
+        const key = await loginLimitAccountKey(email, "STAFF");
         const ipKey = await loginLimitIpKey(request, "STAFF_LOGIN_IP");
         const timestamp = now();
         const ipReservation = await reserveLoginAttempt(env, ipKey, timestamp, 30);
