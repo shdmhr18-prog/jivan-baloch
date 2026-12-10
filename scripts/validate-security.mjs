@@ -749,20 +749,22 @@ const loginThrottle = section(
 for (const required of [
   'CUSTOMER_LOGIN_IP',
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
-  'loginLimitKey(request, email, "CUSTOMER")'
+  'loginLimitAccountKey(email, "CUSTOMER")'
 ]) assert.ok(loginThrottle.includes(required), `Customer login IP/email throttling missing: ${required}`);
 const ownerLoginThrottle = section('// OWNER LOGIN', '// OWNER PASSWORD CHANGE');
 for (const required of [
   'OWNER_LOGIN_IP',
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
-  'loginLimitKey(request, email, "OWNER")'
+  'loginLimitAccountKey(email, "OWNER")'
 ]) assert.ok(ownerLoginThrottle.includes(required), `Owner login IP/email throttling missing: ${required}`);
 const staffLoginThrottle = section('// STAFF LOGIN', '// STAFF PASSWORD CHANGE (MANAGER OR ADMIN)');
 for (const required of [
   'STAFF_LOGIN_IP',
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
-  'loginLimitKey(request, email, "STAFF")'
+  'loginLimitAccountKey(email, "STAFF")'
 ]) assert.ok(staffLoginThrottle.includes(required), `Staff login IP/email throttling missing: ${required}`);
+assert.ok(source.includes('async function loginLimitAccountKey(email, type)'));
+assert.ok(source.includes('return tokenHash(type + "|ACCOUNT|" + email);'));
 assert.ok(source.includes('async function reserveLoginAttempt(env, key, timestamp, maxAttempts = 5)'));
 assert.ok(source.includes('owner_login_limits.attempts < ?'));
 console.log("PASS: customer, Owner, and staff login attempts are throttled by both account/IP and IP-wide limits");
