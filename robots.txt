@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /owner.html
+Disallow: /staff.html
+Disallow: /customer.html
+Sitemap: https://jivan-baloch.shdmhr18.workers.dev/sitemap.xml
