@@ -366,6 +366,12 @@ export default {
             p.price_minor AS original_price_minor, p.currency, p.sort_order
           FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE p.is_active = 1
+            AND (
+              p.server_id IS NULL OR EXISTS (
+                SELECT 1 FROM vpn_servers v
+                WHERE v.id = p.server_id AND v.status = 'online'
+              )
+            )
           ORDER BY p.sort_order ASC, price_minor ASC
         `).bind(now(), now()).all();
 
@@ -987,6 +993,12 @@ export default {
           JOIN plans p ON p.id = ci.plan_id
           LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE ci.customer_id = ? AND p.is_active = 1
+            AND (
+              p.server_id IS NULL OR EXISTS (
+                SELECT 1 FROM vpn_servers v
+                WHERE v.id = p.server_id AND v.status = 'online'
+              )
+            )
           ORDER BY ci.created_at ASC
         `).bind(now(), now(), customer.id).all();
         const items = cart.results || [];
