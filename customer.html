@@ -213,7 +213,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#183e7655,transparent 38%),rad
   <div id="ticketList"><div class="empty">برای مشاهده درخواست‌ها وارد حساب شو.</div></div>
  </section>
  <section class="card" id="ticketConversationCard" hidden>
-  <div class="card-head"><h2 id="ticketConversationTitle">گفت‌وگو با پشتیبانی</h2><button class="btn" id="backToTickets" type="button">بازگشت</button></div>
+  <div class="card-head"><div><h2 id="ticketConversationTitle">گفت‌وگو با پشتیبانی</h2><small id="ticketConversationStatus" class="muted">وضعیت: —</small></div><button class="btn" id="backToTickets" type="button">بازگشت</button></div>
   <div id="ticketMessages"></div>
   <form id="ticketReplyForm">
    <div class="field"><label for="ticketReply">پیام شما</label><textarea id="ticketReply" rows="3" maxlength="5000" placeholder="پاسخ خود را بنویس..." required></textarea></div>
@@ -341,13 +341,19 @@ async function loadTickets(){
  try{const data=await request("/api/customer/tickets");renderTickets(data.tickets||data.items||[])}
  catch(error){root.replaceChildren(make("div","empty","دریافت درخواست‌ها ناموفق بود: "+error.message))}
 }
-async function openTicket(id){
- activeTicketId=id;hideNotice();
+async function openTicket(id,{silent=false}={}){
+ activeTicketId=id;if(!silent)hideNotice();
  try{
   const data=await request("/api/customer/tickets/"+encodeURIComponent(id));
   const ticket=data.ticket||data;
+  if(activeTicketId!==id)return;
   const messages=data.messages||ticket.messages||[];
+  const isOpen=ticket.status==="open";
   $("ticketConversationTitle").textContent=ticket.subject||("گفت‌وگو با پشتیبانی #"+id);
+  $("ticketConversationStatus").textContent="وضعیت: "+(isOpen?"باز":"بسته");
+  $("ticketReply").disabled=!isOpen;
+  $("ticketReplySubmit").disabled=!isOpen;
+  $("ticketReply").placeholder=isOpen?"پاسخ خود را بنویس...":"این تیکت بسته شده است؛ برای ادامه، درخواست تازه ثبت کنید.";
   const root=$("ticketMessages");root.replaceChildren();
   if(!messages.length)root.append(make("div","empty","هنوز پیامی در این درخواست نیست."));
   messages.forEach(m=>{
@@ -361,9 +367,16 @@ async function openTicket(id){
   $("ticketConversationCard").hidden=false;
   $("ticketForm").closest(".card").hidden=true;
   $("ticketList").closest(".card").hidden=true;
- }catch(error){notice("باز کردن درخواست ناموفق بود: "+error.message)}
+ }catch(error){if(!silent)notice("باز کردن درخواست ناموفق بود: "+error.message)}
 }
-$("ticketForm").addEventListener("submit",async e=>{
+let ticketRefreshInFlight=false;
+ async function refreshActiveTicket(){
+  if(!isLoggedIn||!activeTicketId||document.hidden||ticketRefreshInFlight)return;
+  ticketRefreshInFlight=true;
+  try{const id=activeTicketId;await openTicket(id,{silent:true});await loadTickets()}
+  finally{ticketRefreshInFlight=false}
+ }
+ $("ticketForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!isLoggedIn){notice("برای ثبت درخواست ابتدا وارد حساب شو.");return}
  const button=$("ticketSubmit");button.disabled=true;button.textContent="در حال ارسال...";
  try{
@@ -390,10 +403,11 @@ $("backToTickets").addEventListener("click",()=>{
 $("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="در حال خروج...";try{await request("/api/customer/logout",{method:"POST",body:"{}"});clearCustomerData();notifyAuthChange("logout");authMessage("با موفقیت از حساب خارج شدی.")}catch(error){button.disabled=false;button.textContent="خروج از حساب";notice("خروج انجام نشد: "+error.message)}});
 let lastSessionCheck=0,sessionCheckPromise=null;
 async function syncCustomerSession(){if(!isLoggedIn)return loadCustomer();if(sessionCheckPromise)return sessionCheckPromise;if(Date.now()-lastSessionCheck<2500)return true;lastSessionCheck=Date.now();sessionCheckPromise=request("/api/customer/me").then(async data=>{if(data.customer)await enterCustomer(data.customer);return true}).catch(()=>false).finally(()=>{sessionCheckPromise=null});return sessionCheckPromise}
-try{const publicUpdates=new BroadcastChannel("nexping-public-updates");publicUpdates.addEventListener("message",event=>{if(event.data?.type==="catalog"){loadPlans();if(isLoggedIn)loadCart()}if(event.data?.type==="settings"){} })}catch{}
-window.addEventListener("storage",event=>{if(event.key==="nexping_public_update_event"){try{const update=JSON.parse(event.newValue||"{}");if(update.type==="catalog"){loadPlans();if(isLoggedIn)loadCart()}}catch{}}});
-window.addEventListener("focus",()=>{if(isLoggedIn)syncCustomerSession()});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCustomerSession()});
+try{const publicUpdates=new BroadcastChannel("nexping-public-updates");publicUpdates.addEventListener("message",event=>{if(event.data?.type==="catalog"){loadPlans();if(isLoggedIn)loadCart()}if(event.data?.type==="support"&&isLoggedIn){loadTickets();refreshActiveTicket()} })}catch{}
+window.addEventListener("storage",event=>{if(event.key==="nexping_public_update_event"){try{const update=JSON.parse(event.newValue||"{}");if(update.type==="catalog"){loadPlans();if(isLoggedIn)loadCart()}if(update.type==="support"&&isLoggedIn){loadTickets();refreshActiveTicket()}}catch{}}});
+window.addEventListener("focus",()=>{if(isLoggedIn){syncCustomerSession();refreshActiveTicket()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isLoggedIn){syncCustomerSession();refreshActiveTicket()}});
+ setInterval(refreshActiveTicket,15000);
 async function init(){await loadPlans();await loadCustomer()}
 init();
 </script>
