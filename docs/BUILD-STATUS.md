@@ -47,6 +47,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Regression validation covers the Owner server editor, protocol checkboxes, capacity input validation, plan-binding refresh, and inline save feedback.
 - Worker syntax, authorization checks, inline page scripts, server protocol compatibility, active-subscription capacity guards, and server inventory table rendering pass GitHub Actions validation on the reimagined branch.
 - Staff authorization regression coverage also verifies that login sessions are created only for active staff under an active Manager, Managers can change only their own Admins, blocking an Admin revokes that Admin's sessions, blocking a Manager revokes the Manager and subordinate Admin sessions, and Admins cannot receive staff-management permission. GitHub Actions run `48618961156` passed all validation steps for this coverage.
+- Static security regression validation now inventories all mutating API routes (POST/PUT/PATCH/DELETE) and verifies each enforces same-origin requests; it also checks the Origin comparison helper. GitHub Actions run `48619563905` passed Worker syntax, Owner extension syntax, authorization/session checks, and inline scripts for all site pages.
 
 ## Not represented as live yet
 
