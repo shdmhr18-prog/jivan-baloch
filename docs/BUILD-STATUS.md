@@ -36,6 +36,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Checkout derives prices and quota from the current active plan records and the customer's server-side cart; it does not accept browser-submitted unit prices or totals. Customer order and subscription reads are scoped to the authenticated customer, and malformed order IDs return a controlled client error.
 - Regression validation now checks authoritative checkout pricing, active-plan filtering, immutable quota snapshots, customer order/subscription isolation, and ticket ownership checks.
 - Customer support conversations refresh while open (15-second foreground polling, focus/visibility refresh, and same-browser support-change notifications). Owner and staff portals refresh affected ticket lists and open conversations on same-browser notifications. Customer UI displays open/closed state and disables replies for closed tickets; support APIs continue to enforce customer ownership, staff assignment scope, role permissions, and audit records. Cross-device customer refresh is provided by polling; cross-device staff/owner live push is not claimed.
+- Manager ticket detail, reply, and status routes also return a controlled HTTP 400 for malformed URL-encoded ticket identifiers rather than leaking an unhandled decode exception.
 
 - Worker syntax, authorization checks, and inline page scripts pass GitHub Actions validation on the reimagined branch.
 
