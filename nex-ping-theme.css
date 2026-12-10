@@ -281,3 +281,14 @@ body .owner-card,body .owner-chip{background:#211e18!important;border-color:#806
  body #managerArea>.nav{background:#141414!important}
  body .sidebar .nav{background:transparent!important}
 }
+
+
+/* Motion/performance pass: short transitions, no perpetual heavy effects. */
+@media(prefers-reduced-motion:no-preference){
+ :where(.card,.panel,.feature,.plan,.region-card,.btn,.nav button){transition-duration:150ms!important;transition-timing-function:cubic-bezier(.2,.7,.2,1)!important}
+ #customerArea .view.active,.view.active,.tab.active{animation-duration:150ms!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
