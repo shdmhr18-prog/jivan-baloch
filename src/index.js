@@ -355,7 +355,7 @@ export default {
       try {
         const result = await env.DB.prepare(`
           SELECT p.id, p.title, p.description, p.duration_days,
-            p.quota_bytes, p.device_limit,
+            p.quota_bytes, p.device_limit, p.protocol, p.region_code, p.server_id,
             CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
               AND (r.ends_at IS NULL OR r.ends_at>?)
               THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
@@ -436,10 +436,28 @@ export default {
             SELECT ?, ?, ?, ?, 0
             WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND email=? AND status='active')
           `).bind(sessionHash, customerId, timestamp, expires, customerId, email),
+          env.DB.prepare(`
+            INSERT INTO customer_bonus_credits
+              (customer_id, granted_bytes, remaining_bytes, source, status, granted_at, updated_at)
+            SELECT ?, 104857600, 104857600, 'welcome_signup', 'available', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM customers WHERE id=? AND email=? AND status='active'
+            )
+            ON CONFLICT(customer_id) DO NOTHING
+          `).bind(customerId, timestamp, timestamp, customerId, email),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, ?, 'WELCOME_BONUS_GRANTED', ?
+            WHERE EXISTS (
+              SELECT 1 FROM customer_bonus_credits
+              WHERE customer_id=? AND source='welcome_signup'
+            )
+          `).bind(timestamp, `CUSTOMER:${customerId}`, JSON.stringify({ bytes: 104857600 }), customerId),
           env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key)
         ]);
         if (Number(registrationResults?.[0]?.meta?.changes || 0) !== 1 ||
-            Number(registrationResults?.[1]?.meta?.changes || 0) !== 1) {
+            Number(registrationResults?.[1]?.meta?.changes || 0) !== 1 ||
+            Number(registrationResults?.[2]?.meta?.changes || 0) !== 1) {
           return json({ success: false, message: "ثبت‌نام کامل نشد؛ دوباره تلاش کنید" }, 409);
         }
 
@@ -539,7 +557,11 @@ export default {
         if (!customer) {
           return json({ success: false, customer: false }, 401);
         }
-        return json({ success: true, customer });
+        const bonus = await env.DB.prepare(`
+          SELECT granted_bytes, remaining_bytes, status, granted_at
+          FROM customer_bonus_credits WHERE customer_id=? AND source='welcome_signup'
+        `).bind(customer.id).first();
+        return json({ success: true, customer: { ...customer, welcome_bonus: bonus || null } });
       } catch (error) {
         console.error("Customer session:", error);
         return json({ success: false, customer: false }, 500);
@@ -3503,7 +3525,8 @@ export default {
       try {
         const result = await env.DB.prepare(`
           SELECT p.id, p.title, p.description, p.duration_days, p.quota_bytes,
-            p.device_limit, p.price_minor, p.currency, p.is_active, p.sort_order,
+            p.device_limit, p.protocol, p.region_code, p.server_id,
+            p.price_minor, p.currency, p.is_active, p.sort_order,
             r.special_price_minor, r.auto_discount_percent, r.starts_at AS price_starts_at,
             r.ends_at AS price_ends_at, COALESCE(r.is_active,0) AS price_rule_active
           FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
@@ -3601,8 +3624,12 @@ export default {
       const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
       const duration = Number(body.duration_days), quotaGb = Number(body.quota_gb);
       const deviceLimit = Number(body.device_limit), price = Number(body.price_minor);
+      const protocol = String(body.protocol || "V2RAY").trim().toUpperCase();
+      const regionCode = String(body.region_code || "GLOBAL").trim().toUpperCase();
       const sortOrder = body.sort_order === undefined || body.sort_order === "" ? 0 : Number(body.sort_order);
       if (!title) return json({ success: false, message: "نام پلن الزامی است" }, 400);
+      if (!["V2RAY", "WIREGUARD"].includes(protocol)) return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
+      if (!/^[A-Z0-9_-]{2,32}$/.test(regionCode)) return json({ success: false, message: "کد منطقه پلن معتبر نیست" }, 400);
       if (!Number.isInteger(duration) || duration < 1 || duration > 3650) return json({ success: false, message: "مدت پلن نامعتبر است" }, 400);
       if (!Number.isFinite(quotaGb) || quotaGb <= 0 || quotaGb > 100000) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
       if (!Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 100) return json({ success: false, message: "محدودیت دستگاه نامعتبر است" }, 400);
@@ -3617,9 +3644,9 @@ export default {
           env.DB.prepare(`
             INSERT INTO plans
               (id, title, description, duration_days, quota_bytes, device_limit,
-               price_minor, currency, is_active, sort_order, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
-          `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, price, sortOrder, timestamp, timestamp),
+               protocol, region_code, price_minor, currency, is_active, sort_order, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
+          `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, protocol, regionCode, price, sortOrder, timestamp, timestamp),
           env.DB.prepare(`
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, 'OWNER', 'PLAN_CREATED', ? WHERE changes() = 1
@@ -3627,7 +3654,7 @@ export default {
         ]);
         if (Number(results?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "ساخت پلن انجام نشد" }, 409);
-        return json({ success: true, plan: { id: planId, title, duration_days: duration, quota_bytes: quotaBytes, device_limit: deviceLimit, price_minor: price, currency: "TOMAN", is_active: 1, sort_order: sortOrder } }, 201);
+        return json({ success: true, plan: { id: planId, title, duration_days: duration, quota_bytes: quotaBytes, device_limit: deviceLimit, protocol, region_code: regionCode, price_minor: price, currency: "TOMAN", is_active: 1, sort_order: sortOrder } }, 201);
       } catch (error) {
         console.error("Plan creation:", error);
         return json({ success: false, message: "ساخت پلن انجام نشد" }, 500);
@@ -3649,7 +3676,7 @@ export default {
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
-      const allowed = ["title", "description", "duration_days", "quota_gb", "device_limit", "price_minor", "is_active", "sort_order"];
+      const allowed = ["title", "description", "duration_days", "quota_gb", "device_limit", "price_minor", "is_active", "sort_order", "protocol", "region_code"];
       const supplied = allowed.filter(key => Object.prototype.hasOwnProperty.call(body, key));
       if (!supplied.length) return json({ success: false, message: "No changes supplied" }, 400);
       const updates = [], values = [], changes = {};
@@ -3671,6 +3698,16 @@ export default {
         const gb = Number(body.quota_gb), bytes = Math.round(gb * 1073741824);
         if (!Number.isFinite(gb) || gb <= 0 || gb > 100000 || !Number.isSafeInteger(bytes) || bytes <= 0) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
         updates.push("quota_bytes=?"); values.push(bytes); changes.quota_bytes = bytes;
+      }
+      if (supplied.includes("protocol")) {
+        const v = String(body.protocol || "").trim().toUpperCase();
+        if (!["V2RAY", "WIREGUARD"].includes(v)) return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
+        updates.push("protocol=?"); values.push(v); changes.protocol = v;
+      }
+      if (supplied.includes("region_code")) {
+        const v = String(body.region_code || "").trim().toUpperCase();
+        if (!/^[A-Z0-9_-]{2,32}$/.test(v)) return json({ success: false, message: "کد منطقه پلن معتبر نیست" }, 400);
+        updates.push("region_code=?"); values.push(v); changes.region_code = v;
       }
       if (supplied.includes("device_limit")) {
         const v = Number(body.device_limit);
