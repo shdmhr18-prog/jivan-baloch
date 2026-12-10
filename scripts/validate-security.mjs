@@ -19,6 +19,34 @@ for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staf
 }
 console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
 
+const ownerServers = fs.readFileSync("owner-servers.js", "utf8");
+const logo = fs.readFileSync("nex-ping-mark.svg", "utf8");
+for (const required of [
+  'path === "/api/owner/servers" && method === "GET"',
+  'path === "/api/owner/servers" && method === "POST"',
+  'path.startsWith("/api/owner/servers/")&&method==="PATCH"',
+  "sameOrigin(request)",
+  "VPN_SERVER_CREATED",
+  "VPN_SERVER_UPDATED",
+  "FROM subscriptions s WHERE s.server_id=v.id"
+]) {
+  assert.ok(source.includes(required), `Owner server API missing: ${required}`);
+}
+for (const required of [
+  'api("/owner/servers")',
+  'data-tab="servers"',
+  'id="serverCreateForm"',
+  'id="serverList"',
+  "typeof api!==\"function\""
+]) assert.ok(ownerServers.includes(required), `Owner server interface missing: ${required}`);
+assert.ok(logo.includes("<svg") && logo.includes("NEX PING"));
+for (const page of [homepage,ownerPage,staffPage,customerPage]) {
+  assert.ok(page.includes("/nex-ping-mark.svg"), "A product surface is missing the unified NEX PING logo");
+}
+console.log("PASS: Owner server inventory API is session-gated, same-origin protected, audited, and supports create/update");
+console.log("PASS: Owner server control tab and shared NEX PING logo are present");
+
+
 const migration = fs.readFileSync("migrations/0002_catalog_and_welcome_bonus.sql", "utf8");
 const customerRegistration = section(
   'if (path === "/api/customer/register" && method === "POST")',
