@@ -1255,6 +1255,7 @@ $("createPlanForm").addEventListener("submit",async event=>{
    title:$("newPlanTitle").value.trim(),description:$("newPlanDescription").value,
    quota_gb:Number($("newPlanQuota").value),duration_days:Number($("newPlanDuration").value),
    device_limit:Number($("newPlanDevices").value),price_minor:Number($("newPlanPrice").value),
+   protocol:$("newPlanProtocol").value,region_code:$("newPlanRegion").value,
    sort_order:Number($("newPlanSort").value||0)
   })});
   $("createPlanForm").reset();$("newPlanQuota").value="10";$("newPlanDuration").value="30";
