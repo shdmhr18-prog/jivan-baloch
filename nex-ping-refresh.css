@@ -115,3 +115,65 @@ img{max-width:100%;height:auto}
 *,*::before,*::after{animation:none!important;scroll-behavior:auto!important}
 :where(header,.header,.topbar,.sidebar,.panel,.card,.hero,.float,.signup-modal,.signup-box){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 :where(.scene-glow,.region-card:after,.public-guide-grid article:after,.auth-card:before,.stat:after,.protocol:after){filter:none!important}
+
+
+/* v2: remove inherited mixed palettes and heavy painted layers across every portal */
+:root{--bg:#0b0b0b!important;--bg2:#101010!important;--panel:#151515!important;--panel2:#1c1a17!important;--ink:#f4f0e7!important;--text:#f4f0e7!important;--muted:#aaa397!important;--line:#39342b!important;--line2:#65563b!important;--cyan:#d1b477!important;--blue:#d1b477!important;--purple:#a98d59!important;--green:#d1b477!important;--good:#d7bd88!important}
+html,body{background:#0b0b0b!important;color:#f4f0e7!important}
+body{background-image:none!important}
+.topline{background:#b99a61!important}
+.announcement{background:#211e18!important;color:#ead8ae!important;border-color:#65563b!important}
+:where(.links,.nav,.protocols,.region-grid,.features,.plans,.faq,.dashboard,.dash,.dash-card,.server,.freeband,.guide-bottom,.public-guide-grid article,.region-card,.protocol,.feature,.plan,.signup-box,.auth-card,.auth-wrap,.quick,.wallet,.info,.item,.notice,.notice-line,.field-static,.guide-step,.table-wrap,.login,.sidebar,.content,.topbar,.owner-card,.panel,.stat,.shell,.brand,.top,.preview-frame){
+ background-color:#151515!important;
+ background-image:none!important;
+ border-color:#39342b!important;
+ box-shadow:none!important;
+}
+:where(.hero,.welcome-credit){background:#1b1916!important;background-image:none!important;border:1px solid #65563b!important}
+:where(.hero h1,.hero h2,.heading h1,.heading h1 span,.panel h2,.brand strong,.brand b,.top-title,.heading h1,.section h2,.feature h3,.plan h3,.protocol h3,.region-card h3,.public-guide-grid h3,.guide-step h3){color:#f4f0e7!important}
+:where(.hero p,.heading p,.section-head p,.feature p,.plan .desc,.protocol p,.region-card p,.public-guide-grid p,.guide-step p,.muted,.note,.brand small){color:#aaa397!important}
+:where(.eyebrow,.kicker,.tag,.price,.stat strong,.free-number,.online,.metric,.region-card span,.feature-icon,.icon,.nav-icon){color:#ead8ae!important}
+:where(.hero h1 em,.hero h1 span){background:none!important;color:#ead8ae!important}
+:where(.visual,.visual-scene,.scene-globe,.scene-gift,.phone-scene,.controller-scene,.gamer-figure,.core,.orbit,.float){filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+:where(.orbit,.orbit:before,.orbit:after,.scene-globe:before,.scene-globe:after){border-color:#65563b!important;box-shadow:none!important}
+:where(.core,.float,.scene-caption,.scene-gift,.phone-scene,.controller-scene){background:#171614!important;border:1px solid #514735!important}
+:where(.scene-glow,.region-card:after,.protocol:after,.public-guide-grid article:after,.freeband:after,.login:before,.login:after,.auth-card:before,.stat:after){display:none!important;filter:none!important}
+:where(.hero,.visual,.visual-scene,.region-card,.plan,.feature,.protocol,.dash,.panel,.card,.stat,.login,.auth-card,.signup-box){animation:none!important;transition:none!important;transform:none!important}
+:where(.btn,.button,button,.chip,.nav button,.tab){background:#211e18!important;color:#eadfc9!important;border:1px solid #65563b!important}
+:where(.btn.primary,.primary,.order-btn,.btn-gold){background:#d1b477!important;color:#17130d!important;border-color:#ead8ae!important}
+:where(.btn.danger,.danger){background:#321f1d!important;color:#ffc1ba!important;border-color:#75413a!important}
+:where(.btn:hover,button:hover,.chip:hover,.nav button:hover){filter:none!important;transform:none!important;border-color:#b99a61!important}
+:where(.nav button.active,.nav a.active,.tab.active,.chip.active){background:#332b1e!important;color:#f0d9a8!important;border-color:#947747!important}
+:where(input,select,textarea,.field input,.signup-box input){background:#0d0d0c!important;color:#f4f0e7!important;border:1px solid #514735!important}
+:where(input,select,textarea,.field input):focus{border-color:#d1b477!important;box-shadow:0 0 0 2px #c9a96e22!important}
+:where(.pill,.status.active,.status.paid,.status.open,.notice.success){background:#30291d!important;color:#ead8ae!important;border-color:#65563b!important}
+:where(.pill.off,.status.pending,.status.closed){background:#30211f!important;color:#e8b5a9!important;border-color:#67433d!important}
+:where(.empty){background:#111!important;color:#aaa397!important;border-color:#39342b!important}
+:where(th){background:#211e18!important;color:#ead8ae!important}
+:where(td){background:#151515!important;color:#e9e3d8!important;border-color:#39342b!important}
+:where(.footer,footer){color:#aaa397!important;border-color:#39342b!important}
+:where(.logo,.brandmark img){filter:none!important;box-shadow:none!important}
+img{content-visibility:auto}
+@media(max-width:760px){
+ .hero{min-height:0!important;padding-top:34px!important;padding-bottom:30px!important;grid-template-columns:1fr!important}
+ .visual,.visual-scene{min-height:260px!important;max-height:300px!important;overflow:hidden}
+ .orbit{width:240px!important;height:240px!important}
+ .core{width:150px!important;height:150px!important}
+ .core strong{font-size:34px!important}
+ .float{padding:8px 10px!important}
+ .section{padding:38px 0!important}
+ .nav{height:auto!important;min-height:60px!important}
+ .links{overflow-x:auto;max-width:100%;gap:14px;white-space:nowrap;scrollbar-width:thin}
+ .shell{padding:10px!important}
+ .shell .topbar{position:sticky;top:0;z-index:30}
+ .shell .content{padding:10px 0!important}
+}
+@media(max-width:520px){
+ .wrap{width:calc(100% - 24px)!important}
+ .hero h1{font-size:clamp(30px,9vw,42px)!important}
+ .visual,.visual-scene{min-height:220px!important;max-height:240px!important}
+ .region-grid,.features,.plans,.protocols,.faq,.public-guide-grid{grid-template-columns:1fr!important}
+ .freeband{display:grid!important;grid-template-columns:1fr!important;padding:18px!important}
+ .free-number{font-size:28px!important}
+ .signup-modal{backdrop-filter:none!important}
+}
