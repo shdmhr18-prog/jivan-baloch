@@ -46,6 +46,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Owner server inventory editing uses a dedicated mobile-friendly inline form (no prompt-based multi-step editing); saves show inline feedback and refresh server/plan bindings. Plan-to-server assignment also refreshes after save and reports success/errors inline.
 - Regression validation covers the Owner server editor, protocol checkboxes, capacity input validation, plan-binding refresh, and inline save feedback.
 - Worker syntax, authorization checks, inline page scripts, server protocol compatibility, active-subscription capacity guards, and server inventory table rendering pass GitHub Actions validation on the reimagined branch.
+- Staff authorization regression coverage also verifies that login sessions are created only for active staff under an active Manager, Managers can change only their own Admins, blocking an Admin revokes that Admin's sessions, blocking a Manager revokes the Manager and subordinate Admin sessions, and Admins cannot receive staff-management permission. GitHub Actions run `48618961156` passed all validation steps for this coverage.
 
 ## Not represented as live yet
 
