@@ -11,12 +11,12 @@ nav.insertBefore(button,nav.querySelector('[data-tab="discounts"]'));
 const section=document.createElement("section");
 section.id="tab-servers";section.className="tab";
 section.innerHTML=`
- <div class="heading"><div class="eyebrow">NETWORK INFRASTRUCTURE</div><h1>اتاق کنترل <span>سرورها</span></h1><p>ثبت و مدیریت مقصدهای سرویس، منطقه، ظرفیت و وضعیت عملیاتی. وضعیت آنلاین در این بخش به‌معنی تست اتصال فروشنده نیست.</p></div>
+ <div class="heading"><div class="eyebrow">NETWORK INFRASTRUCTURE</div><h1>اتاق کنترل <span>سرورها</span></h1><p>ثبت و مدیریت مقصدهای سرویس، منطقه، ظرفیت هدف و وضعیت دستی. ظرفیت هنوز محدودیت اتصال واقعی اعمال نمی‌کند و وضعیت آنلاین به‌معنی تست اتصال فروشنده نیست.</p></div>
  <div class="panel"><div class="panel-head"><h2>افزودن سرور یا نود جدید</h2><span class="pill">اطلاعات غیرمحرمانه</span></div>
  <form id="serverCreateForm" class="grid">
   <label class="field span-6">نام نمایشی<input name="label" maxlength="100" required placeholder="مثلاً Istanbul Gaming 01"></label>
   <label class="field span-3">منطقه<input name="region" maxlength="32" required placeholder="TR-IST"></label>
-  <label class="field span-3">ظرفیت مجاز کاربر<input name="capacity_limit" type="number" min="0" max="10000000" value="0" required></label>
+  <label class="field span-3">ظرفیت هدف (کاربر)<input name="capacity_limit" type="number" min="0" max="10000000" value="0" required></label>
   <label class="field span-6">شناسه سرور در پنل فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128" placeholder="اختیاری"></label>
   <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
   <div class="span-3" style="display:flex;align-items:end"><button class="btn primary" type="submit">＋ ثبت سرور</button></div>
@@ -41,7 +41,7 @@ async function editServer(x){
  if(!x)return;
  const label=prompt("نام نمایشی سرور",x.label);if(label===null)return;
  const region=prompt("کد منطقه",x.region);if(region===null)return;
- const capacity=prompt("ظرفیت مجاز",String(x.capacity_limit));if(capacity===null)return;
+ const capacity=prompt("ظرفیت هدف",String(x.capacity_limit));if(capacity===null)return;
  const status=prompt("وضعیت: unconfigured / online / offline / maintenance",x.status);if(status===null)return;
  const provider_ref=prompt("شناسه فروشنده (بدون Secret)",x.provider_ref||"");if(provider_ref===null)return;
  try{await api("/owner/servers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({label,region,capacity_limit:Number(capacity),status,provider_ref})});await loadServers();}catch(e){alert(e.message);}
