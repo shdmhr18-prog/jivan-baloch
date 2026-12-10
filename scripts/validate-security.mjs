@@ -86,6 +86,38 @@ console.log("PASS: signup grants one server-side 100 MiB credit with per-IP thro
 console.log("PASS: plan protocol/region schema and Owner controls are present");
 console.log("PASS: customer panel renders only the server-returned welcome-credit balance");
 
+const customerLogout = section(
+  'if (path === "/api/customer/logout" && method === "POST")',
+  "// CUSTOMER CART"
+);
+for (const required of [
+  'sameOrigin(request)',
+  'UPDATE customer_sessions SET revoked = 1',
+  'clearCustomerCookie()'
+]) assert.ok(customerLogout.includes(required), `Customer logout must revoke the server session and clear its HttpOnly cookie: missing ${required}`);
+for (const required of [
+  'jb_customer=${token}; Path=/; HttpOnly; Secure; SameSite=Strict',
+  's.expires_at > ?',
+  's.revoked = 0',
+  "c.status = 'active'"
+]) assert.ok(source.includes(required), `Customer session security missing: ${required}`);
+for (const required of [
+  'credentials:"include"',
+  'new BroadcastChannel("nexping-customer-auth")',
+  'localStorage.setItem("nexping_customer_auth_event"',
+  'event.key!=="nexping_customer_auth_event"',
+  'response.status===401',
+  'notifyAuthChange("login")',
+  'notifyAuthChange("logout")',
+  'window.addEventListener("focus"',
+  'document.addEventListener("visibilitychange"'
+]) assert.ok(customerPage.includes(required), `Unified customer login/logout state missing: ${required}`);
+assert.ok(homepage.includes('id="customerAccessLink"'));
+assert.ok(homepage.includes('new BroadcastChannel("nexping-customer-auth")'));
+assert.ok(homepage.includes('syncCustomerAccess()'));
+console.log("PASS: customer login/logout is unified across tabs and the public-site account link; expired sessions clear customer state");
+
+
 
 
 function section(start, end) {
