@@ -52,6 +52,10 @@ assert.ok(serverMigration.includes("ALTER TABLE plans ADD COLUMN server_id TEXT 
 assert.ok(serverMigration.includes("CREATE INDEX idx_plans_server_id"));
 assert.ok(source.includes("server_id: serverId"));
 assert.ok(source.includes('updates.push("server_id=?")'));
+assert.equal((source.match(/p\\.server_id IS NULL OR EXISTS/g) || []).length, 2,
+  "Public catalog and checkout must both reject plans bound to non-online servers");
+assert.equal((source.match(/v\\.status = 'online'/g) || []).length, 2,
+  "Only manually marked online server records may keep an assigned plan orderable");
 assert.ok(ownerServers.includes('api("/owner/plans")'));
 assert.ok(ownerServers.includes('id="serverPlanSelect"'));
 assert.ok(ownerServers.includes('id="serverAssignSelect"'));
