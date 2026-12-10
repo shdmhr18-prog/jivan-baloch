@@ -56,12 +56,14 @@ assert.equal((source.match(/p\.server_id IS NULL OR EXISTS/g) || []).length, 2,
   "Public catalog and checkout must both reject plans bound to non-online servers");
 assert.equal((source.match(/v\.status = 'online'/g) || []).length, 2,
   "Only manually marked online server records may keep an assigned plan orderable");
-assert.ok(source.includes('regionCode !== "GLOBAL" && regionCode !== assignedServer.region'),
-  "Plan creation must reject a region that conflicts with its assigned server");
-assert.ok(source.includes('nextRegion !== "GLOBAL" && nextRegion !== assignedServer.region'),
-  "Plan updates must validate the final region against the final assigned server");
-assert.ok(source.includes("region_code<>? LIMIT 1"),
-  "Server region changes must not invalidate already assigned non-GLOBAL plans");
+assert.ok(source.includes("function regionMatchesPlan(planRegion, serverRegion)"),
+  "Region compatibility must use a shared canonical region matcher");
+assert.ok(source.includes('TURKEY: "TR"') && source.includes('GERMANY: "DE"') &&
+  source.includes('FRANCE: "FR"') && source.includes('NETHERLANDS: "NL"') &&
+  source.includes('FINLAND: "FI"'),
+  "Known catalog regions must map to their server location prefixes");
+assert.equal((source.match(/regionMatchesPlan\(/g) || []).length, 4,
+  "Plan creation, plan update, and server update must all enforce region compatibility");
 assert.ok(ownerServers.includes('api("/owner/plans")'));
 assert.ok(ownerServers.includes('id="serverPlanSelect"'));
 assert.ok(ownerServers.includes('id="serverAssignSelect"'));
