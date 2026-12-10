@@ -158,6 +158,7 @@ async function ownerAuth(request, env) {
   return env.DB.prepare(`
     SELECT id FROM owner_sessions
     WHERE token_hash = ? AND expires_at > ?
+      AND EXISTS (SELECT 1 FROM owner_account WHERE singleton_id = 1)
   `).bind(hash, now()).first();
 }
 
