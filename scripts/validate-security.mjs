@@ -324,6 +324,7 @@ for (const required of [
 ]) {
   assert.ok(finance.includes(required), `Financial report must distinguish recorded paid sales, pending/refunded orders, estimated traffic costs, and unverified settlement: missing ${required}`);
 }
+assert.ok(finance.includes("ORDER BY r.effective_from DESC LIMIT 1"), "Historical cost lookup must use the latest rate effective at payment time");
 const financeUi = ownerPage.slice(ownerPage.indexOf('id="tab-reports"'), ownerPage.indexOf("</section>", ownerPage.indexOf('id="tab-reports"')));
 for (const required of [
   "نه سود حسابداری نهایی",
@@ -343,7 +344,6 @@ for (const required of [
   'path === "/api/owner/cost-rates" && method === "GET"',
   'path === "/api/owner/cost-rates" && method === "POST"',
   "effective_from INTEGER NOT NULL UNIQUE",
-  "ORDER BY r.effective_from DESC LIMIT 1",
   "COST_RATE_CREATED",
   'path === "/api/owner/expenses" && method === "GET"',
   'path === "/api/owner/expenses" && (method === "POST" || method === "PATCH")',
