@@ -866,9 +866,9 @@ async function api(path,options={}){
  return data;
 }
 function notifyPublicSiteChange(type){
- const payload={type,at:Date.now()};
- try{const channel=new BroadcastChannel("nexping-public-updates");channel.postMessage(payload);channel.close()}catch{}
- try{localStorage.setItem("nexping_public_update_event",JSON.stringify(payload))}catch{}
+ const payload={type,at:Date.now()};let sent=false;
+ try{const channel=new BroadcastChannel("nexping-public-updates");channel.postMessage(payload);channel.close();sent=true}catch{}
+ if(!sent){try{localStorage.setItem("nexping_public_update_event",JSON.stringify(payload))}catch{}}
 }
 
 function showDashboard(){
