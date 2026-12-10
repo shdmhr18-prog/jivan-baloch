@@ -462,6 +462,8 @@ footer{color:#78867b!important}
        <div><label class="field-label" for="newPlanQuota">حجم (GB)</label><input id="newPlanQuota" type="number" min="0.1" max="100000" step="0.1" value="10" required></div>
        <div><label class="field-label" for="newPlanDuration">مدت (روز)</label><input id="newPlanDuration" type="number" min="1" max="3650" value="30" required></div>
        <div><label class="field-label" for="newPlanDevices">محدودیت دستگاه</label><input id="newPlanDevices" type="number" min="1" max="100" value="1" required></div>
+       <div><label class="field-label" for="newPlanProtocol">پروتکل اتصال</label><select id="newPlanProtocol"><option value="V2RAY">V2Ray / Xray</option><option value="WIREGUARD">WireGuard</option></select></div>
+       <div><label class="field-label" for="newPlanRegion">منطقه شبکه</label><select id="newPlanRegion"><option value="GLOBAL">جهانی</option><option value="TURKEY">ترکیه</option><option value="GERMANY">آلمان</option><option value="FRANCE">فرانسه</option><option value="NETHERLANDS">هلند</option><option value="FINLAND">فنلاند</option></select></div>
        <div><label class="field-label" for="newPlanPrice">قیمت اصلی (تومان)</label><input id="newPlanPrice" type="number" min="0" max="1000000000" step="1000" required></div>
        <div><label class="field-label" for="newPlanSort">ترتیب نمایش</label><input id="newPlanSort" type="number" min="0" max="100000" value="0"></div>
       </div>
@@ -1035,6 +1037,8 @@ async function loadPlans(){
      <th>مدت (روز)</th>
      <th>حجم (GB)</th>
      <th>دستگاه</th>
+     <th>پروتکل</th>
+     <th>منطقه</th>
      <th>قیمت اصلی (تومان)</th>
      <th>قیمت ویژه (تومان)</th>
      <th>تخفیف خودکار ٪</th>
@@ -1051,6 +1055,8 @@ async function loadPlans(){
       <td><input type="number" min="1" max="3650" id="duration-${safe(p.id)}" value="${Number(p.duration_days||30)}"></td>
       <td><input type="number" min="0.1" max="100000" step="0.1" id="quota-${safe(p.id)}" value="${(Number(p.quota_bytes||0)/1073741824).toFixed(2)}"></td>
       <td><input type="number" min="1" max="100" id="devices-${safe(p.id)}" value="${Number(p.device_limit||1)}"></td>
+      <td><select id="protocol-${safe(p.id)}"><option value="V2RAY" ${(p.protocol||"V2RAY")==="V2RAY"?"selected":""}>V2Ray / Xray</option><option value="WIREGUARD" ${p.protocol==="WIREGUARD"?"selected":""}>WireGuard</option></select></td>
+      <td><select id="region-${safe(p.id)}">${[["GLOBAL","جهانی"],["TURKEY","ترکیه"],["GERMANY","آلمان"],["FRANCE","فرانسه"],["NETHERLANDS","هلند"],["FINLAND","فنلاند"]].map(([v,n])=>'<option value="'+v+'" '+((p.region_code||"GLOBAL")===v?"selected":"")+'>'+n+'</option>').join("")}</select></td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
       <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
@@ -1222,7 +1228,8 @@ async function savePlan(id){
  }
  try{
   await api("/owner/plans/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({
-   title,description,duration_days:duration,quota_gb:quota,device_limit:devices,price_minor:price
+   title,description,duration_days:duration,quota_gb:quota,device_limit:devices,price_minor:price,
+   protocol:$("protocol-"+id).value,region_code:$("region-"+id).value
   })});
   toast("مشخصات و قیمت اصلی پلن ذخیره شد.");await loadPlans();
  }catch(error){toast(error.message,false);}
