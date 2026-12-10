@@ -751,18 +751,21 @@ for (const required of [
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
   'loginLimitAccountKey(email, "CUSTOMER")'
 ]) assert.ok(loginThrottle.includes(required), `Customer login IP/email throttling missing: ${required}`);
+assert.ok(loginThrottle.includes("DELETE FROM owner_login_limits WHERE key_hash = ?"), "Successful customer login must reset account-specific failed attempts");
 const ownerLoginThrottle = section('// OWNER LOGIN', '// OWNER PASSWORD CHANGE');
 for (const required of [
   'OWNER_LOGIN_IP',
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
   'loginLimitAccountKey(email, "OWNER")'
 ]) assert.ok(ownerLoginThrottle.includes(required), `Owner login IP/email throttling missing: ${required}`);
+assert.ok(ownerLoginThrottle.includes("DELETE FROM owner_login_limits WHERE key_hash = ?"), "Successful Owner login must reset account-specific failed attempts");
 const staffLoginThrottle = section('// STAFF LOGIN', '// STAFF PASSWORD CHANGE (MANAGER OR ADMIN)');
 for (const required of [
   'STAFF_LOGIN_IP',
   'reserveLoginAttempt(env, ipKey, timestamp, 30)',
   'loginLimitAccountKey(email, "STAFF")'
 ]) assert.ok(staffLoginThrottle.includes(required), `Staff login IP/email throttling missing: ${required}`);
+assert.ok(staffLoginThrottle.includes("DELETE FROM owner_login_limits WHERE key_hash = ?"), "Successful staff login must reset account-specific failed attempts");
 assert.ok(source.includes('async function loginLimitAccountKey(email, type)'));
 assert.ok(source.includes('return tokenHash(type + "|ACCOUNT|" + email);'));
 assert.ok(source.includes('async function reserveLoginAttempt(env, key, timestamp, maxAttempts = 5)'));
