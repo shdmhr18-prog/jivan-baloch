@@ -284,8 +284,12 @@
         <a href="#faq">پرسش‌ها</a>
       </nav>
       <div class="head-actions">
-        <div class="portal-login-stack"><a class="btn btn-ghost portal-login-main" href="customer.html" id="customerAccessLink" aria-label="ورود مشتری">ورود مشتری</a><div class="portal-login-subnav"><a href="staff.html">ورود کارکنان</a><span>·</span><a href="owner.html">ورود مالک</a></div></div>
-        <a class="btn btn-primary" href="#plans">مشاهده پلن‌ها <span>✦</span></a>
+        <div class="portal-login-stack" aria-label="دسترسی حساب‌ها">
+          <a class="portal-action portal-register" href="customer.html?mode=register">ثبت‌نام</a>
+          <a class="portal-action portal-customer" href="customer.html?mode=login" id="customerAccessLink">ورود مشتری</a>
+          <a class="portal-action" href="staff.html">ورود کارکنان / مدیران</a>
+          <a class="portal-action portal-owner" href="owner.html">ورود مالک</a>
+        </div>
         <button class="menu-btn" id="menuBtn" aria-label="باز کردن منو" aria-expanded="false">☰</button>
       </div>
     </div>
@@ -303,7 +307,7 @@
           <h1 id="heroTitle">فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
           <p class="hero-copy" id="heroSubtitle">NEX PING برای گیمرهایی ساخته شده که به جزئیات اتصال اهمیت می‌دهند؛ پلن‌های شفاف، سرویس WireGuard و مدیریت یکپارچه در یک تجربه واحد.</p>
           <div class="hero-actions">
-            <a class="search-cta" id="heroCta" href="customer.html?mode=register"><i>⌕</i><span id="heroCtaText">ساخت حساب رایگان</span></a>
+            <a class="search-cta" id="heroCta" href="#plans"><i>⌕</i><span id="heroCtaText">مشاهده پلن‌ها</span></a>
             <a class="btn btn-ghost" href="#pubg-gallery" id="heroSecondary"><span id="heroSecondaryText">دیدن لحظه‌های پابجی</span></a>
           </div>
           <div class="hero-proof">
@@ -432,7 +436,7 @@
           <div class="eyebrow">ENTER THE NEX PING REALM</div>
           <h2>آماده‌ای سطح بازی‌ات را ارتقا بدهی؟</h2>
           <p>حساب کاربری بساز، پلن‌ها را بررسی کن و سفارش خودت را از مسیر رسمی سایت ثبت کن.</p>
-          <a class="btn btn-primary" href="customer.html">ورود به دنیای NEX PING ✦</a>
+          <a class="btn btn-primary" href="#plans">انتخاب پلن مناسب ✦</a>
         </div>
       </div>
     </section>
@@ -478,7 +482,6 @@
         <div class="footer-links">
           <a href="#features">ویژگی‌ها</a>
           <a href="#plans">پلن‌ها</a>
-          <a href="customer.html">پنل مشتری</a>
           <a href="owner.html">مرکز مالک</a>
           <a href="staff.html">مرکز کارکنان</a>
         </div>
