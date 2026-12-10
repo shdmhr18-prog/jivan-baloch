@@ -453,6 +453,37 @@ for (const required of [
   assert.ok(checkout.includes(required), `Coupon checkout reservation must be concurrency-safe and atomic: missing ${required}`);
 }
 assert.ok(checkout.includes("INSERT INTO discount_redemptions"), "Coupon checkout must persist a redemption record");
+
+const customerOrders = section(
+  'if (path === "/api/customer/orders" && method === "GET")',
+  "// CUSTOMER SUBSCRIPTIONS"
+);
+assert.ok(customerOrders.includes("WHERE g.customer_id = ?"), "Order history must be scoped to the authenticated customer");
+const customerSubscriptions = section(
+  'if (path === "/api/customer/subscriptions" && method === "GET")',
+  "// CUSTOMER ORDER DETAIL"
+);
+assert.ok(customerSubscriptions.includes("WHERE s.customer_id = ?"), "Subscription history must be scoped to the authenticated customer");
+const customerOrderDetail = section(
+  'if (path.startsWith("/api/customer/orders/") && method === "GET")',
+  "// OWNER SETUP - ONE TIME ONLY"
+);
+for (const required of [
+  "try { groupId = decodeURIComponent",
+  "catch { return json({ success: false, message: \"شناسه سفارش نامعتبر است\" }, 400); }",
+  "customerAuth(request, env)",
+  "customer_order_groups WHERE id = ? AND customer_id = ?",
+  "customer_order_group_items WHERE group_id = ?"
+]) assert.ok(customerOrderDetail.includes(required), `Customer order detail security missing: ${required}`);
+const customerTicketDetail = section(
+  'if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")',
+  'if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")'
+);
+for (const required of [
+  "customerAuth(request, env)",
+  "support_tickets WHERE id = ? AND customer_id = ?",
+  "support_messages WHERE ticket_id = ?"
+]) assert.ok(customerTicketDetail.includes(required), `Customer ticket detail ownership check missing: ${required}`);
 assert.ok(checkout.includes("WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"), "Order children must only be inserted after group creation");
 console.log("PASS: checkout validates line amounts, quantities, aggregate totals, and atomic coupon usage reservations");
 
