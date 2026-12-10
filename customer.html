@@ -321,6 +321,11 @@ function renderSubscriptions(items){const root=$("subscriptions");root.replaceCh
 async function loadOrders(){try{const data=await request("/api/customer/orders");renderOrders(data.orders||[])}catch(error){$("orders").replaceChildren(make("div","empty",error.message));$("orderCount").textContent="—"}}
 async function loadSubscriptions(){try{const data=await request("/api/customer/subscriptions");renderSubscriptions(data.subscriptions||[])}catch(error){$("subscriptions").replaceChildren(make("div","empty",error.message));$("subscriptionCount").textContent="—"}}
 
+function notifySupportChange(){
+ const payload={type:"support",at:Date.now()};let sent=false;
+ try{const channel=new BroadcastChannel("nexping-public-updates");channel.postMessage(payload);channel.close();sent=true}catch{}
+ if(!sent){try{localStorage.setItem("nexping_public_update_event",JSON.stringify(payload))}catch{}}
+}
 let activeTicketId=null;
 function ticketStatus(value){const s=String(value||"").toLowerCase();return ({open:"باز",pending:"در انتظار پاسخ",answered:"پاسخ داده شده",closed:"بسته شده"})[s]||value||"نامشخص"}
 function renderTickets(items){
@@ -382,7 +387,7 @@ let ticketRefreshInFlight=false;
  try{
   const data=await request("/api/customer/tickets",{method:"POST",body:JSON.stringify({subject:$("ticketSubject").value.trim(),category:$("ticketCategory").value,message:$("ticketMessage").value.trim()})});
   $("ticketForm").reset();notice(data.message||"درخواست پشتیبانی ثبت شد.",true);await loadTickets();
-  const ticket=data.ticket||data;if(ticket.id)await openTicket(ticket.id);
+  const ticket=data.ticket||data;notifySupportChange();if(ticket.id)await openTicket(ticket.id);
  }catch(error){notice("ثبت درخواست ناموفق بود: "+error.message)}
  finally{button.disabled=false;button.textContent="ارسال درخواست"}
 });
@@ -390,7 +395,7 @@ $("ticketReplyForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!activeTicketId)return;
  const button=$("ticketReplySubmit");button.disabled=true;button.textContent="در حال ارسال...";
  try{
-  await request("/api/customer/tickets/"+encodeURIComponent(activeTicketId)+"/messages",{method:"POST",body:JSON.stringify({body:$("ticketReply").value.trim()})});
+  await request("/api/customer/tickets/"+encodeURIComponent(activeTicketId)+"/messages",{method:"POST",body:JSON.stringify({body:$("ticketReply").value.trim()})});notifySupportChange();
   $("ticketReply").value="";await openTicket(activeTicketId);await loadTickets();
  }catch(error){notice("ارسال پیام ناموفق بود: "+error.message)}
  finally{button.disabled=false;button.textContent="ارسال پیام"}
