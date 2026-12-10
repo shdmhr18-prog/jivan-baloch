@@ -89,3 +89,16 @@ button,input,select,textarea{font-family:inherit}
 .portal-access-menu a{display:block;padding:11px 12px;border-radius:9px;color:#f4f0e7;text-decoration:none;font-weight:700}
 .portal-access-menu a:hover{background:#c9a96e20;color:#ead8ae}
 @media(max-width:640px){.nav-actions{gap:6px}.portal-access>summary{font-size:11px;padding:9px 10px}.portal-access-menu{right:auto;left:0}}
+
+
+/* Public header login hierarchy — consistent champagne-gold identity */
+.nav-actions{display:flex;align-items:center;gap:12px}
+.portal-login-stack{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:154px}
+.portal-login-main{display:block;text-align:center;padding:8px 18px!important;line-height:1.35}
+.portal-login-subnav{display:flex;justify-content:center;align-items:center;gap:9px;padding:4px 7px;border:1px solid #62543b;border-radius:9px;background:#171717}
+.portal-login-subnav a{color:#d7bd88!important;font-size:9px;font-weight:800;letter-spacing:.55px;white-space:nowrap;text-decoration:none}
+.portal-login-subnav a:hover{color:#ead8ae!important;text-shadow:0 0 12px #c9a96e55}
+.portal-login-subnav span{color:#806a43;font-size:10px}
+.portal-shop-link{white-space:nowrap}
+@media(max-width:850px){.portal-login-stack{min-width:140px}.portal-login-subnav{gap:7px}.portal-login-subnav a{font-size:8px}}
+@media(max-width:560px){.nav-actions{gap:6px}.portal-login-stack{min-width:126px}.portal-login-main{padding:7px 12px!important;font-size:12px!important}.portal-login-subnav{gap:5px;padding:3px 4px}.portal-login-subnav a{font-size:7px;letter-spacing:.2px}.portal-shop-link{padding:8px 9px!important;font-size:10px!important}}
