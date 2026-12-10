@@ -2381,6 +2381,31 @@ export default {
           return json({success:false,message:"بررسی سازگاری سرور با پلن‌ها انجام نشد"},500);
         }
       }
+      if (changes.status === "online" || Object.prototype.hasOwnProperty.call(changes, "capacity_limit")) {
+        try {
+          const current = await env.DB.prepare("SELECT status, capacity_limit, supported_protocols FROM vpn_servers WHERE id=?").bind(serverId).first();
+          if (!current) return json({success:false,message:"سرور پیدا نشد"},404);
+          const nextStatus = changes.status || current.status;
+          const nextProtocols = Object.prototype.hasOwnProperty.call(changes, "supported_protocols")
+            ? changes.supported_protocols.split(",").filter(Boolean)
+            : String(current.supported_protocols || "").split(",").filter(Boolean);
+          if (nextStatus === "online" && nextProtocols.length === 0) {
+            return json({success:false,message:"برای آنلاین‌کردن سرور، ابتدا حداقل یک پروتکل پشتیبانی‌شده ثبت کنید"},409);
+          }
+          if (Object.prototype.hasOwnProperty.call(changes, "capacity_limit")) {
+            const active = await env.DB.prepare(
+              "SELECT COUNT(*) AS total FROM subscriptions WHERE server_id=? AND status='active'"
+            ).bind(serverId).first();
+            const activeCount = Number(active?.total || 0);
+            if (changes.capacity_limit > 0 && activeCount > changes.capacity_limit) {
+              return json({success:false,message:"ظرفیت جدید نمی‌تواند کمتر از تعداد اشتراک‌های فعال باشد"},409);
+            }
+          }
+        } catch (error) {
+          console.error("Server capacity validation:", error);
+          return json({success:false,message:"بررسی ظرفیت یا وضعیت سرور انجام نشد"},500);
+        }
+      }
       const timestamp=now(),detail=JSON.stringify({serverId,changes});updates.push("updated_at=?");values.push(timestamp,serverId);
       try{
         const result=await env.DB.batch([
