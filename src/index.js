@@ -2565,11 +2565,11 @@ export default {
       if(!body) return json({success:false,message:"اطلاعات نامعتبر است"},400);
       const categories=["seller_panel","server","traffic","gateway_fee","marketing","other"];
       const category=String(body.category||"");
-      const description=String(body.description||"").trim().slice(0,240);
+      const description=typeof body.description==="string"?body.description.trim():"";
       const amount=Number(body.amount_minor);
       const dateText=String(body.expense_date||"");
       if(!categories.includes(category)) return json({success:false,message:"دسته‌بندی هزینه معتبر نیست"},400);
-      if(!description) return json({success:false,message:"شرح هزینه را وارد کن"},400);
+      if(!description||description.length>240) return json({success:false,message:"شرح هزینه باید بین ۱ تا ۲۴۰ کاراکتر باشد"},400);
       if(!Number.isSafeInteger(amount)||amount<=0||amount>9000000000000) return json({success:false,message:"مبلغ باید عدد صحیح مثبت به تومان باشد"},400);
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return json({success:false,message:"تاریخ هزینه معتبر نیست"},400);
       const dateMs=Date.parse(dateText+"T00:00:00.000Z");
