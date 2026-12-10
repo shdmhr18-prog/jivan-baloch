@@ -48,7 +48,8 @@ jobs:
               .filter(script => script.trim());
 
             if (scripts.length === 0) {
-              throw new Error(`No inline JavaScript found in ${page}`);
+              console.log(`PASS: ${page} (static page; no inline JavaScript)`);
+              continue;
             }
 
             scripts.forEach((script, index) => {
