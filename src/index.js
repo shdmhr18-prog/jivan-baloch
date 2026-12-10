@@ -2239,6 +2239,75 @@ export default {
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
     }
 
+    // OWNER SERVER REGISTRY — inventory only; provider connectivity is not implied.
+    if (path === "/api/owner/servers" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT v.id,v.label,v.region,v.provider_ref,v.status,v.capacity_limit,
+            v.created_at,v.updated_at,
+            (SELECT COUNT(*) FROM subscriptions s WHERE s.server_id=v.id AND s.status='active') AS active_subscriptions
+          FROM vpn_servers v ORDER BY v.created_at DESC
+        `).all();
+        return json({success:true,servers:result.results||[]});
+      } catch(error) {
+        console.error("Owner servers:",error);
+        return json({success:false,message:"فهرست سرورها دریافت نشد"},500);
+      }
+    }
+
+    if (path === "/api/owner/servers" && method === "POST") {
+      if(!sameOrigin(request))return json({success:false,message:"Origin check failed"},403);
+      const body=await readJson(request);
+      if(!body)return json({success:false,message:"اطلاعات ارسالی نامعتبر است"},400);
+      const label=typeof body.label==="string"?body.label.trim().slice(0,100):"";
+      const region=String(body.region||"").trim().toUpperCase();
+      const providerRef=String(body.provider_ref||"").trim().slice(0,128)||null;
+      const status=String(body.status||"unconfigured");
+      const capacity=Number(body.capacity_limit??0);
+      if(!label)return json({success:false,message:"نام سرور الزامی است"},400);
+      if(!/^[A-Z0-9_-]{2,32}$/.test(region))return json({success:false,message:"کد منطقه معتبر نیست"},400);
+      if(!["unconfigured","offline","maintenance"].includes(status))return json({success:false,message:"وضعیت اولیه باید پیکربندی‌نشده، خاموش یا تعمیرات باشد"},400);
+      if(!Number.isSafeInteger(capacity)||capacity<0||capacity>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);
+      const id=crypto.randomUUID(),timestamp=now(),detail=JSON.stringify({id,label,region,status,capacity_limit:capacity,provider_ref:providerRef});
+      try{
+        const result=await env.DB.batch([
+          env.DB.prepare("INSERT INTO vpn_servers(id,label,region,provider_ref,status,capacity_limit,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,label,region,providerRef,status,capacity,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,'OWNER','VPN_SERVER_CREATED',?)").bind(timestamp,detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','VPN_SERVER_CREATED',?,?)").bind(crypto.randomUUID(),detail,timestamp)
+        ]);
+        if(Number(result?.[0]?.meta?.changes||0)!==1)return json({success:false,message:"ثبت سرور انجام نشد"},409);
+        return json({success:true,server:{id,label,region,provider_ref:providerRef,status,capacity_limit:capacity,created_at:timestamp,updated_at:timestamp}},201);
+      }catch(error){console.error("Create server:",error);return json({success:false,message:"ثبت سرور انجام نشد"},500);}
+    }
+
+    if(path.startsWith("/api/owner/servers/")&&method==="PATCH"){
+      if(!sameOrigin(request))return json({success:false,message:"Origin check failed"},403);
+      let serverId;
+      try{serverId=decodeURIComponent(path.slice("/api/owner/servers/".length));}catch{return json({success:false,message:"شناسه سرور نامعتبر است"},400);}
+      if(!serverId||serverId.includes("/"))return json({success:false,message:"شناسه سرور نامعتبر است"},400);
+      const body=await readJson(request);
+      if(!body||typeof body!=="object")return json({success:false,message:"اطلاعات ارسالی نامعتبر است"},400);
+      const allowed=["label","region","provider_ref","status","capacity_limit"];
+      const keys=allowed.filter(k=>Object.prototype.hasOwnProperty.call(body,k));
+      if(!keys.length)return json({success:false,message:"تغییری ارسال نشده است"},400);
+      const updates=[],values=[],changes={};
+      if(keys.includes("label")){const v=String(body.label||"").trim().slice(0,100);if(!v)return json({success:false,message:"نام سرور الزامی است"},400);updates.push("label=?");values.push(v);changes.label=v;}
+      if(keys.includes("region")){const v=String(body.region||"").trim().toUpperCase();if(!/^[A-Z0-9_-]{2,32}$/.test(v))return json({success:false,message:"کد منطقه معتبر نیست"},400);updates.push("region=?");values.push(v);changes.region=v;}
+      if(keys.includes("provider_ref")){const v=String(body.provider_ref||"").trim().slice(0,128)||null;updates.push("provider_ref=?");values.push(v);changes.provider_ref=v;}
+      if(keys.includes("status")){const v=String(body.status);if(!["unconfigured","online","offline","maintenance"].includes(v))return json({success:false,message:"وضعیت سرور معتبر نیست"},400);updates.push("status=?");values.push(v);changes.status=v;}
+      if(keys.includes("capacity_limit")){const v=Number(body.capacity_limit);if(!Number.isSafeInteger(v)||v<0||v>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);updates.push("capacity_limit=?");values.push(v);changes.capacity_limit=v;}
+      const timestamp=now(),detail=JSON.stringify({serverId,changes});updates.push("updated_at=?");values.push(timestamp,serverId);
+      try{
+        const result=await env.DB.batch([
+          env.DB.prepare("UPDATE vpn_servers SET "+updates.join(", ")+" WHERE id=?").bind(...values),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,'OWNER','VPN_SERVER_UPDATED',? WHERE changes()=1").bind(timestamp,detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','VPN_SERVER_UPDATED',?,? WHERE EXISTS(SELECT 1 FROM audit WHERE ts=? AND actor='OWNER' AND action='VPN_SERVER_UPDATED' AND detail=?)").bind(crypto.randomUUID(),detail,timestamp,timestamp,detail)
+        ]);
+        if(Number(result?.[0]?.meta?.changes||0)!==1)return json({success:false,message:"سرور پیدا نشد یا تغییر نکرد"},404);
+        return json({success:true,server:{id:serverId,...changes,updated_at:timestamp}});
+      }catch(error){console.error("Update server:",error);return json({success:false,message:"ویرایش سرور انجام نشد"},500);}
+    }
+
     // OWNER FINANCIAL REPORT: database-recorded amounts only; no external settlement claim.
     if (path === "/api/owner/finance" && method === "GET") {
       const fromDate = url.searchParams.get("from") || "";
