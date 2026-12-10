@@ -337,9 +337,19 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
 </style>
  <link rel="stylesheet" href="/nex-ping-theme.css?v=4">
   <link rel="stylesheet" href="/nex-ping-original.css?v=2">
+<style>
+/* Shared fixed brand bar for every NEX PING portal */
+.nex-global-bar{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(1480px,96%);margin:0 auto;padding:10px 16px;background:#050d07f5;border:1px solid #58ff2e44;border-top:0;border-radius:0 0 16px 16px;box-shadow:0 12px 35px #0009}
+.nex-global-brand{display:flex;align-items:center;gap:9px;color:#f4f6ee;text-decoration:none;font-weight:900;letter-spacing:1px;white-space:nowrap}.nex-global-brand img{width:37px;height:37px;object-fit:contain}.nex-global-links{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.nex-global-links a{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid #d9ac3f66;border-radius:10px;background:#111b12;color:#ffe08a;text-decoration:none;font-size:10px;font-weight:800;white-space:nowrap}.nex-global-links a:first-child{background:linear-gradient(135deg,#a7ff7a,#58ff2e 55%,#25b816);color:#07130a;border-color:transparent}
+@media(max-width:620px){.nex-global-bar{width:100%;padding:8px 9px;border-radius:0 0 13px 13px;gap:7px}.nex-global-brand{font-size:11px;gap:5px}.nex-global-brand img{width:30px;height:30px}.nex-global-links{gap:4px}.nex-global-links a{font-size:8px;padding:7px 7px}}
+</style>
 </head>
 
 <body>
+<header class="nex-global-bar" aria-label="ناوبری اصلی NEX PING">
+ <a class="nex-global-brand" href="/"><img src="/nex-ping-mark.svg" alt=""><span>NEX PING</span></a>
+ <nav class="nex-global-links"><a href="/">صفحه اصلی</a><a href="/customer.html?mode=register">ثبت‌نام</a><a href="/customer.html?mode=login">ورود مشتری</a><a href="/staff.html">کارکنان / مدیران</a></nav>
+</header>
 <div class="app">
 
 <section id="login" class="login-wrap">
