@@ -181,6 +181,16 @@ assert.match(source, /\.\.\.SECURITY_HEADERS/);
 assert.match(source, /return applySecurityHeaders\(assetResponse\)/);
 console.log("PASS: API and static asset responses include the browser security baseline");
 
+const mutatingApiRoutes = [...source.matchAll(/^\\s{4}if\\s*\\(path[^\\n]*method[^\\n]*(?:POST|PUT|PATCH|DELETE)[^\\n]*\\)\\s*\\{/gm)];
+assert.ok(mutatingApiRoutes.length >= 30, "Expected the mutating API route inventory to be covered");
+for (const route of mutatingApiRoutes) {
+  const routeSource = source.slice(route.index, route.index + 500);
+  assert.ok(routeSource.includes("sameOrigin(request)"), `Mutating API route must reject cross-origin requests: ${route[0].trim()}`);
+}
+assert.match(source, /function sameOrigin\\(request\\)\\s*\\{\\s*return request\\.headers\\.get\\("Origin"\\) === new URL\\(request\\.url\\)\\.origin;/);
+console.log(`PASS: all ${mutatingApiRoutes.length} mutating API routes enforce same-origin requests`);
+
+
 const maintenanceGate = section("// PUBLIC MAINTENANCE GATE:", "// WEBSITE FILES:");
 for (const required of [
   'path === "/" || path === "/index.html"',
