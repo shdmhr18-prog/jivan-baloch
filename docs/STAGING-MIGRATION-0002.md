@@ -43,3 +43,8 @@ PRAGMA foreign_key_check;
 ## Operational limitation
 
 The 100 MiB record is a server-side welcome-credit balance. It becomes usable VPN traffic only after the upstream seller-panel adapter and usage synchronization are connected. This migration does not create a VPN account or pretend that traffic has already been provisioned.
+
+
+## Migration 0003 — optional plan/server assignment
+
+After migration 0002 is applied and verified on the isolated `nex-ping-staging` database, apply `migrations/0003_plan_server_binding.sql` exactly once. It adds nullable `plans.server_id` referencing `vpn_servers(id)` with `ON DELETE SET NULL`, plus an index. Existing plans remain unassigned. Do not apply to Production. The Owner server inventory and plan assignment UI requires both migrations 0002 and 0003 to be present in staging.
