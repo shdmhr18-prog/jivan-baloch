@@ -281,7 +281,7 @@ console.log("PASS: customer profile mutation checks session and atomically logs 
 console.log("PASS: Manager/Admin routes authenticate, scope by role, and enforce permissions");
 const checkout = section(
   'if (path === "/api/customer/checkout" && method === "POST")',
-  "// CUSTOMER ORDERS"
+  "// CUSTOMER SUBSCRIPTIONS"
 );
 assert.ok(checkout.includes("Number.isSafeInteger(item.lineTotal)"), "Checkout must validate each calculated line total");
 assert.ok(checkout.includes("Number.isSafeInteger(item.quantity)"), "Checkout must validate each cart quantity server-side");
