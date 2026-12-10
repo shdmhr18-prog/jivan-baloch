@@ -307,6 +307,32 @@ const ownerPermissionUpdate = section(
 assert.ok(ownerPermissionUpdate.includes("staff.role===\"ADMIN\" && item.key===\"staff.admins.manage\" && item.enabled"));
 assert.ok(ownerPermissionUpdate.includes("STAFF_PERMISSIONS_UPDATED"));
 console.log("PASS: Owner/Manager/Admin hierarchy and staff-management permissions are enforced server-side");
+
+const finance = section(
+  '// OWNER FINANCIAL REPORT',
+  '// OWNER COST-RATE HISTORY'
+);
+for (const required of [
+  "status='paid' AND paid_at IS NOT NULL",
+  "status='pending'",
+  "status='refunded'",
+  "estimated_traffic_cost_minor",
+  "orders_without_cost_rate",
+  "paymentProviderSettlementVerified: false",
+  "refundEvidence: \"order_status_only\"",
+  "operatingProfitBeforeUnrecordedCosts"
+]) {
+  assert.ok(finance.includes(required), `Financial report must distinguish recorded paid sales, pending/refunded orders, estimated traffic costs, and unverified settlement: missing ${required}`);
+}
+const financeUi = ownerPage.slice(ownerPage.indexOf('id="tab-reports"'), ownerPage.indexOf("</section>", ownerPage.indexOf('id="tab-reports"')));
+for (const required of [
+  "نه سود حسابداری نهایی",
+  "تأیید تسویه بانکی",
+  "هزینه‌های سرور، کارمزد و سایر مخارج جدا هستند",
+  "orders_without_cost_rate",
+  "estimated_traffic_cost_minor"
+]) assert.ok(financeUi.includes(required), `Owner finance UI must disclose report limitations: missing ${required}`);
+console.log("PASS: finance reporting labels paid/pending/refund evidence, estimated traffic cost coverage, and settlement limitations");
 const checkout = section(
   'if (path === "/api/customer/checkout" && method === "POST")',
   "// CUSTOMER SUBSCRIPTIONS"
