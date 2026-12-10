@@ -541,7 +541,7 @@ for (const required of [
 
 const ownerStaffStatus = section(
   'if (path.startsWith("/api/owner/staff/") && method === "PATCH")',
-  '// OWNER STAFF PERMISSIONS'
+  '// OWNER AUDIT'
 );
 for (const required of [
   "revokeManagerTree",
