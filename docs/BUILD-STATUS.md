@@ -6,6 +6,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 ## Implemented in the reimagined branch
 
+- Login throttling now applies both per account/IP (5 attempts per 15 minutes) and per IP across account names (30 attempts per 15 minutes) for customer, Owner, and staff authentication; the existing shared D1 rate-limit table stores only hashed keys.
+
 - Premium dark navy / cyan / violet public storefront.
 - Public plan cards read from `GET /api/plans`; no hard-coded sale prices in the public homepage.
 - Protocol filters for V2Ray/Xray and WireGuard.
