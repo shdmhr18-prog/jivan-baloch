@@ -28,6 +28,9 @@ jobs:
       - name: Validate Cloudflare Worker module syntax
         run: node --input-type=module --check < src/index.js
 
+      - name: Validate Owner extension JavaScript syntax
+        run: node --check owner-servers.js
+
       - name: Validate critical authorization and session boundaries
         run: node scripts/validate-security.mjs
 
