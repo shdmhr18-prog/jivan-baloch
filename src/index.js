@@ -3153,7 +3153,7 @@ export default {
             a.manager_id, a.admin_id,
             (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS order_count,
             (SELECT COALESCE(SUM(o.amount_minor),0) FROM orders o
-              WHERE o.customer_id=c.id AND o.status='paid') AS paid_total_minor,
+              WHERE o.customer_id=c.id AND o.status='paid' AND o.paid_at IS NOT NULL) AS paid_total_minor,
             (SELECT COUNT(*) FROM subscriptions sub WHERE sub.customer_id=c.id) AS subscription_count
           FROM customers c
           LEFT JOIN staff_customer_assignments a ON a.customer_id=c.id
@@ -3260,9 +3260,20 @@ export default {
     if (path === "/api/owner/orders" && method === "GET") {
       const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
       const status = String(url.searchParams.get("status") || "").trim();
+      const allowedStatuses = new Set(["pending","paid","cancelled","failed","refunded"]);
+      const rawLimit = url.searchParams.get("limit");
+      const rawOffset = url.searchParams.get("offset");
+      const limit = rawLimit === null || rawLimit === "" ? 50 : Number(rawLimit);
+      const offset = rawOffset === null || rawOffset === "" ? 0 : Number(rawOffset);
+      if ((status && !allowedStatuses.has(status)) ||
+          !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+          !Number.isSafeInteger(offset) || offset < 0 || offset > 10000000) {
+        return json({success:false,message:"فیلتر یا محدوده صفحه‌بندی سفارش‌ها معتبر نیست"},400);
+      }
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\      const status = String(url.searchParams.get("status") || "").trim();
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
       const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
-      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";") + "%";
       try {
         const result = await env.DB.prepare(`
           SELECT o.id,o.customer_id,c.email,o.plan_id,p.title AS plan_title,
