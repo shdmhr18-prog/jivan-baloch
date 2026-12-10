@@ -257,8 +257,9 @@ function clearCustomerData(){
 let authChannel=null;
 function notifyAuthChange(type){
  const payload={type,at:Date.now()};
- try{if(authChannel)authChannel.postMessage(payload)}catch{}
- try{localStorage.setItem("nexping_customer_auth_event",JSON.stringify(payload))}catch{}
+ let sent=false;
+ try{if(authChannel){authChannel.postMessage(payload);sent=true}}catch{}
+ if(!sent){try{localStorage.setItem("nexping_customer_auth_event",JSON.stringify(payload))}catch{}}
 }
 async function applyRemoteAuthChange(type){
  if(type==="logout"){clearCustomerData();authMessage("از حساب در این مرورگر خارج شدی.");return}
