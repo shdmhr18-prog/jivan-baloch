@@ -35,6 +35,21 @@ function json(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers: responseHeaders });
 }
 
+function regionMatchesPlan(planRegion, serverRegion) {
+  const plan = String(planRegion || "").trim().toUpperCase();
+  const server = String(serverRegion || "").trim().toUpperCase();
+  if (plan === "GLOBAL" || plan === server) return true;
+  const prefixes = {
+    TURKEY: "TR",
+    GERMANY: "DE",
+    FRANCE: "FR",
+    NETHERLANDS: "NL",
+    FINLAND: "FI"
+  };
+  const prefix = prefixes[plan];
+  return Boolean(prefix && (server === prefix || server.startsWith(prefix + "-")));
+}
+
 function now() {
   return Math.floor(Date.now() / 1000);
 }
@@ -2327,9 +2342,12 @@ export default {
       if(keys.includes("capacity_limit")){const v=Number(body.capacity_limit);if(!Number.isSafeInteger(v)||v<0||v>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);updates.push("capacity_limit=?");values.push(v);changes.capacity_limit=v;}
       if (Object.prototype.hasOwnProperty.call(changes, "region")) {
         try {
-          const incompatiblePlan = await env.DB.prepare(
-            "SELECT id, title, region_code FROM plans WHERE server_id=? AND region_code<>'GLOBAL' AND region_code<>? LIMIT 1"
-          ).bind(serverId, changes.region).first();
+          const assignedPlans = await env.DB.prepare(
+            "SELECT id, title, region_code FROM plans WHERE server_id=? AND region_code<>'GLOBAL'"
+          ).bind(serverId).all();
+          const incompatiblePlan = (assignedPlans.results || []).find(
+            plan => !regionMatchesPlan(plan.region_code, changes.region)
+          );
           if (incompatiblePlan) {
             return json({success:false,message:"منطقه سرور با پلن تخصیص‌یافته سازگار نیست؛ ابتدا منطقه پلن را اصلاح یا تخصیص آن را بردارید"},409);
           }
@@ -3770,7 +3788,7 @@ export default {
             "SELECT id, region FROM vpn_servers WHERE id=?"
           ).bind(serverId).first();
           if (!assignedServer) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
-          if (regionCode !== "GLOBAL" && regionCode !== assignedServer.region) {
+          if (!regionMatchesPlan(regionCode, assignedServer.region)) {
             return json({ success: false, message: "منطقه پلن باید با منطقه سرور یکسان باشد یا GLOBAL انتخاب شود" }, 400);
           }
         }
@@ -3883,7 +3901,7 @@ export default {
             "SELECT id, region FROM vpn_servers WHERE id=?"
           ).bind(nextServerId).first();
           if (!assignedServer) return json({ success: false, message: "سرور انتخاب‌شده وجود ندارد" }, 400);
-          if (nextRegion !== "GLOBAL" && nextRegion !== assignedServer.region) {
+          if (!regionMatchesPlan(nextRegion, assignedServer.region)) {
             return json({ success: false, message: "منطقه پلن باید با منطقه سرور یکسان باشد یا GLOBAL انتخاب شود" }, 400);
           }
           if (!["V2RAY", "WIREGUARD"].includes(nextProtocol)) {
