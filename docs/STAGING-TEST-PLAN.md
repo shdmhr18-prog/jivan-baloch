@@ -51,6 +51,22 @@ This document is a release gate for the feature branch. It is intentionally a te
 - Retry checkout with an empty cart and send two near-simultaneous checkout requests; verify no duplicate order group or duplicate coupon redemption is created.
 - Confirm the interface clearly states that order creation is not payment.
 
+### 5A. Server inventory, protocol compatibility and capacity guards
+- Apply migrations 0002 through 0005 to the isolated staging database in the documented order; reconcile the manually bootstrapped D1 migration history first. Never run these statements against Production.
+- Verify `vpn_servers.supported_protocols` exists and that existing server rows have an empty capability list until the Owner records verified support.
+- Create a staging server with V2Ray/Xray only; verify a V2Ray plan can be assigned and a WireGuard plan is rejected for that server.
+- Change the server region or supported protocol list; verify the API rejects changes that would invalidate an assigned plan.
+- Verify a server cannot be marked `online` without at least one declared protocol.
+- Create active test subscriptions, then try lowering a positive capacity limit below the active count; expect rejection. Verify zero is treated as no configured ceiling.
+- Verify the Owner UI displays active-subscription count versus configured limit and that the protocol checkboxes work on a phone.
+- Remember: `online` and supported protocols are Owner-maintained metadata, not live provider health or verified provisioning.
+
+### 5B. Welcome credit ledger
+- Register a new staging customer and verify exactly one 104857600-byte welcome-credit row is created.
+- Attempt duplicate registration and repeated credit creation; verify the unique customer constraint prevents a second grant.
+- Verify the customer API returns the recorded balance and the browser cannot choose or increase the credited amount.
+- Do not interpret the ledger as usable VPN traffic until provider usage synchronization is connected.
+
 ### 6. Owner operations and finance
 - Test customer assignment, unpaid order cancellation, support ticket reply/status changes, staff performance reports, expenses and effective-dated traffic cost rates.
 - Verify paid orders cannot be cancelled by the unpaid-order cancellation route.
