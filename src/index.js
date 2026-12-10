@@ -2390,12 +2390,12 @@ export default {
       const region=String(body.region||"").trim().toUpperCase();
       const providerRef=String(body.provider_ref||"").trim().slice(0,128)||null;
       const status=String(body.status||"unconfigured");
-      const protocols=Array.isArray(body.supported_protocols)?[...new Set(body.supported_protocols.map(v=>String(v).trim().toUpperCase()))]:[];
+      const protocols=Array.isArray(body.supported_protocols)?[...new Set(body.supported_protocols.map(v=>String(v).trim().toUpperCase()))]:["WIREGUARD"];
       const capacity=Number(body.capacity_limit??0);
       if(!label)return json({success:false,message:"نام سرور الزامی است"},400);
       if(!/^[A-Z0-9_-]{2,32}$/.test(region))return json({success:false,message:"کد منطقه معتبر نیست"},400);
       if(!["unconfigured","offline","maintenance"].includes(status))return json({success:false,message:"وضعیت اولیه باید پیکربندی‌نشده، خاموش یا تعمیرات باشد"},400);
-      if(protocols.some(v=>!["V2RAY","WIREGUARD"].includes(v)))return json({success:false,message:"پروتکل‌های سرور معتبر نیستند"},400);
+      if(protocols.some(v=>v!=="WIREGUARD"))return json({success:false,message:"فقط سرورهای WireGuard پشتیبانی می‌شوند"},400);
       if(!Number.isSafeInteger(capacity)||capacity<0||capacity>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);
       const id=crypto.randomUUID(),timestamp=now(),detail=JSON.stringify({id,label,region,status,capacity_limit:capacity,provider_ref:providerRef});
       try{
@@ -2425,7 +2425,7 @@ export default {
       if(keys.includes("provider_ref")){const v=String(body.provider_ref||"").trim().slice(0,128)||null;updates.push("provider_ref=?");values.push(v);changes.provider_ref=v;}
       if(keys.includes("status")){const v=String(body.status);if(!["unconfigured","online","offline","maintenance"].includes(v))return json({success:false,message:"وضعیت سرور معتبر نیست"},400);updates.push("status=?");values.push(v);changes.status=v;}
       if(keys.includes("capacity_limit")){const v=Number(body.capacity_limit);if(!Number.isSafeInteger(v)||v<0||v>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);updates.push("capacity_limit=?");values.push(v);changes.capacity_limit=v;}
-      if(keys.includes("supported_protocols")){if(!Array.isArray(body.supported_protocols))return json({success:false,message:"فهرست پروتکل‌های سرور معتبر نیست"},400);const v=[...new Set(body.supported_protocols.map(x=>String(x).trim().toUpperCase()))];if(v.some(x=>!["V2RAY","WIREGUARD"].includes(x)))return json({success:false,message:"پروتکل‌های سرور معتبر نیستند"},400);updates.push("supported_protocols=?");values.push(v.join(","));changes.supported_protocols=v.join(",");}
+      if(keys.includes("supported_protocols")){if(!Array.isArray(body.supported_protocols))return json({success:false,message:"فهرست پروتکل‌های سرور معتبر نیست"},400);const v=[...new Set(body.supported_protocols.map(x=>String(x).trim().toUpperCase()))];if(v.some(x=>x!=="WIREGUARD"))return json({success:false,message:"فقط قابلیت WireGuard مجاز است"},400);updates.push("supported_protocols=?");values.push(v.join(","));changes.supported_protocols=v.join(",");}
       if (Object.prototype.hasOwnProperty.call(changes, "region") || Object.prototype.hasOwnProperty.call(changes, "supported_protocols")) {
         try {
           const current = await env.DB.prepare("SELECT region, supported_protocols FROM vpn_servers WHERE id=?").bind(serverId).first();
@@ -3888,12 +3888,12 @@ export default {
       const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
       const duration = Number(body.duration_days), quotaGb = Number(body.quota_gb);
       const deviceLimit = Number(body.device_limit), price = Number(body.price_minor);
-      const protocol = String(body.protocol || "V2RAY").trim().toUpperCase();
+      const protocol = "WIREGUARD";
       const regionCode = String(body.region_code || "GLOBAL").trim().toUpperCase();
       const serverId = body.server_id === "" || body.server_id == null ? null : String(body.server_id).trim();
       const sortOrder = body.sort_order === undefined || body.sort_order === "" ? 0 : Number(body.sort_order);
       if (!title) return json({ success: false, message: "نام پلن الزامی است" }, 400);
-      if (!["V2RAY", "WIREGUARD"].includes(protocol)) return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
+      if (body.protocol !== undefined && String(body.protocol).trim().toUpperCase() !== "WIREGUARD") return json({ success: false, message: "فقط پلن WireGuard قابل ساخت است" }, 400);
       if (!/^[A-Z0-9_-]{2,32}$/.test(regionCode)) return json({ success: false, message: "کد منطقه پلن معتبر نیست" }, 400);
       if (serverId && (serverId.length > 128 || serverId.includes("/"))) return json({ success: false, message: "شناسه سرور معتبر نیست" }, 400);
       if (!Number.isInteger(duration) || duration < 1 || duration > 3650) return json({ success: false, message: "مدت پلن نامعتبر است" }, 400);
@@ -3979,7 +3979,7 @@ export default {
       }
       if (supplied.includes("protocol")) {
         const v = String(body.protocol || "").trim().toUpperCase();
-        if (!["V2RAY", "WIREGUARD"].includes(v)) return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
+        if (v !== "WIREGUARD") return json({ success: false, message: "فقط پلن WireGuard مجاز است" }, 400);
         updates.push("protocol=?"); values.push(v); changes.protocol = v;
       }
       if (supplied.includes("region_code")) {
@@ -4017,7 +4017,7 @@ export default {
           "SELECT id, title, protocol, region_code, server_id FROM plans WHERE id=?"
         ).bind(planId).first();
         if (!existing) return json({ success: false, message: "Plan not found" }, 404);
-        const nextProtocol = changes.protocol || existing.protocol;
+        const nextProtocol = "WIREGUARD";
         const nextRegion = changes.region_code || existing.region_code;
         const nextServerId = Object.prototype.hasOwnProperty.call(changes, "server_id")
           ? changes.server_id : existing.server_id;
@@ -4032,7 +4032,7 @@ export default {
           if (!serverSupportsProtocol(assignedServer, nextProtocol)) {
             return json({ success: false, message: "پروتکل این پلن در قابلیت‌های ثبت‌شدهٔ سرور پشتیبانی نمی‌شود" }, 400);
           }
-          if (!["V2RAY", "WIREGUARD"].includes(nextProtocol)) {
+          if (nextProtocol !== "WIREGUARD") {
             return json({ success: false, message: "پروتکل پلن معتبر نیست" }, 400);
           }
         }
