@@ -239,6 +239,8 @@ assert.match(homepage, /fetch\("\/api\/site-settings"/);
 assert.match(homepage, /customer\.html\?mode=register/);
 assert.ok(homepage.includes("سرویس WireGuard"));
 assert.doesNotMatch(homepage, /V2Ray|V2RAY|Xray|VMess|VLESS/i, "Public homepage must advertise WireGuard only");
+assert.ok(homepage.includes('id="pubg-gallery"') && homepage.includes("Alpha7 Esports") && homepage.includes("Dplus") && homepage.includes("IHC Esports"), "PUBG champions gallery must include sourced historical winners");
+assert.ok(homepage.includes('id="why-nexping"') && homepage.includes("ما فراتر از پینگ پایین می‌رویم"), "NEX PING brand story section is missing");
 assert.match(homepage, /id="announcementBar"/);
 assert.match(homepage, /id="planGrid"/);
 assert.match(homepage, /settings\.site_title/);
