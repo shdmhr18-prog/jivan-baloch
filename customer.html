@@ -95,6 +95,11 @@ body{background:radial-gradient(ellipse at 86% 0%,#183e7655,transparent 38%),rad
 .footer{color:#788eae!important}
 .auth-card{position:relative;overflow:hidden}.auth-card:before{content:"";position:absolute;width:220px;height:220px;left:-95px;top:-115px;border-radius:50%;background:#32cfff18;filter:blur(35px);pointer-events:none}
 
+
+/* Customer connection guide */
+.guide-steps{display:grid;gap:12px}.guide-step{display:flex;align-items:flex-start;gap:14px;padding:15px;border:1px solid var(--line);border-radius:15px;background:#0d192d}.guide-step>b{display:grid;place-items:center;min-width:38px;height:38px;border-radius:12px;background:#173b52;color:var(--cyan);font-size:13px}.guide-step h3{margin:0 0 5px;font-size:14px}.guide-step p,.guide-grid p{margin:0;color:var(--muted);font-size:12px;line-height:2}.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.guide-list{padding-right:20px;color:var(--muted);font-size:12px;line-height:2.2}.guide-list li{padding-right:3px}
+@media(max-width:620px){.guide-grid{grid-template-columns:1fr}.guide-step{padding:12px}}
+
 </style>
 </head>
 <body>
@@ -133,6 +138,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#183e7655,transparent 38%),rad
  <button data-view="orders"><span class="nav-icon">▤</span> سفارش‌ها</button>
  <button data-view="wallet"><span class="nav-icon">◈</span> کیف پول</button>
  <button data-view="account"><span class="nav-icon">◎</span> حساب من</button>
+ <button data-view="guide"><span class="nav-icon">⌁</span> راهنمای اتصال</button>
  <button data-view="support"><span class="nav-icon">✉</span> پشتیبانی</button>
 </nav>
 <div class="notice" id="notice" role="status"></div>
@@ -157,6 +163,21 @@ body{background:radial-gradient(ellipse at 86% 0%,#183e7655,transparent 38%),rad
  <button class="btn primary" id="checkoutCartButton" type="button" disabled style="width:100%;margin-top:14px">ثبت سفارش و اعمال کد تخفیف</button>
  <p class="auth-note">ثبت سفارش به معنی پرداخت نیست. تا زمان اتصال درگاه، سفارش در وضعیت «در انتظار پرداخت» ثبت می‌شود.</p>
 </section></section>
+<section class="view" id="view-guide">
+ <div class="heading"><div class="eyebrow">QUICK CONNECTION GUIDE</div><h1>راهنمای راه‌اندازی سرویس</h1><p>مراحل کلی راه‌اندازی؛ فایل یا لینک اختصاصی اتصال فقط پس از فعال‌شدن سرویس در اختیارت قرار می‌گیرد.</p></div>
+ <section class="card"><div class="card-head"><h2>از خرید تا اتصال</h2><span class="icon">⌁</span></div>
+ <div class="guide-steps">
+  <article class="guide-step"><b>۰۱</b><div><h3>یک پلن انتخاب کن</h3><p>حجم، مدت، پروتکل و منطقه را بررسی کن و پلن را به سبد خریدت اضافه کن.</p></div></article>
+  <article class="guide-step"><b>۰۲</b><div><h3>سفارش را ثبت کن</h3><p>سفارش در پنل ذخیره می‌شود. تا زمان اتصال درگاه، ثبت سفارش به معنی پرداخت یا فعال‌شدن VPN نیست.</p></div></article>
+  <article class="guide-step"><b>۰۳</b><div><h3>اطلاعات اتصال را دریافت کن</h3><p>پس از فعال‌سازی پرداخت و پنل تأمین‌کننده، فایل پیکربندی، لینک اشتراک یا QR متناسب با پروتکل در بخش اشتراک‌ها نمایش داده خواهد شد.</p></div></article>
+  <article class="guide-step"><b>۰۴</b><div><h3>در برنامه سازگار وارد کن</h3><p>برای V2Ray/Xray معمولاً لینک اشتراک یا فایل پیکربندی را در کلاینت سازگار وارد می‌کنی. برای WireGuard فایل تونل یا QR اختصاصی را در برنامه WireGuard اضافه می‌کنی.</p></div></article>
+ </div></section>
+ <div class="guide-grid">
+  <article class="card"><div class="card-head"><h2>V2Ray / Xray</h2><span class="tag">پروفایل / اشتراک</span></div><p>برنامه کلاینت سازگار با سیستم‌عاملت را نصب کن، سپس لینک اشتراک یا فایل دریافتی را از بخش افزودن پروفایل وارد کن و اتصال را فعال کن. نام و نسخه برنامه به نوع پیکربندی سرویس‌دهنده بستگی دارد.</p></article>
+  <article class="card"><div class="card-head"><h2>WireGuard</h2><span class="tag">فایل / QR</span></div><p>برنامه رسمی WireGuard را نصب کن. سپس فایل تونل یا QR اختصاصی سرویس را وارد کن و تونل را فعال کن. از QR یا فایل اختصاصی خودت محافظت کن؛ این اطلاعات محرمانه‌اند.</p></article>
+ </div>
+ <section class="card"><div class="card-head"><h2>امنیت و عیب‌یابی</h2><span class="icon">⌑</span></div><ul class="guide-list"><li>فایل پیکربندی، لینک اشتراک و QR را برای دیگران ارسال نکن.</li><li>اگر اتصال برقرار نشد، ابتدا اینترنت دستگاه و وضعیت اشتراک را بررسی کن.</li><li>برای پشتیبانی، نام دستگاه، سیستم‌عامل، پروتکل و متن خطا را ارسال کن؛ کلید خصوصی یا لینک محرمانه را نفرست.</li><li>پینگ و کیفیت بازی به اپراتور، مسیر و وضعیت سرور وابسته است و عدد ثابتی برای همه تضمین نمی‌شود.</li></ul><button class="btn primary" data-go="support">ارتباط با پشتیبانی ←</button></section>
+</section>
 <section class="view" id="view-orders"><div class="heading"><div class="eyebrow">ORDER HISTORY</div><h1>سفارش‌های من</h1><p>تاریخچه سفارش‌ها و وضعیت فعلی آن‌ها را اینجا مشاهده کن.</p></div><section class="card"><div class="card-head"><h2>تاریخچه سفارش‌ها</h2><span class="icon">▤</span></div><div class="grid" id="orders"><div class="empty">در حال دریافت سفارش‌ها...</div></div></section></section>
 <section class="view" id="view-wallet"><div class="heading"><div class="eyebrow">YOUR WALLET</div><h1>کیف پول</h1><p>اطلاعات مالی حساب مشتری.</p></div><section class="card"><div class="wallet"><span class="wallet-icon">◈</span><div><b>کیف پول هنوز فعال نشده است</b><p>موجودی و تراکنش‌ها پس از راه‌اندازی سیستم مالی در این قسمت نمایش داده می‌شوند. در حال حاضر درگاه پرداخت آنلاین به سایت متصل نیست.</p></div></div></section></section>
 <section class="view" id="view-account"><div class="heading"><div class="eyebrow">ACCOUNT SETTINGS</div><h1>حساب کاربری من</h1><p>اطلاعات حساب و نام نمایشی خود را مدیریت کن.</p></div><section class="card">
@@ -210,7 +231,7 @@ const $=id=>document.getElementById(id);
 let currentCustomer=null,isLoggedIn=false,allPlans=[],cartItems=[];
 const params=new URLSearchParams(location.search);
 let selectedPlanId=params.get("plan")||sessionStorage.getItem("nexping_selected_plan")||"";
-const titles={home:"خانه",buy:"خرید",orders:"سفارش‌ها",wallet:"کیف پول",account:"حساب من",support:"پشتیبانی"};
+const titles={home:"خانه",buy:"خرید",orders:"سفارش‌ها",wallet:"کیف پول",account:"حساب من",guide:"راهنمای اتصال",support:"پشتیبانی"};
 
 function notice(message,success=false){const el=$("notice");el.textContent=message;el.className=success?"notice success":"notice";el.style.display="block"}
 function hideNotice(){if($("notice"))$("notice").style.display="none"}
