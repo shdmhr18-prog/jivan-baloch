@@ -43,6 +43,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Customer support conversations refresh while open (15-second foreground polling, focus/visibility refresh, and same-browser support-change notifications). Owner and staff portals refresh affected ticket lists and open conversations on same-browser notifications. Customer UI displays open/closed state and disables replies for closed tickets; support APIs continue to enforce customer ownership, staff assignment scope, role permissions, and audit records. Cross-device customer refresh is provided by polling; cross-device staff/owner live push is not claimed.
 - Manager ticket detail, reply, and status routes also return a controlled HTTP 400 for malformed URL-encoded ticket identifiers rather than leaking an unhandled decode exception.
 
+- Owner server inventory editing uses a dedicated mobile-friendly inline form (no prompt-based multi-step editing); saves show inline feedback and refresh server/plan bindings. Plan-to-server assignment also refreshes after save and reports success/errors inline.
+- Regression validation covers the Owner server editor, protocol checkboxes, capacity input validation, plan-binding refresh, and inline save feedback.
 - Worker syntax, authorization checks, inline page scripts, server protocol compatibility, active-subscription capacity guards, and server inventory table rendering pass GitHub Actions validation on the reimagined branch.
 
 ## Not represented as live yet
