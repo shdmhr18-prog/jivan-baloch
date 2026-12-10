@@ -1,515 +1,62 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#030805">
-<meta name="description" content="NEX PING؛ شبکه گیمینگ با پلن‌های شفاف، مدیریت یکپارچه و تجربه‌ای سلطنتی برای گیمرها.">
-<title>NEX PING | فراتر از پینگ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d1b">
+<meta name="description" content="NEX PING؛ فروشگاه نسل جدید سرویس‌های گیمینگ، V2Ray و WireGuard با پنل هوشمند مشتری و هدیه شروع رایگان.">
+<title>NEX PING — شبکه‌ای فراتر از انتظار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme:dark; --bg:#030805; --gold:#d9ac3f; --gold2:#ffe08a; --green:#58ff2e; --green2:#b6ff9c; --text:#f4f6ee; --muted:#9fb09a; --line:#ffffff16; --gold-line:#d9ac3f66; --green-line:#58ff2e55; --shadow:0 24px 80px #000c; --gold-grad:linear-gradient(135deg,#ffe9a3,#d9ac3f 55%,#8a6420) }
-  * { box-sizing:border-box }
-  html { scroll-behavior:smooth; scroll-padding-top:100px }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:Vazirmatn,Tahoma,sans-serif; overflow-x:hidden }
-  a { color:inherit; text-decoration:none }
-  button { font:inherit; cursor:pointer }
-  button:disabled { opacity:.55; cursor:not-allowed }
-  body:before { content:""; position:fixed; inset:0; z-index:-2; pointer-events:none; background:radial-gradient(ellipse at 50% 0,#2bd12326,transparent 45%),radial-gradient(ellipse at 0 60%,#1fae2a1f,transparent 35%),radial-gradient(ellipse at 100% 90%,#d9ac3f14,transparent 35%) }
-  body:after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.12; background-image:linear-gradient(#58ff2e18 1px,transparent 1px),linear-gradient(90deg,#58ff2e18 1px,transparent 1px); background-size:60px 60px; mask-image:linear-gradient(#000,transparent 80%) }
-  .container { width:min(1200px,calc(100% - 38px)); margin:auto }
-  .wm { direction:ltr; display:inline-flex; gap:.25em; font-weight:900; font-style:italic; letter-spacing:1px }
-  .wm .n { background:linear-gradient(#fff,#a9b0ac 55%,#e9ece9); -webkit-background-clip:text; background-clip:text; color:transparent }
-  .wm .p { background:linear-gradient(#caff9e,var(--green) 55%,#1c9d12); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px #58ff2e66) }
-  .announcement { border-bottom:1px solid #58ff2e22; background:#050d07; color:#bcd0b6; font-size:11px }
-  .announcement .container { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:9px 0 }
-  .live { display:inline-flex; align-items:center; gap:8px; color:var(--green2) }
-  .live i { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 14px var(--green) }
-  .header { position:sticky; top:0; z-index:20; background:#040a06ee; backdrop-filter:blur(18px); border-bottom:1px solid var(--green-line); box-shadow:0 6px 30px #58ff2e10 }
-  .head-inner { height:82px; display:flex; align-items:center; justify-content:space-between; gap:20px }
-  .brand { display:flex; align-items:center; gap:12px; min-width:190px }
-  .crest { position:relative; width:52px; height:52px; display:grid; place-items:center; flex:none; font-weight:900; font-size:26px; color:var(--gold2); border:1px solid var(--gold); border-radius:14px; background:linear-gradient(145deg,#12380f,#030805 75%); box-shadow:inset 0 0 18px #58ff2e22,0 0 22px #58ff2e30 }
-  .crest:before { content:"♛"; position:absolute; top:-12px; font-size:16px; color:var(--gold); text-shadow:0 0 10px var(--gold) }
-  .brand-name { direction:ltr; text-align:left; line-height:1.1 }
-  .brand-name strong { display:block; font-size:19px }
-  .brand-name small { display:block; margin-top:6px; font-size:8px; letter-spacing:3.3px; color:#9fb09a }
-  .nav { display:flex; align-items:center; gap:27px; color:#c3d1bd; font-size:13px }
-  .nav a { transition:.2s }
-  .nav a:hover { color:var(--green) }
-  .head-actions { display:flex; align-items:center; gap:10px }
-  .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:12px 20px; border:1px solid transparent; border-radius:12px; font-size:12px; font-weight:800; transition:.25s }
-  .btn-primary { color:#07130a; background:linear-gradient(135deg,#a7ff7a,var(--green) 50%,#25b816); box-shadow:0 0 26px #58ff2e44 }
-  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 38px #58ff2e77 }
-  .btn-ghost { border-color:var(--gold-line); color:var(--gold2); background:#d9ac3f0d }
-  .btn-ghost:hover { background:#d9ac3f20 }
-  .menu-btn { display:none; width:43px; height:43px; border:1px solid var(--green-line); border-radius:12px; background:#07130a; color:var(--green); font-size:20px }
-  .hero { position:relative; min-height:720px; display:grid; align-items:center; padding:80px 0 90px; overflow:hidden }
-  .pillar { position:absolute; bottom:0; width:70px; height:62%; opacity:.3; pointer-events:none; background:repeating-linear-gradient(90deg,#8a6a2c 0 5px,#3a2c10 5px 10px); mask-image:linear-gradient(to top,#000 50%,transparent) }
-  .pillar:before { content:""; position:absolute; top:-14px; left:-12px; right:-12px; height:16px; background:#8a6a2c; border-radius:4px }
-  .pillar.a { left:2% }
-  .pillar.b { left:calc(2% + 120px); height:48% }
-  .pillar.c { right:2% }
-  .pillar.d { right:calc(2% + 120px); height:48% }
-  .hero:after { content:""; position:absolute; left:50%; bottom:-70px; width:900px; height:170px; transform:translateX(-50%); border-radius:50%; border:1px solid var(--green-line); box-shadow:0 0 70px #58ff2e44,inset 0 0 60px #58ff2e22; pointer-events:none }
-  .hero-grid { display:grid; grid-template-columns:1.02fr .98fr; align-items:center; gap:50px; position:relative; z-index:1 }
-  .eyebrow { display:inline-flex; align-items:center; gap:10px; color:var(--green2); font-size:11px; font-weight:800; letter-spacing:1.8px }
-  .eyebrow:before { content:""; width:30px; height:1px; background:var(--green); box-shadow:0 0 8px var(--green) }
-  h1 { font-size:clamp(39px,5.5vw,70px); line-height:1.25; letter-spacing:-2px; margin:20px 0 18px; font-weight:900 }
-  .hero h1 span { display:block; color:var(--green); text-shadow:0 0 30px #58ff2e77 }
-  .hero-copy { max-width:570px; color:#b3c4ae; font-size:15px; line-height:2.2; margin:0 0 28px }
-  .hero-actions { display:flex; flex-wrap:wrap; gap:12px }
-  .search-cta { display:inline-flex; align-items:center; gap:12px; padding:10px 12px 10px 22px; border:1px solid var(--green); border-radius:999px; background:#04100666; color:var(--gold2); font-size:13px; font-weight:800; box-shadow:0 0 24px #58ff2e44,inset 0 0 18px #58ff2e18 }
-  .search-cta i { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--green); color:#06140a; font-style:normal }
-  .hero-proof { display:flex; flex-wrap:wrap; gap:22px; margin-top:32px; color:#b3c4ae; font-size:11px }
-  .hero-proof span { display:flex; align-items:center; gap:8px }
-  .hero-proof b { color:var(--green); font-size:15px; text-shadow:0 0 10px var(--green) }
-  .hero-art { position:relative; min-height:500px; display:grid; place-items:center }
-  .orb { position:absolute; width:min(450px,92%); aspect-ratio:1; border-radius:50%; border:2px solid #d9ac3f88; background:radial-gradient(circle,#2bd1232a 0 40%,transparent 70%); box-shadow:0 0 80px #58ff2e44,inset 0 0 60px #58ff2e22 }
-  .orb:before { content:""; position:absolute; inset:-6%; border:2px solid var(--green); border-radius:50%; transform:rotateX(70deg) rotateZ(-20deg); box-shadow:0 0 22px var(--green) }
-  .hero-emblem { position:relative; width:min(100%,520px); display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 20px 35px #000) }
-  .hero-crest-art { display:block; width:100%; height:auto; max-height:470px; object-fit:contain; mix-blend-mode:screen; mask-image:radial-gradient(ellipse at center,#000 58%,transparent 86%) }
-  .art-caption { position:absolute; bottom:15px; left:50%; transform:translateX(-50%); white-space:nowrap; color:var(--gold2); font-size:9px; letter-spacing:4px; direction:ltr }
-  .royal-seal { position:relative; width:min(440px,92%); aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; border:2px solid #d9ac3f; border-radius:48% 48% 42% 42%; background:radial-gradient(circle at 50% 35%,#236b25 0,#0a260f 42%,#030805 72%); box-shadow:0 0 0 8px #d9ac3f18,0 0 70px #58ff2e66,inset 0 0 55px #58ff2e22; transform:rotate(-3deg) }
-  .royal-seal:before,.royal-seal:after { content:""; position:absolute; inset:5%; border:1px solid #58ff2e77; border-radius:48% 48% 42% 42%; transform:rotate(8deg); pointer-events:none }
-  .royal-seal:after { inset:12%; border-color:#d9ac3f88; transform:rotate(-8deg) }
-  .seal-crown { color:var(--gold2); font-size:clamp(42px,6vw,72px); line-height:1; text-shadow:0 0 24px #ffdb70; z-index:1 }
-  .seal-lion-art { width:clamp(150px,19vw,210px); height:auto; z-index:1; overflow:visible; filter:drop-shadow(0 0 22px #58ff2e88) }
-  .seal-crown { margin-bottom:-5px }
-  .seal-name { direction:ltr; font-size:clamp(25px,4vw,43px); letter-spacing:2px; text-shadow:0 0 20px #58ff2e66; z-index:1 }
-  .seal-name span { color:#f2f2eb; -webkit-text-stroke:1px #999 }
-  .seal-name b { color:var(--green); font-style:italic }
-  .royal-seal small { color:var(--gold2); letter-spacing:3px; font-size:8px; z-index:1 }
-  .games-strip { padding:28px 0; border-top:1px solid #58ff2e33; border-bottom:1px solid #d9ac3f44; background:linear-gradient(90deg,#030805,#0a1a0d,#030805) }
-  .games-inner { display:flex; align-items:center; justify-content:center; gap:clamp(16px,3vw,42px); flex-wrap:wrap }
-  .games-label { color:var(--gold2); font-size:11px; font-weight:900 }
-  .game-wordmark { direction:ltr; color:#f4f6ee; font-weight:900; font-size:clamp(12px,1.8vw,18px); letter-spacing:.5px; text-shadow:0 0 14px #58ff2e44 }
-  .game-wordmark:nth-child(even) { color:var(--green) }
-  .float-chip { position:absolute; padding:10px 14px; border:1px solid var(--gold-line); border-radius:12px; background:#050e08ea; color:var(--gold2); font-size:10px; box-shadow:var(--shadow) }
-  .chip-one { top:70px; right:5px }
-  .chip-two { bottom:82px; left:0 }
-  .chip-three { top:48%; right:-18px; color:var(--green2); border-color:var(--green-line) }
-  .hero-feature-stack { position:absolute; z-index:3; right:-4%; top:50%; transform:translateY(-50%); display:grid; gap:9px; width:176px }
-  .hero-feature { display:flex; align-items:center; gap:10px; padding:12px 11px; border:1px solid var(--green-line); border-radius:13px; background:linear-gradient(110deg,#06140bed,#030805f2); color:#e8f1e4; font-size:10px; line-height:1.7; box-shadow:0 10px 26px #0009,0 0 18px #58ff2e18 }
-  .hero-feature b { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--green); border-radius:9px; color:var(--green); font-size:17px; text-shadow:0 0 12px var(--green) }
-  .hero-mini-card { position:absolute; z-index:3; left:-2%; bottom:25px; display:grid; gap:5px; min-width:170px; padding:14px 18px; border:1px solid var(--gold-line); border-radius:14px; background:linear-gradient(120deg,#06120aee,#171006ee); box-shadow:0 12px 30px #000a,0 0 22px #d9ac3f22 }
-  .hero-mini-card strong { color:var(--green); font-size:18px; font-style:italic; letter-spacing:2px; direction:ltr }
-  .hero-mini-card span { color:#f4f3e8; font-size:11px; font-weight:800 }
-  .hero-mini-card small { color:var(--gold2); font-size:8px; letter-spacing:1.5px; direction:ltr }
-  .section { padding:90px 0 }
-  .section-head { max-width:700px; margin:0 auto 42px; text-align:center }
-  .section-head .eyebrow { justify-content:center }
-  .section-head h2 { font-size:clamp(27px,4vw,43px); margin:14px 0; background:var(--gold-grad); -webkit-background-clip:text; background-clip:text; color:transparent }
-  .section-head p { margin:0; color:var(--muted); font-size:13px; line-height:2 }
-  .features { display:grid; grid-template-columns:repeat(4,1fr); gap:14px }
-  .feature { position:relative; padding:1px; min-height:215px; clip-path:polygon(9% 0,91% 0,100% 14%,100% 86%,91% 100%,9% 100%,0 86%,0 14%); background:linear-gradient(160deg,var(--green),#0b3d12 50%,var(--gold)); transition:.25s }
-  .feature>div.in { height:100%; padding:26px 22px; background:linear-gradient(160deg,#0a1a0d,#030805); clip-path:polygon(9% 0,91% 0,100% 14%,100% 86%,91% 100%,9% 100%,0 86%,0 14%) }
-  .feature:hover { transform:translateY(-5px); filter:drop-shadow(0 0 16px #58ff2e66) }
-  .feature-icon { width:48px; height:48px; display:grid; place-items:center; border:1px solid var(--green-line); border-radius:14px; color:var(--green); font-size:22px; background:#58ff2e10; text-shadow:0 0 10px var(--green) }
-  .feature h3 { margin:18px 0 8px; font-size:15px; color:var(--gold2) }
-  .feature p { margin:0; color:#9db39a; font-size:11px; line-height:2 }
-  .network { display:grid; grid-template-columns:1fr 1fr; gap:35px; align-items:center; padding:34px; border:1px solid var(--green-line); border-radius:28px; background:linear-gradient(120deg,#08170b,#030805 70%); box-shadow:0 0 50px #58ff2e12; overflow:hidden }
-  .network-visual { min-height:300px; position:relative; display:grid; place-items:center }
-  .globe { width:240px; aspect-ratio:1; border-radius:50%; border:1px solid var(--green-line); background:radial-gradient(circle at 35% 30%,#2f8c3a88,#06120a 65%); box-shadow:0 0 60px #58ff2e33,inset -20px -20px 50px #0008; position:relative }
-  .globe:before,.globe:after { content:""; position:absolute; inset:0; border:1px solid var(--green-line); border-radius:50%; transform:scaleX(.45) }
-  .globe:after { transform:scaleY(.45) }
-  .orbit { position:absolute; width:330px; height:120px; border:1px solid var(--gold-line); border-radius:50%; transform:rotate(-25deg) }
-  .node { position:absolute; width:9px; height:9px; border-radius:50%; background:var(--gold2); box-shadow:0 0 18px var(--gold2) }
-  .node.n1 { top:45px; left:80px }
-  .node.n2 { right:60px; bottom:80px; background:var(--green); box-shadow:0 0 18px var(--green) }
-  .network-copy h2 { font-size:32px; margin:12px 0 }
-  .network-copy p { color:var(--muted); font-size:13px; line-height:2.2 }
-  .server-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:23px }
-  .server { padding:13px; border:1px solid var(--line); border-radius:12px; background:#ffffff06; display:flex; justify-content:space-between; align-items:center; font-size:11px; gap:8px }
-  .server b { color:var(--green2); font-size:10px }
-  .plans-wrap { padding:28px; border:1px solid var(--gold-line); border-radius:28px; background:linear-gradient(145deg,#0a1a0d,#030805) }
-  .plan-toolbar { display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; margin-bottom:25px }
-  .tabs { display:flex; gap:7px; padding:5px; border:1px solid var(--line); border-radius:14px; background:#020603 }
-  .tab { border:0; border-radius:10px; padding:10px 17px; background:transparent; color:#aebfa9; font-size:11px }
-  .tab.active { background:linear-gradient(135deg,#a7ff7a,var(--green)); color:#06140a; font-weight:900; box-shadow:0 0 18px #58ff2e55 }
-  .currency-note { color:#9fb09a; font-size:11px }
-  .plans { display:grid; grid-template-columns:repeat(3,1fr); gap:15px }
-  .plan { position:relative; border:1px solid #ffffff1a; border-radius:18px; padding:22px; background:linear-gradient(155deg,#0f2212,#050c07); overflow:hidden }
-  .plan.popular { border-color:var(--green); box-shadow:0 0 36px #58ff2e30 }
-  .plan-tag { position:absolute; top:0; left:0; padding:7px 12px; border-radius:0 0 12px 0; background:var(--gold-grad); color:#1a1405; font-size:9px; font-weight:900 }
-  .plan h3 { font-size:17px; margin:6px 0; color:var(--gold2) }
-  .plan .plan-meta { font-size:11px; color:#9fb09a }
-  .price { font-size:28px; font-weight:900; color:var(--green); text-shadow:0 0 14px #58ff2e66; margin:22px 0 4px; direction:ltr; text-align:right }
-  .price small { font-size:11px; color:#b3c4ae; font-weight:500; direction:rtl; text-shadow:none }
-  .plan ul { list-style:none; padding:0; margin:20px 0; color:#b0c2ab; font-size:11px; line-height:2.6 }
-  .plan li:before { content:"✦"; color:var(--green); margin-left:9px }
-  .plan .btn { width:100%; margin-top:8px }
-  .plan-empty,.plan-error { grid-column:1/-1; text-align:center; padding:35px; color:#b0c2ab; border:1px dashed var(--gold-line); border-radius:16px; font-size:13px }
-  .plan-error button { margin-top:14px }
-  .cta { position:relative; padding:58px 34px; border:1px solid var(--green); border-radius:28px; background:radial-gradient(ellipse at 90% 50%,#2bd12338,transparent 45%),linear-gradient(110deg,#0b2410,#030805); box-shadow:0 0 50px #58ff2e22; overflow:hidden; text-align:center }
-  .cta:before { content:"N"; position:absolute; left:4%; top:-90px; font:300px Georgia,serif; color:#58ff2e0b }
-  .cta h2 { font-size:clamp(25px,4vw,39px); margin:0 0 12px }
-  .cta p { color:#b0c2ab; font-size:13px; margin:0 auto 24px; line-height:2 }
-  .faq { max-width:850px; margin:auto; display:grid; gap:10px }
-  .faq details { border:1px solid var(--line); border-radius:14px; background:#08130b; padding:17px 20px }
-  .faq details[open] { border-color:var(--green-line) }
-  .faq summary { cursor:pointer; color:var(--gold2); font-weight:700; font-size:13px }
-  .faq details p { color:#a9bba5; font-size:12px; line-height:2; margin:14px 0 0 }
-  .footer { border-top:1px solid var(--green-line); background:#030805; padding:35px 0 22px }
-  .footer-top { display:flex; justify-content:space-between; align-items:center; gap:25px; flex-wrap:wrap }
-  .footer p { max-width:460px; color:#9fb09a; font-size:11px; line-height:2 }
-  .footer-links { display:flex; gap:18px; flex-wrap:wrap; color:#c3d1bd; font-size:11px }
-  .copyright { border-top:1px solid var(--line); margin-top:25px; padding-top:17px; color:#657562; font-size:10px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap }
-  .toast { position:fixed; bottom:20px; right:20px; z-index:50; padding:13px 17px; border:1px solid var(--green-line); border-radius:12px; background:#07130a; color:#eaf5e2; font-size:12px; box-shadow:var(--shadow); display:none; max-width:min(90vw,400px) }
+:root{--bg:#090d1b;--panel:#11182b;--panel2:#151e35;--line:#ffffff13;--ink:#f4f7ff;--muted:#9aa8c3;--cyan:#62e8ff;--violet:#9b8cff;--coral:#ff987e;--good:#71e6ba;--radius:22px;--shadow:0 24px 80px #02040c88}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:radial-gradient(ellipse at 82% 0%,#26316a55,transparent 36%),radial-gradient(ellipse at 8% 35%,#164c6450,transparent 30%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.75}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}.topline{height:3px;background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),var(--coral),transparent)}header{position:sticky;top:0;z-index:20;background:#090d1bdc;backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:22px}.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.4px}.brandmark{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,var(--cyan),var(--violet));display:grid;place-items:center;color:#07101b;font-weight:900;font-size:21px;box-shadow:0 8px 30px #62e8ff35}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:1.8px;margin-top:-5px}.links{display:flex;gap:26px;color:#c3cce0;font-size:13px}.links a:hover{color:var(--cyan)}.nav-actions{display:flex;gap:10px;align-items:center}.btn{border:1px solid var(--line);border-radius:13px;padding:10px 17px;background:#ffffff08;color:var(--ink);font-weight:700;font-size:13px;transition:.2s}.btn:hover{transform:translateY(-2px);border-color:#62e8ff70}.btn.primary{border:0;color:#07101b;background:linear-gradient(110deg,var(--cyan),#a7f1ff);box-shadow:0 10px 28px #62e8ff25}.hero{padding:76px 0 64px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:45px;min-height:570px}.eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.4px;border:1px solid #62e8ff35;background:#62e8ff0b;padding:7px 12px;border-radius:30px}.pulse{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 5px #71e6ba18}.hero h1{font-size:clamp(38px,5vw,64px);line-height:1.23;letter-spacing:-1.8px;margin:22px 0 18px;font-weight:900}.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--violet));color:transparent;background-clip:text}.lead{color:var(--muted);font-size:16px;max-width:570px;line-height:2.1}.hero-cta{display:flex;gap:12px;margin:28px 0 25px;flex-wrap:wrap}.microproof{display:flex;align-items:center;gap:15px;color:var(--muted);font-size:11px}.avatars{display:flex;direction:ltr}.avatars i{width:25px;height:25px;border:2px solid var(--bg);border-radius:50%;margin-left:-7px;background:linear-gradient(135deg,#62e8ff,#9b8cff)}.avatars i:nth-child(2){background:linear-gradient(135deg,#ff987e,#f4c27a)}.avatars i:nth-child(3){background:linear-gradient(135deg,#71e6ba,#62e8ff)}.visual{position:relative;min-height:420px;display:grid;place-items:center}.orbit{position:absolute;width:380px;height:380px;border:1px solid #9b8cff25;border-radius:50%;box-shadow:0 0 90px #6c64ff16,inset 0 0 90px #62e8ff0a}.orbit:before,.orbit:after{content:"";position:absolute;inset:30px;border:1px dashed #62e8ff28;border-radius:50%}.orbit:after{inset:75px;border-style:solid;border-color:#ffffff12}.core{position:relative;width:235px;height:235px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#5265a7,#20294a 45%,#10172c 72%);border:1px solid #a7eaff45;box-shadow:0 0 70px #62e8ff25, inset 0 0 50px #8c82ff22;display:grid;place-items:center;text-align:center}.core strong{font-size:48px;line-height:1;display:block;background:linear-gradient(130deg,#fff,var(--cyan));color:transparent;background-clip:text}.core span{display:block;color:#aab8d5;font-size:11px;margin-top:12px;letter-spacing:2px}.float{position:absolute;padding:12px 15px;border:1px solid var(--line);border-radius:15px;background:#111a30e8;box-shadow:var(--shadow);backdrop-filter:blur(12px);font-size:11px}.float b{display:block;font-size:14px}.float small{color:var(--muted)}.f1{top:48px;right:2px}.f2{bottom:48px;left:0}.f3{bottom:20px;right:20px}.metric{color:var(--good)!important}.section{padding:65px 0}.section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:28px}.kicker{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:1.3px}.section h2{font-size:clamp(25px,3vw,37px);line-height:1.4;margin:8px 0 5px}.section-head p{margin:0;color:var(--muted);font-size:13px}.features{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.feature,.plan,.dash-card,.protocol{background:linear-gradient(145deg,#17213a,#101729);border:1px solid var(--line);border-radius:var(--radius);padding:21px;box-shadow:0 12px 40px #02040c20}.feature-icon{width:42px;height:42px;border-radius:13px;background:#62e8ff12;border:1px solid #62e8ff25;color:var(--cyan);display:grid;place-items:center;font-size:19px;margin-bottom:16px}.feature h3{font-size:15px;margin:0 0 6px}.feature p{font-size:11px;color:var(--muted);line-height:1.9;margin:0}.protocols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.protocol{padding:26px;position:relative;overflow:hidden}.protocol:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;filter:blur(55px);opacity:.18;left:-65px;top:-75px;background:var(--cyan)}.protocol.v2:after{background:var(--violet)}.protocol-top{display:flex;justify-content:space-between;align-items:center}.protocol h3{font-size:23px;margin:14px 0 5px}.protocol p{color:var(--muted);font-size:12px;max-width:480px}.tag{border:1px solid #71e6ba40;color:var(--good);border-radius:30px;padding:5px 10px;font-size:10px}.protocol .btn{margin-top:13px}.switchrow{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:8px 14px;border:1px solid var(--line);border-radius:30px;background:#ffffff08;color:#c3cce0;font-size:12px}.chip.active{background:#62e8ff18;border-color:#62e8ff75;color:var(--cyan)}.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.plan{padding:22px;position:relative}.plan.featured{border-color:#62e8ff80;box-shadow:0 0 0 1px #62e8ff18,0 20px 55px #62e8ff10}.popular{position:absolute;top:15px;left:15px;background:linear-gradient(90deg,var(--violet),var(--cyan));color:#08101b;font-size:9px;font-weight:900;border-radius:20px;padding:4px 9px}.plan h3{font-size:16px;margin:0}.plan .desc{color:var(--muted);font-size:11px;margin:2px 0 17px}.price{font-size:27px;font-weight:900;letter-spacing:-1px}.price small{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}.plan ul{list-style:none;padding:14px 0;margin:13px 0;border-top:1px solid var(--line);display:grid;gap:7px;color:#c0cbe0;font-size:11px}.plan li:before{content:"✓";color:var(--good);margin-left:8px}.plan .btn{width:100%}.dashboard{display:grid;grid-template-columns:.8fr 1.2fr;gap:17px;align-items:stretch}.dash-copy{padding:24px 0}.dash-copy p{color:var(--muted);font-size:13px;line-height:2}.dash{background:#0d1426;border:1px solid #ffffff1b;border-radius:25px;padding:17px;box-shadow:var(--shadow)}.dashbar{display:flex;justify-content:space-between;align-items:center;padding:4px 3px 15px;border-bottom:1px solid var(--line);font-size:12px}.online{color:var(--good);font-size:10px}.dashgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px}.dash-card{padding:14px;border-radius:16px}.dash-card small{display:block;color:var(--muted);font-size:10px}.dash-card strong{display:block;font-size:21px;margin:5px 0}.meter{height:6px;border-radius:9px;background:#ffffff12;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;width:62%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:9px}.server{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);font-size:11px}.server:last-child{border:0}.server small{color:var(--muted)}.faq{display:grid;grid-template-columns:1fr 1fr;gap:12px}.faq details{background:#ffffff07;border:1px solid var(--line);border-radius:15px;padding:15px 18px}.faq summary{font-size:13px;font-weight:700;cursor:pointer}.faq p{color:var(--muted);font-size:11px;line-height:1.9;margin-bottom:0}footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:11px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.note{font-size:10px;color:#8291ad;margin-top:12px}
+@media(max-width:850px){.links{display:none}.hero{grid-template-columns:1fr;padding-top:55px;gap:5px}.visual{min-height:360px}.orbit{width:320px;height:320px}.features{grid-template-columns:repeat(2,1fr)}.dashboard{grid-template-columns:1fr}.dash-copy{padding:0}.plans{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.wrap{width:min(100% - 28px,1160px)}.nav{height:68px}.nav-actions .btn:first-child{display:none}.hero{padding:43px 0 30px}.hero h1{font-size:39px}.lead{font-size:13px}.visual{min-height:310px}.orbit{width:270px;height:270px}.core{width:175px;height:175px}.core strong{font-size:38px}.float{padding:9px 11px}.f1{right:-2px;top:25px}.f2{left:-2px;bottom:25px}.f3{right:4px;bottom:0}.section{padding:45px 0}.section-head{display:block}.features{gap:9px}.feature{padding:15px}.protocols,.plans,.faq{grid-template-columns:1fr}.protocol{padding:20px}.dashgrid{gap:7px}.dash-card{padding:11px}.price{font-size:24px}}
 
-  @media(max-width:900px) {
-    .nav { gap:14px }
-    .hero-grid { gap:20px }
-    .features { grid-template-columns:repeat(2,1fr) }
-    .plans { grid-template-columns:repeat(2,1fr) }
-    .network { gap:12px; padding:24px }
-    .hero-art { min-height:400px }
-    .hero { min-height:620px }
-    .pillar.b,.pillar.d { display:none }
-  }
-
-  @media(max-width:650px) {
-    .container { width:min(100% - 26px,1200px) }
-    .announcement .container { justify-content:center }
-    .announcement .container>span:last-child { display:none }
-    .head-inner { height:69px }
-    .brand { min-width:0 }
-    .crest { width:43px; height:43px }
-    .brand-name strong { font-size:15px }
-    .brand-name small { font-size:7px; letter-spacing:2px }
-    .nav { display:none; position:absolute; top:69px; right:13px; left:13px; padding:16px; border:1px solid var(--green-line); border-radius:16px; background:#050e08; box-shadow:var(--shadow); flex-direction:column; align-items:stretch; gap:0 }
-    .nav.open { display:flex }
-    .nav a { padding:12px; border-bottom:1px solid var(--line) }
-    .nav a:last-child { border:0 }
-    .head-actions .btn-ghost { display:none }
-    .head-actions .btn-primary { padding:10px 12px; font-size:10px }
-    .menu-btn { display:block }
-    .hero { padding:55px 0 60px; min-height:auto }
-    .hero-grid { grid-template-columns:1fr; text-align:center }
-    .hero .eyebrow { justify-content:center }
-    .hero-copy { margin-inline:auto; font-size:13px }
-    .hero-actions,.hero-proof { justify-content:center }
-    .hero-proof { gap:12px }
-    .hero-art { min-height:350px; grid-row:1 }
-    .seal-lion-art { width:clamp(145px,48vw,190px) }
-    .orb { width:300px }
-    .hero-crest-art { max-height:350px }
-    .chip-one { right:0; top:20px }
-    .chip-two { left:0; bottom:45px }
-    .chip-three { right:0 }
-    .hero-feature-stack { position:relative; right:auto; top:auto; transform:none; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px }
-    .hero-feature { flex-direction:column; text-align:center; gap:6px; min-height:82px; padding:9px 5px; font-size:9px }
-    .hero-mini-card { left:50%; bottom:-8px; transform:translateX(-50%); min-width:190px; text-align:center }
-    .pillar { width:44px; opacity:.2 }
-    .hero:after { width:520px }
-    .section { padding:65px 0 }
-    .section-head { margin-bottom:28px }
-    .features { gap:10px }
-    .feature { min-height:200px }
-    .feature>div.in { padding:20px 14px }
-    .feature h3 { font-size:13px }
-    .feature p { font-size:10px }
-    .network { grid-template-columns:1fr; padding:20px }
-    .network-visual { min-height:250px; order:2 }
-    .globe { width:190px }
-    .orbit { width:270px; height:95px }
-    .network-copy h2 { font-size:25px }
-    .plans-wrap { padding:14px }
-    .plan-toolbar { justify-content:center }
-    .tabs { width:100%; justify-content:space-between }
-    .tab { flex:1; padding:9px 5px }
-    .plans { grid-template-columns:1fr }
-    .plan { padding:20px }
-    .cta { padding:40px 18px }
-    .footer-top { align-items:flex-start; flex-direction:column }
-    .copyright { flex-direction:column }
-    .toast { right:13px; bottom:13px }
-  }
-
-  @media(prefers-reduced-motion:reduce) {
-    * { scroll-behavior:auto!important; transition:none!important }
-  }
-
-/* NEX PING — warm minimal green & gold visual system */
-:root{color-scheme:light;--bg:#f6f8f3;--gold:#b58a3a;--gold2:#d4b56d;--green:#347b50;--green2:#dcebdd;--text:#1e2b23;--muted:#68776c;--line:#e3e9e0;--gold-line:#b58a3a55;--green-line:#347b5040;--shadow:0 22px 65px #263b2414;--gold-grad:linear-gradient(135deg,#ead8a8,#c39a4a 55%,#a77b2d)}
-body{background:#f6f8f3!important;color:#1e2b23!important}
-body:before{background:radial-gradient(ellipse at 50% 0,#dcebdd88,transparent 52%),radial-gradient(ellipse at 100% 80%,#eadfbe55,transparent 35%)!important}
-body:after{opacity:.025!important}
-.announcement{background:#edf3eb!important;color:#53675a!important;border-color:#dfe8dc!important}
-.announcement .live{color:#347b50!important}.live i{background:#4b9b66!important;box-shadow:none!important}
-.header{background:#ffffffed!important;border-color:#e4e9e0!important;box-shadow:0 5px 24px #253b2510!important}
-.brand-name small{color:#78877b!important}
-.nav{color:#536459!important}.nav a:hover{color:#347b50!important}
-.crest{color:#b58a3a!important;border-color:#c5a35d!important;background:linear-gradient(145deg,#fff,#f1f3eb 75%)!important;box-shadow:inset 0 0 12px #c5a35d18,0 5px 18px #253b2510!important}
-.crest:before{color:#b58a3a!important;text-shadow:none!important}
-.btn-primary{color:#fff!important;background:linear-gradient(135deg,#4c9664,#347b50 60%,#286541)!important;box-shadow:0 7px 20px #347b5026!important}
-.btn-primary:hover{box-shadow:0 10px 24px #347b5033!important}
-.btn-ghost{border-color:#c7aa70!important;color:#98702d!important;background:#fbf8ef!important}
-.btn-ghost:hover{background:#f4ecd8!important}
-.menu-btn{border-color:#cbd9cc!important;background:#f4f7f1!important;color:#347b50!important}
-.hero{background:linear-gradient(115deg,#fff 0%,#f2f6ef 68%,#f7f2e6 100%)!important;border:1px solid #e3e9df!important;border-radius:28px!important;box-shadow:0 22px 65px #253b2510!important}
-.hero h1,.hero h1 span{color:#1e2b23!important}.hero-copy{color:#657469!important}
-.eyebrow{color:#98722f!important}
-.eyebrow:before{background:#c39a4a!important}
-.hero-proof,.hero-proof span{color:#637368!important}
-.hero-art,.hero-emblem,.hero-crest-art{filter:none!important}
-.royal-seal{background:linear-gradient(145deg,#fff,#f5f6ef)!important;border-color:#c5a35d!important;box-shadow:0 18px 48px #293c2415!important}
-.royal-seal:before,.royal-seal:after{border-color:#d8c18d!important}
-.seal-crown{color:#b58a3a!important}
-.seal-name,.seal-name b,.seal-name span{color:#24352a!important}
-.royal-seal small{color:#78877b!important}
-.games-strip{background:#edf3eb!important;border-color:#e1e9df!important}
-.games-label{color:#78877b!important}
-.float-chip,.hero-feature,.hero-mini-card,.feature,.network-visual{background:#fff!important;border-color:#e4e9df!important;box-shadow:0 12px 30px #253b2510!important;color:#24352a!important}
-.hero-feature b,.hero-mini-card strong,.feature h3{color:#24352a!important}
-.hero-feature span,.hero-mini-card span,.hero-mini-card small,.feature p,.section-head p{color:#6b796e!important}
-.feature-icon{background:#edf4ed!important;color:#347b50!important;border-color:#dce8dc!important}
-.section{background:transparent!important}
-.section-head h2{color:#24352a!important}
-.network{background:#eef3eb!important;border-color:#e1e9df!important}
-.globe{filter:none!important}
-.node{background:#fff!important;border-color:#d9e5d9!important;color:#347b50!important}
-footer{color:#738176!important}
-
+.freeband{margin:8px auto 0;padding:23px 26px;border:1px solid #62e8ff55;border-radius:22px;background:linear-gradient(105deg,#142443,#142039 55%,#202044);display:flex;align-items:center;justify-content:space-between;gap:18px;box-shadow:0 20px 60px #02040c55;position:relative;overflow:hidden}.freeband:after{content:"100";position:absolute;left:20%;top:-65px;font-size:170px;font-weight:900;color:#62e8ff08;pointer-events:none}.freeband h2{font-size:21px;margin:3px 0}.freeband p{font-size:12px;color:var(--muted);margin:0}.free-number{font-size:35px;font-weight:900;color:var(--cyan);white-space:nowrap}.free-number small{font-size:12px;color:var(--muted)}.freeband .btn{white-space:nowrap}.section-dark{position:relative}.statline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}.statline div{border-top:1px solid #62e8ff45;padding-top:12px}.statline b{font-size:22px;display:block}.statline span{font-size:10px;color:var(--muted)}.signup-modal{position:fixed;inset:0;z-index:60;background:#030714c9;backdrop-filter:blur(12px);display:none;place-items:center;padding:18px}.signup-modal.open{display:grid}.signup-box{width:min(440px,100%);background:#121c32;border:1px solid #62e8ff50;border-radius:24px;padding:26px;box-shadow:0 30px 100px #000b}.signup-box h3{margin:8px 0}.signup-box p{color:var(--muted);font-size:12px}.signup-box input{width:100%;padding:14px;border:1px solid #ffffff25;background:#080f20;color:white;border-radius:12px;font:inherit;direction:ltr;margin:10px 0}.signup-box .btn{width:100%;margin-top:8px}.closemodal{float:left;background:none;border:0;color:#aab8d5;font-size:23px}.demo-disclaimer{font-size:10px!important;color:#ffca91!important}
 .empty{padding:18px;border:1px dashed #ffffff25;border-radius:16px;text-align:center;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
-  <div class="announcement" id="announcementBar"><div class="container"><span class="live"><i></i><span id="announcementText">پلن‌های فعال NEX PING</span></span><span>قدرت اتصال، با هویت یک امپراتوری</span></div></div>
-  <div id="promoBanner" hidden style="padding:12px 18px;text-align:center;background:linear-gradient(100deg,#163b1a,#8b6820);color:#fff;font-weight:800"><a id="promoBannerLink" href="#plans"><span id="promoBannerText"></span>　← مشاهده پیشنهاد</a></div>
-
-  <header class="header">
-    <div class="container head-inner">
-      <a class="brand" href="#home" aria-label="NEX PING">
-        <span class="crest">N</span>
-        <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small></span>
-      </a>
-      <nav class="nav" id="mainNav">
-        <a href="#home">خانه</a>
-        <a href="#features">ویژگی‌ها</a>
-        <a href="#network">شبکه</a>
-        <a href="#plans">پلن‌ها</a>
-        <a href="#faq">پرسش‌ها</a>
-      </nav>
-      <div class="head-actions">
-        <a class="btn btn-ghost" href="customer.html">ورود مشتری</a>
-        <a class="btn btn-primary" href="#plans">مشاهده پلن‌ها <span>✦</span></a>
-        <button class="menu-btn" id="menuBtn" aria-label="باز کردن منو" aria-expanded="false">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero" id="home">
-      <i class="pillar a"></i>
-      <i class="pillar b"></i>
-      <i class="pillar c"></i>
-      <i class="pillar d"></i>
-      <div class="container hero-grid">
-        <div class="hero-content">
-          <div class="eyebrow" id="heroBadge">THE NEXT LEVEL OF GAMING</div>
-          <h1 id="heroTitle">فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
-          <p class="hero-copy" id="heroSubtitle">به قلمرو NEX PING خوش آمدی؛ جایی که تجربه گیمینگ با طراحی اختصاصی، پلن‌های شفاف و مدیریت یکپارچه شکل می‌گیرد. مسیرت را انتخاب کن و آماده ورود به میدان باش.</p>
-          <div class="hero-actions">
-            <a class="search-cta" id="heroCta" href="#plans"><i>⌕</i><span id="heroCtaText">همین حالا پلنت رو انتخاب کن</span></a>
-            <a class="btn btn-ghost" id="heroSecondary" href="customer.html">ورود به حساب کاربری</a>
-          </div>
-          <div class="hero-proof">
-            <span><b>⚡</b> تمرکز بر اتصال پایدار</span>
-            <span><b>◈</b> مدیریت حساب یکپارچه</span>
-            <span><b>♛</b> پشتیبانی اختصاصی</span>
-          </div>
-        </div>
-        <div class="hero-art" aria-label="نشان سلطنتی NEX PING">
-          <div class="orb"></div>
-          <div class="hero-emblem">
-            <div class="royal-seal" role="img" aria-label="نشان سلطنتی شیر و تاج NEX PING">
-              <span class="seal-crown" aria-hidden="true">♛</span>
-              <svg class="seal-lion-art" viewBox="0 0 260 250" role="img" aria-label="شیر طلایی با تاج">
-                <defs>
-                  <linearGradient id="maneGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".34" stop-color="#d89a27"/><stop offset=".7" stop-color="#8b4b12"/><stop offset="1" stop-color="#f8d66c"/></linearGradient>
-                  <linearGradient id="faceGold" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fff1b1"/><stop offset=".45" stop-color="#e7ad3d"/><stop offset="1" stop-color="#9b5819"/></linearGradient>
-                  <linearGradient id="shadowGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3511"/><stop offset="1" stop-color="#170d06"/></linearGradient>
-                  <filter id="lionGlow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-                </defs>
-                <path d="M130 12 151 34 180 19 188 52 222 49 216 82 245 104 225 132 241 163 210 181 208 215 174 211 151 239 128 218 101 241 83 211 49 216 48 181 17 164 34 132 12 105 41 82 36 50 70 52 81 20 109 36Z" fill="url(#maneGold)" stroke="#ffe38a" stroke-width="4" filter="url(#lionGlow)"/>
-                <path d="M130 38 160 49 190 74 197 111 188 153 164 187 130 205 96 187 72 153 63 111 70 74 100 49Z" fill="url(#faceGold)" stroke="#5c330e" stroke-width="5"/>
-                <path d="M75 91 103 76 123 88 111 103 88 105Z M185 91 157 76 137 88 149 103 172 105Z" fill="url(#shadowGold)" stroke="#f8d66c" stroke-width="3"/>
-                <path d="M91 96 111 92 116 99 97 103Z M169 96 149 92 144 99 163 103Z" fill="#b9ff64" filter="url(#lionGlow)"/>
-                <path d="M130 102 114 126 130 137 146 126Z" fill="#5a2812" stroke="#f7cf68" stroke-width="3"/>
-                <path d="M130 137 111 145 99 138 M130 137 149 145 161 138" fill="none" stroke="#6b3511" stroke-width="5" stroke-linecap="round"/>
-                <path d="M99 143 Q130 174 161 143 Q154 191 130 192 Q106 191 99 143Z" fill="url(#shadowGold)" stroke="#f3c45a" stroke-width="3"/>
-                <path d="M111 160 130 168 149 160" fill="none" stroke="#fff0a8" stroke-width="4" stroke-linecap="round"/>
-                <path d="M85 130 51 122 M84 143 46 145 M175 130 209 122 M176 143 214 145" stroke="#fff0a8" stroke-width="3" stroke-linecap="round"/>
-                <path d="M91 49 75 29 107 37 130 10 153 37 185 29 169 51" fill="#e9b63f" stroke="#fff0a8" stroke-width="4" stroke-linejoin="round"/>
-                <circle cx="130" cy="12" r="7" fill="#baff66"/>
-              </svg>
-              <strong class="seal-name"><span>NEX</span> <b>PING</b></strong><small>ROYAL GAMING NETWORK</small>
-            </div>
-            <div class="art-caption">LOWER PING · BETTER PLAY</div>
-          </div>
-          <div class="float-chip chip-one">✦ NEX PING / EST. 2026</div>
-          <div class="float-chip chip-two">◈ قدرت در دستان تو</div>
-          <div class="float-chip chip-three">● EMERALD CORE</div>
-          <div class="hero-feature-stack" aria-label="ویژگی‌های سرویس">
-            <div class="hero-feature"><b>⚡</b><span>تمرکز بر اتصال پایدار</span></div>
-            <div class="hero-feature"><b>◈</b><span>پلن‌های شفاف و قابل مدیریت</span></div>
-            <div class="hero-feature"><b>♛</b><span>پشتیبانی و حساب یکپارچه</span></div>
-          </div>
-          <div class="hero-mini-card"><strong>NEX PING</strong><span>قلمرو اختصاصی گیمرها</span><small>CHOOSE YOUR NEXT LEVEL</small></div>
-        </div>
-      </div>
-    </section>
-    <section class="section" id="features">
-      <div class="container">
-        <div class="section-head">
-          <div class="eyebrow">WHY NEX PING</div>
-          <h2>قدرت، دقت، تجربه‌ای متفاوت</h2>
-          <p>همه‌چیز برای انتخاب و مدیریت ساده‌تر سرویس، در یک محیط منسجم و حرفه‌ای طراحی شده است.</p>
-        </div>
-        <div class="features">
-          <article class="feature">
-            <div class="in">
-              <div class="feature-icon">⚡</div>
-              <h3>تجربه سریع و روان</h3>
-              <p>تمرکز بر تجربه اتصال مناسب برای بازی و انتخاب پلن متناسب با نیازت.</p>
-            </div>
-          </article>
-          <article class="feature">
-            <div class="in">
-              <div class="feature-icon">♧</div>
-              <h3>مدیریت یکپارچه</h3>
-              <p>حساب کاربری، سفارش‌ها و اشتراک‌ها را از پنل اختصاصی خودت دنبال کن.</p>
-            </div>
-          </article>
-          <article class="feature">
-            <div class="in">
-              <div class="feature-icon">♛</div>
-              <h3>ساختار حرفه‌ای</h3>
-              <p>سطوح دسترسی مشخص برای مشتری، کارکنان و مالک شبکه.</p>
-            </div>
-          </article>
-          <article class="feature">
-            <div class="in">
-              <div class="feature-icon">◈</div>
-              <h3>پلن‌های شفاف</h3>
-              <p>حجم، مدت و قیمت هر پلن را پیش از ثبت سفارش بررسی کن.</p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-    <section class="section" id="network">
-      <div class="container">
-        <div class="network">
-          <div class="network-visual">
-            <div class="globe"><i class="node n1"></i><i class="node n2"></i></div>
-            <div class="orbit"></div>
-          </div>
-          <div class="network-copy">
-            <div class="eyebrow">BUILT FOR YOUR NEXT MATCH</div>
-            <h2>شبکه‌ای با نگاه جهانی</h2>
-            <p>NEX PING برای ارائه تجربه‌ای منظم و قابل مدیریت ساخته می‌شود. وضعیت واقعی سرورها و مسیر اتصال پس از تکمیل اتصال زیرساخت سرویس در همین بخش نمایش داده خواهد شد؛ ما وضعیت آزمایشی را به‌جای اطلاعات واقعی نشان نمی‌دهیم.</p>
-            <div class="server-list">
-              <div class="server"><span>مدیریت پلن‌ها</span><b>● فعال</b></div>
-              <div class="server"><span>حساب مشتری</span><b>● آماده</b></div>
-              <div class="server"><span>زیرساخت VPN</span><b>در انتظار اتصال</b></div>
-              <div class="server"><span>درگاه پرداخت</span><b>در انتظار اتصال</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <section class="section" id="plans">
-      <div class="container">
-        <div class="section-head">
-          <div class="eyebrow">CHOOSE YOUR POWER</div>
-          <h2>پلن مناسب سبک بازی تو</h2>
-          <p>قیمت‌ها از سامانه پلن‌های سایت دریافت می‌شوند. مبلغ‌ها به تومان هستند.</p>
-        </div>
-        <div class="plans-wrap">
-          <div class="plan-toolbar">
-            <div class="tabs" role="tablist" aria-label="مدت پلن">
-              <button class="tab active" type="button" data-days="30" aria-selected="true">۳۰ روزه</button>
-              <button class="tab" type="button" data-days="60" aria-selected="false">۶۰ روزه</button>
-              <button class="tab" type="button" data-days="90" aria-selected="false">۹۰ روزه</button>
-            </div>
-            <div class="currency-note">تمام قیمت‌ها به تومان (TOMAN)</div>
-          </div>
-          <div class="plans" id="plansGrid" aria-live="polite">
-            <div class="plan-empty">در حال دریافت پلن‌های فعال…</div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <section class="games-strip" id="games">
-      <div class="container games-inner">
-        <span class="games-label">آماده برای میدان رقابت</span><span class="game-wordmark">PUBG MOBILE</span>
-        <span class="game-wordmark">CALL OF DUTY</span><span class="game-wordmark">FORTNITE</span>
-        <span class="game-wordmark">VALORANT</span><span class="game-wordmark">CS2</span><span class="game-wordmark">LEAGUE OF LEGENDS</span>
-      </div>
-    </section>
-    <section class="section">
-      <div class="container">
-        <div class="cta">
-          <div class="eyebrow">ENTER THE NEX PING REALM</div>
-          <h2>آماده‌ای سطح بازی‌ات را ارتقا بدهی؟</h2>
-          <p>حساب کاربری بساز، پلن‌ها را بررسی کن و سفارش خودت را از مسیر رسمی سایت ثبت کن.</p>
-          <a class="btn btn-primary" href="customer.html">ورود به دنیای NEX PING ✦</a>
-        </div>
-      </div>
-    </section>
-    <section class="section" id="faq">
-      <div class="container">
-        <div class="section-head">
-          <div class="eyebrow">NEED TO KNOW</div>
-          <h2>پرسش‌های پرتکرار</h2>
-          <p>پاسخ کوتاه به سؤال‌هایی که پیش از ثبت سفارش ممکن است داشته باشی.</p>
-        </div>
-        <div class="faq">
-          <details>
-            <summary>چطور در NEX PING حساب بسازم؟</summary>
-            <p>از بخش ورود مشتری وارد صفحه حساب کاربری شو و با ایمیل و گذرواژه خودت ثبت‌نام کن.</p>
-          </details>
-          <details>
-            <summary>قیمت پلن‌ها از کجا نمایش داده می‌شود؟</summary>
-            <p>قیمت‌ها از API پلن‌های سایت دریافت می‌شوند و مالک می‌تواند پلن‌ها و قیمت‌های فعال را از مرکز کنترل مدیریت کند.</p>
-          </details>
-          <details>
-            <summary>آیا پرداخت و تحویل VPN هم‌اکنون فعال است؟</summary>
-            <p>ثبت سفارش در سایت از پرداخت قطعی جداست. فعال‌سازی واقعی پرداخت و تحویل خودکار VPN پس از اتصال و آزمایش درگاه پرداخت و زیرساخت فروشنده انجام می‌شود.</p>
-          </details>
-          <details>
-            <summary>چطور با پشتیبانی ارتباط بگیرم؟</summary>
-            <p>پس از ورود به پنل مشتری می‌توانی درخواست پشتیبانی ثبت و پاسخ‌ها را از همان بخش دنبال کنی.</p>
-          </details>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-top">
-        <div>
-          <a class="brand" href="#home">
-            <span class="crest">N</span>
-            <span class="brand-name"><strong class="wm"><span class="n">NEX</span><span class="p">PING</span></strong><small>GAMING NETWORK</small></span>
-          </a>
-          <p>فراتر از پینگ، فراتر از محدودیت. تجربه‌ای اختصاصی برای جامعه گیمرها؛ با طراحی سلطنتی و مدیریت شفاف.</p>
-        </div>
-        <div class="footer-links">
-          <a href="#features">ویژگی‌ها</a>
-          <a href="#plans">پلن‌ها</a>
-          <a href="customer.html">پنل مشتری</a>
-          <a href="owner.html">مرکز مالک</a>
-          <a href="staff.html">مرکز کارکنان</a>
-        </div>
-      </div>
-      <div class="copyright"><span>© 2026 NEX PING — تمامی حقوق محفوظ است.</span><span>POWERED BY NEX PING NETWORK</span></div>
-    </div>
-  </footer>
+<div class="topline"></div>
+<header><div class="wrap nav">
+<a class="brand" href="#"><span class="brandmark">N</span><span>NEX PING<small>THE NEXT LEVEL OF CONNECTION</small></span></a>
+<nav class="links"><a href="#network">شبکه ما</a><a href="#protocols">پروتکل‌ها</a><a href="#plans">پلن‌ها</a><a href="#dashboard">پنل مشتری</a><a href="#faq">سوالات</a></nav>
+<div class="nav-actions"><a class="btn" href="/customer.html">ورود مشتری</a><a class="btn primary" href="#plans">انتخاب سرویس ↗</a></div>
+</div></header>
+<main>
+<section class="wrap hero">
+<div><span class="eyebrow"><i class="pulse"></i> THE NETWORK ADVANTAGE · NEX PING</span>
+<h1>بازی را عوض کن؛<br><em>نه فقط پینگ را.</em></h1>
+<p class="lead">یک اکوسیستم یکپارچه برای گیمرهایی که به اتصال قابل اتکا، انتخاب دقیق و کنترل کامل اهمیت می‌دهند. سرویس‌های V2Ray و WireGuard، مسیرهای گیمینگ و پنلی که از خرید تا تمدید کنار توست.</p>
+<div class="hero-cta"><a class="btn primary" href="/customer.html?mode=register">ساخت حساب رایگان ←</a><a class="btn" href="#free">دریافت هدیه رایگان</a></div>
+<div class="microproof"><span class="avatars"><i></i><i></i><i></i></span><span>کاتالوگ پویا با مدیریت مالک</span><span>•</span><span>یک پنل برای همه سرویس‌ها</span></div></div>
+<div class="visual"><div class="orbit"></div><div class="core"><div><strong>LOW<br>PING</strong><span>ENGINEERED FOR PLAY</span></div></div><div class="float f1"><b>شبکه چندمسیره</b><small>Smart Gaming Routes</small></div><div class="float f2"><b class="metric">۱۰۰ مگابایت هدیه</b><small>برای شروع آشنایی</small></div><div class="float f3"><b>CONTROL CENTER</b><small>Customer · Staff · Owner</small></div></div>
+</section>
+<section class="wrap" id="free"><div class="freeband"><div><span class="kicker">YOUR FIRST 100 MB · ON US</span><h2>قبل از خرید، خودت تجربه کن.</h2><p>برای هر حساب مشتری جدید، ۱۰۰ مگابایت حجم هدیه در نظر گرفته می‌شود تا با فضای سرویس آشنا شوی.</p></div><div class="free-number">۱۰۰ <small>MB</small></div><a class="btn primary" href="/customer.html?mode=register">ثبت‌نام و دریافت هدیه ←</a></div></section>\n<section class="section wrap" id="network"><div class="section-head"><div><span class="kicker">BUILT TO OUTPERFORM</span><h2>فروشگاه نیست؛ مرکز فرماندهی اتصال توست.</h2><p>تجربه مشتری، عملیات پشتیبانی و مدیریت شبکه در یک معماری منسجم.</p><div class="statline"><div><b>∞</b><span>پلن‌های قابل تعریف</span></div><div><b>۲</b><span>خانواده پروتکل</span></div><div><b>۱۰۰MB</b><span>هدیه شروع</span></div><div><b>۳۶۰°</b><span>مدیریت سرویس</span></div></div></div></div>
+<div class="features">
+<article class="feature"><div class="feature-icon">⌁</div><h3>مسیرهای گیمینگ</h3><p>ساختار سرویس با تمرکز بر مسیرهای مناسب بازی و انتخاب سرور بر اساس پلن.</p></article>
+<article class="feature"><div class="feature-icon">◈</div><h3>دو فناوری اتصال</h3><p>انتخاب سرویس‌های مبتنی بر V2Ray یا WireGuard، متناسب با نیاز و دستگاه.</p></article>
+<article class="feature"><div class="feature-icon">◷</div><h3>کنترل مصرف و زمان</h3><p>مشاهده حجم مصرف‌شده، اعتبار باقی‌مانده و تاریخ انقضا در پنل مشتری.</p></article>
+<article class="feature"><div class="feature-icon">⌘</div><h3>مدیریت بدون پیچیدگی</h3><p>سفارش‌ها، تمدید، راهنما و پشتیبانی در یک فضای کاربری یکپارچه.</p></article>
+</div></section>
+<section class="section wrap" id="protocols"><div class="section-head"><div><span class="kicker">CONNECTION TECHNOLOGY</span><h2>فناوری مناسب خودت را انتخاب کن</h2><p>دو مسیر سرویس، یک تجربه مدیریتی یکپارچه.</p></div></div>
+<div class="protocols">
+<article class="protocol"><div class="protocol-top"><span class="tag">پروفایل‌های چندگانه</span><span class="kicker">01 / V2RAY</span></div><h3>V2Ray / Xray</h3><p>برای کاربرانی که به اشتراک چند سرور، به‌روزرسانی پروفایل و سازگاری با کلاینت‌های متنوع نیاز دارند.</p><div class="switchrow"><span class="chip active">VLESS</span><span class="chip">VMess</span><span class="chip">Subscription</span></div><a class="btn" href="#plans">پلن‌های V2Ray ←</a></article>
+<article class="protocol v2"><div class="protocol-top"><span class="tag">اتصال تونلی</span><span class="kicker">02 / WIREGUARD</span></div><h3>WireGuard</h3><p>اتصال سبک و مدرن با پروفایل اختصاصی؛ مناسب سناریوهایی که پشتیبانی سرور و دستگاه با آن سازگار باشد.</p><div class="switchrow"><span class="chip active">Dedicated profile</span><span class="chip">QR setup</span><span class="chip">Multi-device</span></div><a class="btn" href="#plans">پلن‌های WireGuard ←</a></article>
+</div></section>
+<section class="section wrap" id="plans"><div class="section-head"><div><span class="kicker">THE SERVICE CATALOG</span><h2>پلن شفاف؛ انتخاب بدون حدس</h2><p>فقط پلن‌های فعال و قیمت‌های ثبت‌شده در سامانه نمایش داده می‌شوند.</p></div><div class="switchrow" id="filters"><button class="chip active" data-filter="all">همه سرویس‌ها</button><button class="chip" data-filter="V2RAY">V2Ray</button><button class="chip" data-filter="WIREGUARD">WireGuard</button></div></div>
+<div class="plans" id="planGrid"></div><p class="note">قیمت‌ها از فهرست واقعی پلن‌های فعال دریافت می‌شوند. ثبت سفارش در پنل مشتری انجام می‌شود؛ پرداخت آنلاین و صدور خودکار کانفیگ تا اتصال درگاه و پنل تأمین‌کننده فعال نیست.</p></section>
+<section class="section wrap" id="dashboard"><div class="dashboard"><div class="dash-copy"><span class="kicker">YOUR CONTROL CENTER</span><h2>پنل مشتری؛ همه‌چیز زیر دست تو.</h2><p>بعد از ورود، مشتری سرویس‌های فعال، سفارش‌های قبلی، میزان مصرف، تاریخ انقضا و لینک راه‌اندازی را می‌بیند. تمدید و ارسال تیکت هم از همین‌جا انجام می‌شود.</p><a class="btn primary" href="/customer.html">ورود به پنل مشتری ←</a></div>
+<div class="dash"><div class="dashbar"><b>پنل هوشمند مشتری · NEX ID</b><span class="online">● پیش‌نمایش تعاملی</span></div><div class="dashgrid"><div class="dash-card"><small>حجم سرویس</small><strong>پس از خرید</strong><small>از پنل تأمین‌کننده دریافت می‌شود</small></div><div class="dash-card"><small>اعتبار سرویس</small><strong>زنده و دقیق</strong><small>پس از اتصال همگام‌سازی</small></div></div><div class="server"><span>◉ &nbsp; V2Ray / Xray</span><small>پروتکل قابل انتخاب</small></div><div class="server"><span>◉ &nbsp; WireGuard</span><small>پروتکل قابل انتخاب</small></div><div class="server"><span>▤ &nbsp; سفارش‌ها و اشتراک‌ها</span><small>در پنل مشتری</small></div><div class="server"><span>🎁 &nbsp; اعتبار خوش‌آمدگویی</span><small>۱۰۰ MB</small></div></div></div></section>
+<section class="section wrap" id="faq"><div class="section-head"><div><span class="kicker">HELP CENTER</span><h2>قبل از شروع، این‌ها را بدان</h2></div></div><div class="faq">
+<details><summary>V2Ray و WireGuard چه تفاوتی دارند؟</summary><p>دو فناوری متفاوت با روش راه‌اندازی و سازگاری کلاینت متفاوت‌اند. انتخاب بهتر به شبکه، دستگاه، سرور و نوع استفاده بستگی دارد.</p></details>
+<details><summary>آیا پینگ همیشه کمتر می‌شود؟</summary><p>خیر؛ پینگ به فاصله جغرافیایی، مسیر اپراتور، ازدحام و وضعیت سرور وابسته است. هیچ عدد ثابتی را نمی‌توان برای همه تضمین کرد.</p></details>
+<details><summary>چطور سرویس را تمدید کنم؟</summary><p>تمدید از پنل مشتری و پس از فعال‌شدن پرداخت و اتصال پنل تأمین‌کننده انجام خواهد شد.</p></details>
+<details><summary>چند دستگاه می‌توانم متصل کنم؟</summary><p>محدودیت دستگاه باید در هر پلن مشخص باشد و از سمت سرور نیز اعمال شود؛ صرفاً نمایش در سایت کافی نیست.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><div class="foot"><a class="brand" href="#"><span class="brandmark">N</span><span>NEX PING<small>PLAY WITHOUT LIMITS</small></span></a><span>ENGINEERED FOR THE NEXT LEVEL</span><span>© NEX PING · GAMING NETWORK</span></div></div></footer>
 <script>
 "use strict";
 const grid=document.getElementById("planGrid");
@@ -535,14 +82,10 @@ function renderPlans(){
 async function loadPlans(){
  grid.innerHTML='<div class="empty" style="grid-column:1/-1;padding:24px;color:var(--muted)">در حال دریافت فهرست پلن‌های فعال…</div>';
  try{const response=await fetch("/api/plans",{credentials:"same-origin",headers:{Accept:"application/json"}});const data=await response.json();
-  if(!response.ok||data.success!==true)throw new Error(data.message||"دریافت پلن‌ها ناموفق بود");
-  allPlans=Array.isArray(data.plans)?data.plans:[];renderPlans();
+  if(!response.ok||data.success!==true)throw new Error(data.message||"دریافت پلن‌ها ناموفق بود");allPlans=Array.isArray(data.plans)?data.plans:[];renderPlans();
  }catch(error){grid.innerHTML='<div class="empty" style="grid-column:1/-1;padding:24px;color:var(--muted)">فهرست پلن‌ها در دسترس نیست. لطفاً چند لحظه بعد دوباره تلاش کن.</div>';}
 }
-document.querySelectorAll("[data-filter]").forEach(button=>button.addEventListener("click",()=>{
- document.querySelectorAll("[data-filter]").forEach(x=>x.classList.remove("active"));button.classList.add("active");activeFilter=button.dataset.filter;renderPlans();
-}));
+document.querySelectorAll("[data-filter]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.remove("active"));button.classList.add("active");activeFilter=button.dataset.filter;renderPlans();}));
 loadPlans();
 </script>
-</body>
-</html>
+</body></html>
