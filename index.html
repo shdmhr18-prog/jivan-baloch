@@ -60,6 +60,18 @@
 @media(max-width:850px){.region-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.brandmark{width:42px;height:42px;flex-basis:42px}.region-grid{grid-template-columns:1fr}.region-card{min-height:104px;padding:14px}.region-orb{width:48px;height:48px;flex-basis:48px}}
 
+
+/* Editorial onboarding section */
+.public-guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.public-guide-grid article{position:relative;min-height:180px;padding:20px;border:1px solid #ffffff19;border-radius:20px;background:linear-gradient(145deg,#14223b,#0c1528);overflow:hidden}
+.public-guide-grid article:after{content:"";position:absolute;width:110px;height:110px;right:-58px;top:-58px;border-radius:50%;background:#50dfff17;filter:blur(8px)}
+.public-guide-grid article>span{display:grid;place-items:center;width:37px;height:37px;border:1px solid #5de5ff66;border-radius:12px;color:#75edff;background:#15324b;font-weight:900;font-size:12px}
+.public-guide-grid h3{margin:17px 0 7px;font-size:15px;color:#f4f7ff}.public-guide-grid p{margin:0;color:#9eafcb;font-size:11px;line-height:2}
+.guide-bottom{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:14px;padding:16px 19px;border:1px solid #8b78ff44;border-radius:16px;background:linear-gradient(100deg,#152849,#201d43)}
+.guide-bottom div{display:flex;flex-direction:column;gap:4px}.guide-bottom b{font-size:12px;color:#dfeaff}.guide-bottom span{font-size:10px;color:#aab8d2}.guide-bottom a{white-space:nowrap;color:#82eaff;font-size:11px;font-weight:800}
+@media(max-width:850px){.public-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.public-guide-grid{grid-template-columns:1fr}.public-guide-grid article{min-height:145px}.guide-bottom{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body>
@@ -67,7 +79,7 @@
 <div class="announcement" id="announcementBar" hidden><div class="wrap" id="announcementText"></div></div>
 <header><div class="wrap nav">
 <a class="brand" href="#"><span class="brandmark"><img src="/nex-ping-mark.svg" alt="NEX PING"></span><span>NEX PING<small>THE NEXT LEVEL OF CONNECTION</small></span></a>
-<nav class="links"><a href="#network">شبکه ما</a><a href="#protocols">پروتکل‌ها</a><a href="#plans">پلن‌ها</a><a href="#dashboard">پنل مشتری</a><a href="#faq">سوالات</a></nav>
+<nav class="links"><a href="#network">شبکه ما</a><a href="#protocols">پروتکل‌ها</a><a href="#plans">پلن‌ها</a><a href="#dashboard">پنل مشتری</a><a href="#guide">راهنما</a><a href="#faq">سوالات</a></nav>
 <div class="nav-actions"><a class="btn" href="/customer.html">ورود مشتری / سبد خرید</a><a class="btn primary" href="#plans">انتخاب سرویس ↗</a></div>
 </div></header>
 <main>
@@ -115,6 +127,16 @@
 <div class="plans" id="planGrid"></div><p class="note">قیمت‌ها از فهرست واقعی پلن‌های فعال دریافت می‌شوند. ثبت سفارش در پنل مشتری انجام می‌شود؛ پرداخت آنلاین و صدور خودکار کانفیگ تا اتصال درگاه و پنل تأمین‌کننده فعال نیست.</p></section>
 <section class="section wrap" id="dashboard"><div class="dashboard"><div class="dash-copy"><span class="kicker">YOUR CONTROL CENTER</span><h2>پنل مشتری؛ همه‌چیز زیر دست تو.</h2><p>بعد از ورود، مشتری سرویس‌های فعال، سفارش‌های قبلی، میزان مصرف، تاریخ انقضا و لینک راه‌اندازی را می‌بیند. تمدید و ارسال تیکت هم از همین‌جا انجام می‌شود.</p><a class="btn primary" href="/customer.html">ورود به پنل مشتری ←</a></div>
 <div class="dash"><div class="dashbar"><b>پنل هوشمند مشتری · NEX ID</b><span class="online">● پیش‌نمایش تعاملی</span></div><div class="dashgrid"><div class="dash-card"><small>حجم سرویس</small><strong>پس از خرید</strong><small>از پنل تأمین‌کننده دریافت می‌شود</small></div><div class="dash-card"><small>اعتبار سرویس</small><strong>زنده و دقیق</strong><small>پس از اتصال همگام‌سازی</small></div></div><div class="server"><span>◉ &nbsp; V2Ray / Xray</span><small>پروتکل قابل انتخاب</small></div><div class="server"><span>◉ &nbsp; WireGuard</span><small>پروتکل قابل انتخاب</small></div><div class="server"><span>▤ &nbsp; سفارش‌ها و اشتراک‌ها</span><small>در پنل مشتری</small></div><div class="server"><span>🎁 &nbsp; اعتبار خوش‌آمدگویی</span><small>۱۰۰ MB</small></div></div></div></section>
+<section class="section wrap public-guide" id="guide">
+<div class="section-head"><div><span class="kicker">YOUR FIRST CONNECTION</span><h2>شروع ساده؛ از انتخاب تا اتصال.</h2><p>مسیر استفاده از NEX PING شفاف طراحی شده تا بدانی در هر مرحله چه اتفاقی می‌افتد.</p></div><a class="btn" href="/customer.html?mode=register">ساخت حساب مشتری ←</a></div>
+<div class="public-guide-grid">
+<article><span>01</span><h3>حساب خودت را بساز</h3><p>با ایمیل و رمز شخصی ثبت‌نام کن. هدیه خوش‌آمدگویی ۱۰۰ مگابایتی برای حساب جدید ثبت می‌شود.</p></article>
+<article><span>02</span><h3>پلن را هوشمندانه انتخاب کن</h3><p>حجم، مدت، پروتکل و منطقه را مقایسه کن. قیمت‌ها به تومان و از کاتالوگ فعال خوانده می‌شوند.</p></article>
+<article><span>03</span><h3>سفارش و پرداخت</h3><p>سبد خرید و ثبت سفارش در پنل در دسترس است. پرداخت آنلاین پس از اتصال درگاه فعال خواهد شد.</p></article>
+<article><span>04</span><h3>راه‌اندازی و پشتیبانی</h3><p>پس از اتصال پنل تأمین‌کننده، اطلاعات اختصاصی سرویس را دریافت می‌کنی و راهنمای اتصال در پنل همراهت است.</p></article>
+</div>
+<div class="guide-bottom"><div><b>شفافیت قبل از خرید</b><span>تا پیش از فعال‌شدن تأمین‌کننده و درگاه، صدور خودکار کانفیگ و پرداخت آنلاین فعال نیست.</span></div><a href="/customer.html">ورود به مرکز مشتریان ↗</a></div>
+</section>
 <section class="section wrap" id="faq"><div class="section-head"><div><span class="kicker">HELP CENTER</span><h2>قبل از شروع، این‌ها را بدان</h2></div></div><div class="faq">
 <details><summary>V2Ray و WireGuard چه تفاوتی دارند؟</summary><p>دو فناوری متفاوت با روش راه‌اندازی و سازگاری کلاینت متفاوت‌اند. انتخاب بهتر به شبکه، دستگاه، سرور و نوع استفاده بستگی دارد.</p></details>
 <details><summary>برای بازی V2Ray بهتر است یا WireGuard؟</summary><p>پاسخ یکسانی برای همه وجود ندارد. WireGuard تونل سبک و مدرنی است و معمولاً با پروفایل اختصاصی راه‌اندازی می‌شود. V2Ray/Xray انعطاف بیشتری در نوع پروتکل و شیوه اتصال دارد. انتخاب نهایی باید با توجه به پشتیبانی سرور فروشنده، دستگاه، بازی و کیفیت مسیر انجام شود.</p></details>
