@@ -56,6 +56,13 @@ assert.equal((source.match(/p\.server_id IS NULL OR EXISTS/g) || []).length, 2,
   "Public catalog and checkout must both reject plans bound to non-online servers");
 assert.equal((source.match(/v\.status = 'online'/g) || []).length, 2,
   "Only manually marked online server records may keep an assigned plan orderable");
+assert.ok(source.includes('regionCode !== "GLOBAL" && regionCode !== assignedServer.region'),
+  "Plan creation must reject a region that conflicts with its assigned server");
+assert.ok(source.includes('nextRegion !== "GLOBAL" && nextRegion !== assignedServer.region'),
+  "Plan updates must validate the final region against the final assigned server");
+assert.ok(source.includes('q.replace(/[\\\\%_]/g, "\\\\assert.equal((source.match(/v\.status = 'online'/g) || []).length, 2,
+  "Only manually marked online server records may keep an assigned plan orderable");")'),
+  "Owner order search must escape SQL LIKE wildcard characters safely");
 assert.ok(ownerServers.includes('api("/owner/plans")'));
 assert.ok(ownerServers.includes('id="serverPlanSelect"'));
 assert.ok(ownerServers.includes('id="serverAssignSelect"'));
