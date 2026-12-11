@@ -2395,7 +2395,8 @@ export default {
       if(!label)return json({success:false,message:"نام سرور الزامی است"},400);
       if(!/^[A-Z0-9_-]{2,32}$/.test(region))return json({success:false,message:"کد منطقه معتبر نیست"},400);
       if(!["unconfigured","offline","maintenance"].includes(status))return json({success:false,message:"وضعیت اولیه باید پیکربندی‌نشده، خاموش یا تعمیرات باشد"},400);
-      if(protocols.some(v=>v!=="WIREGUARD"))return json({success:false,message:"فقط سرورهای WireGuard پشتیبانی می‌شوند"},400);
+      // Empty means the server is not configured for any protocol yet; never advertise anything except WireGuard.
+      if(protocols.length>1||(protocols.length===1&&protocols[0]!=="WIREGUARD"))return json({success:false,message:"فقط سرورهای WireGuard پشتیبانی می‌شوند"},400);
       if(!Number.isSafeInteger(capacity)||capacity<0||capacity>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);
       const id=crypto.randomUUID(),timestamp=now(),detail=JSON.stringify({id,label,region,status,capacity_limit:capacity,provider_ref:providerRef});
       try{
@@ -2425,7 +2426,7 @@ export default {
       if(keys.includes("provider_ref")){const v=String(body.provider_ref||"").trim().slice(0,128)||null;updates.push("provider_ref=?");values.push(v);changes.provider_ref=v;}
       if(keys.includes("status")){const v=String(body.status);if(!["unconfigured","online","offline","maintenance"].includes(v))return json({success:false,message:"وضعیت سرور معتبر نیست"},400);updates.push("status=?");values.push(v);changes.status=v;}
       if(keys.includes("capacity_limit")){const v=Number(body.capacity_limit);if(!Number.isSafeInteger(v)||v<0||v>10000000)return json({success:false,message:"ظرفیت معتبر نیست"},400);updates.push("capacity_limit=?");values.push(v);changes.capacity_limit=v;}
-      if(keys.includes("supported_protocols")){if(!Array.isArray(body.supported_protocols))return json({success:false,message:"فهرست پروتکل‌های سرور معتبر نیست"},400);const v=[...new Set(body.supported_protocols.map(x=>String(x).trim().toUpperCase()))];if(v.some(x=>x!=="WIREGUARD"))return json({success:false,message:"فقط قابلیت WireGuard مجاز است"},400);updates.push("supported_protocols=?");values.push(v.join(","));changes.supported_protocols=v.join(",");}
+      if(keys.includes("supported_protocols")){if(!Array.isArray(body.supported_protocols))return json({success:false,message:"فهرست پروتکل‌های سرور معتبر نیست"},400);const v=[...new Set(body.supported_protocols.map(x=>String(x).trim().toUpperCase()))];if(v.length>1||(v.length===1&&v[0]!=="WIREGUARD"))return json({success:false,message:"فقط قابلیت WireGuard مجاز است"},400);updates.push("supported_protocols=?");values.push(v.join(","));changes.supported_protocols=v.join(",");}
       if (Object.prototype.hasOwnProperty.call(changes, "region") || Object.prototype.hasOwnProperty.call(changes, "supported_protocols")) {
         try {
           const current = await env.DB.prepare("SELECT region, supported_protocols FROM vpn_servers WHERE id=?").bind(serverId).first();
