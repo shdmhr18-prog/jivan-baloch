@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 
 const source = fs.readFileSync("src/index.js", "utf8");
 const homepage = fs.readFileSync("index.html", "utf8");
@@ -793,3 +794,46 @@ assert.ok(source.includes('return tokenHash(type + "|ACCOUNT|" + email);'));
 assert.ok(source.includes('async function reserveLoginAttempt(env, key, timestamp, maxAttempts = 5)'));
 assert.ok(source.includes('owner_login_limits.attempts < ?'));
 console.log("PASS: customer, Owner, and staff login attempts are throttled by both account/IP and IP-wide limits");
+
+
+// Owner command-center navigation and list pagination must stay connected end-to-end.
+assert.ok(ownerPage.includes('tickets:"مدیریت تیکت‌های پشتیبانی"'));
+assert.ok(ownerPage.includes('if(tab==="tickets")loadTickets(0);'));
+assert.ok(ownerPage.includes('api("/owner/tickets?q="'));
+assert.ok(ownerPage.includes('api("/owner/orders?q="'));
+assert.ok(ownerPage.includes('api("/owner/customers?q="'));
+assert.ok(source.includes('if (path === "/api/owner/tickets" && method === "GET")'));
+assert.ok(source.includes('if (path === "/api/owner/orders" && method === "GET")'));
+assert.ok(source.includes('if (path === "/api/owner/customers" && method === "GET")'));
+
+const pageParamsStart = source.indexOf("function pageParams(url) {");
+const pageParamsEnd = source.indexOf("\n\nexport default {", pageParamsStart);
+assert.notEqual(pageParamsStart, -1, "Shared pageParams helper is missing");
+assert.ok(pageParamsEnd > pageParamsStart, "Shared pageParams helper boundary is missing");
+const pageParams = vm.runInNewContext("(" + source.slice(pageParamsStart, pageParamsEnd) + ")", { Math, Number });
+const offsetPage = pageParams({ searchParams: new URLSearchParams("limit=25&offset=50") });
+assert.equal(offsetPage.page, 3, "Offset-based Owner pagination must calculate the matching page");
+assert.equal(offsetPage.limit, 25);
+assert.equal(offsetPage.offset, 50, "Owner ticket list must honor the requested offset");
+const numberedPage = pageParams({ searchParams: new URLSearchParams("page=4&limit=25") });
+assert.equal(numberedPage.page, 4, "Page-based Manager pagination must remain compatible");
+assert.equal(numberedPage.offset, 75);
+const invalidOffset = pageParams({ searchParams: new URLSearchParams("limit=25&offset=-1") });
+assert.equal(invalidOffset.offset, 0, "Invalid offsets must safely fall back to the first page");
+console.log("PASS: Owner tickets navigation and offset pagination work while page-based Manager pagination remains compatible");
+
+// The customer wallet is a read-only view of the append-only ledger until a real funding provider exists.
+const walletRoute = section(
+  'if (path === "/api/customer/wallet" && method === "GET")',
+  "// CUSTOMER CART"
+);
+for (const required of [
+  "SUM(amount_minor)",
+  "wallet_transactions",
+  "status='posted'",
+  "append-only",
+  "درگاه یا ثبت اعتبار مجاز"
+]) assert.ok(walletRoute.includes(required), `Wallet must show only recorded ledger funds and disclose unavailable top-ups: missing ${required}`);
+assert.ok(customerPage.includes('request("/api/customer/wallet")'));
+assert.ok(customerPage.includes('data.wallet?.balance_minor'));
+console.log("PASS: customer wallet balance and history are sourced from the immutable ledger; no fake recharge is exposed");
