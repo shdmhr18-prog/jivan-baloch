@@ -96,6 +96,8 @@ for (const required of [
   "CREATE TRIGGER plans_wireguard_only_update",
   "CREATE TRIGGER vpn_servers_wireguard_only_insert",
   "CREATE TRIGGER vpn_servers_wireguard_only_update",
+  "upper(trim(coalesce(NEW.protocol, ''))) <> 'WIREGUARD'",
+  "upper(trim(coalesce(NEW.supported_protocols, ''))) NOT IN ('WIREGUARD', '')",
   "Only WireGuard plans are allowed",
   "Only WireGuard server capability is allowed"
 ]) assert.ok(wireguardMigration.includes(required), `WireGuard-only database enforcement missing: ${required}`);
