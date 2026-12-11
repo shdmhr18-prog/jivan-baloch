@@ -21,16 +21,17 @@ SET supported_protocols = CASE
 END;
 
 -- Enforce the catalog protocol in the database, not only in the Worker API.
+-- Normalize case and whitespace and fail closed for null or empty values.
 CREATE TRIGGER plans_wireguard_only_insert
 BEFORE INSERT ON plans
-WHEN NEW.protocol <> 'WIREGUARD'
+WHEN upper(trim(coalesce(NEW.protocol, ''))) <> 'WIREGUARD'
 BEGIN
   SELECT RAISE(ABORT, 'Only WireGuard plans are allowed');
 END;
 
 CREATE TRIGGER plans_wireguard_only_update
 BEFORE UPDATE OF protocol ON plans
-WHEN NEW.protocol <> 'WIREGUARD'
+WHEN upper(trim(coalesce(NEW.protocol, ''))) <> 'WIREGUARD'
 BEGIN
   SELECT RAISE(ABORT, 'Only WireGuard plans are allowed');
 END;
@@ -38,14 +39,14 @@ END;
 -- A server may have no configured capability yet, or advertise WireGuard only.
 CREATE TRIGGER vpn_servers_wireguard_only_insert
 BEFORE INSERT ON vpn_servers
-WHEN NEW.supported_protocols NOT IN ('WIREGUARD', '')
+WHEN upper(trim(coalesce(NEW.supported_protocols, ''))) NOT IN ('WIREGUARD', '')
 BEGIN
   SELECT RAISE(ABORT, 'Only WireGuard server capability is allowed');
 END;
 
 CREATE TRIGGER vpn_servers_wireguard_only_update
 BEFORE UPDATE OF supported_protocols ON vpn_servers
-WHEN NEW.supported_protocols NOT IN ('WIREGUARD', '')
+WHEN upper(trim(coalesce(NEW.supported_protocols, ''))) NOT IN ('WIREGUARD', '')
 BEGIN
   SELECT RAISE(ABORT, 'Only WireGuard server capability is allowed');
 END;
