@@ -962,6 +962,7 @@ const titles={
  staff:"مدیریت تیم",
  customers:"مدیریت مشتریان",
  orders:"مدیریت سفارش‌ها",
+ tickets:"مدیریت تیکت‌های پشتیبانی",
  reports:"گزارش فعالیت",
  site:"تنظیمات سایت",
  security:"مرکز امنیت و نشست‌ها"
@@ -983,6 +984,7 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   if(tab==="discounts")loadDiscounts();
   if(tab==="customers")loadCustomers(0);
   if(tab==="orders")loadOrders(0);
+  if(tab==="tickets")loadTickets(0);
   if(tab==="staff")loadStaff();
   if(tab==="reports"){loadFinancialReport();loadExpenses();loadPerformance();loadAudit();}
   if(tab==="preview")loadSitePreview();
