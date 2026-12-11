@@ -87,6 +87,21 @@ assert.equal(source.split("instr(',' || v.supported_protocols || ',', ',' || p.p
 assert.ok(ownerServers.includes('supported_protocols:["WIREGUARD"]'));
 assert.ok(ownerServers.includes('body.supported_protocols=["WIREGUARD"]'));
 assert.ok(source.includes('nextStatus === "online" && nextProtocols.length === 0'));
+const wireguardMigration = fs.readFileSync("migrations/0007_wireguard_only.sql", "utf8");
+for (const required of [
+  "UPDATE plans",
+  "protocol = 'WIREGUARD'",
+  "UPDATE vpn_servers",
+  "CREATE TRIGGER plans_wireguard_only_insert",
+  "CREATE TRIGGER plans_wireguard_only_update",
+  "CREATE TRIGGER vpn_servers_wireguard_only_insert",
+  "CREATE TRIGGER vpn_servers_wireguard_only_update",
+  "Only WireGuard plans are allowed",
+  "Only WireGuard server capability is allowed"
+]) assert.ok(wireguardMigration.includes(required), `WireGuard-only database enforcement missing: ${required}`);
+assert.ok(source.includes('protocols.length>1||(protocols.length===1&&protocols[0]!=="WIREGUARD")'));
+assert.ok(source.includes('v.length>1||(v.length===1&&v[0]!=="WIREGUARD")'));
+console.log("PASS: WireGuard-only catalog and server capability are enforced by migration triggers and Owner API validation");
 assert.ok(source.includes("SELECT COUNT(*) AS total FROM subscriptions WHERE server_id=? AND status='active'"));
 assert.ok(source.includes("activeCount > changes.capacity_limit"));
 assert.ok(ownerServers.includes("اشتراک فعال / سقف"));
