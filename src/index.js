@@ -336,8 +336,16 @@ function managerDenied() {
 }
 
 function pageParams(url) {
-  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
   const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 20));
+  const rawOffset = url.searchParams.get("offset");
+  if (rawOffset !== null) {
+    const parsedOffset = Number(rawOffset);
+    const offset = Number.isSafeInteger(parsedOffset) && parsedOffset >= 0
+      ? Math.min(500000, parsedOffset)
+      : 0;
+    return { page: Math.floor(offset / limit) + 1, limit, offset };
+  }
+  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
   return { page, limit, offset: (page - 1) * limit };
 }
 
