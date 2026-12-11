@@ -53,12 +53,19 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
 
-1. **Staging migrations:** apply `0002_catalog_and_welcome_bonus.sql`, `0003_plan_server_binding.sql`, `0004_order_item_quota_snapshot.sql`, and `0005_server_protocol_capabilities.sql` to the isolated staging database in order, after reconciling migration history.
 2. **VPN provisioning:** create, extend, suspend, revoke, and fetch V2Ray/WireGuard configurations from the upstream seller panel.
 3. **Usage synchronization:** pull byte counters, update subscription usage, enforce quota/device limits, and consume the welcome-credit balance.
 4. **Payment:** payment initiation, signed callback verification, idempotent settlement, refunds, and reconciliation with the selected gateway.
 5. **Email verification and abuse controls:** verified-email flow and Cloudflare Turnstile or equivalent signup challenge.
 6. **Renewals:** renew existing subscriptions through a paid order, then update the upstream account without creating duplicate credentials.
+
+## Staging database and deployment state
+
+- The isolated `nex-ping-staging` D1 database was manually bootstrapped with migrations `0001` through `0007`. The migration history table `d1_migrations` was not created during that manual process.
+- **Do not rerun migrations `0001`–`0007` blindly.** Before any future schema change, inspect the live staging schema and reconcile the existing tables, indexes, and triggers with the intended migration. Apply only a verified, not-yet-applied migration to the staging database.
+- GitHub Actions on `nex-ping-reimagined` performs syntax and static regression validation only; it does not deploy the Cloudflare Worker.
+- The latest recorded staging Worker deployment known to this project predates commit `8b672bfc9d26a659aed854e997957fa76cf0596d`. Therefore, a successful GitHub Actions run does not prove that the latest branch code is running on the staging Worker. Confirm the deployed Worker version in Cloudflare before browser/API acceptance testing.
+- Keep `main`, the Production Worker, and the Production D1 database unchanged.
 
 ## Required external integration inputs
 
