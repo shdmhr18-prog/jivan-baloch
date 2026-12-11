@@ -837,3 +837,53 @@ for (const required of [
 assert.ok(customerPage.includes('request("/api/customer/wallet")'));
 assert.ok(customerPage.includes('data.wallet?.balance_minor'));
 console.log("PASS: customer wallet balance and history are sourced from the immutable ledger; no fake recharge is exposed");
+
+
+// Regression contract for the five requested operational areas.
+const publicCatalog = section(
+  'if (path === "/api/plans" && method === "GET")',
+  "// CUSTOMER REGISTRATION"
+);
+assert.ok(publicCatalog.includes("p.is_active = 1"));
+assert.ok(publicCatalog.includes("special_price_minor"));
+assert.ok(publicCatalog.includes("auto_discount_percent"));
+assert.ok(ownerPage.includes('api("/owner/plans")'));
+assert.ok(ownerPage.includes('method:"POST",body:JSON.stringify({'));
+assert.ok(ownerPage.includes('method:"PATCH",body:JSON.stringify({'));
+assert.ok(ownerPage.includes("async function savePlanPricing(id)"));
+assert.ok(ownerPage.includes("async function togglePlan(id,active)"));
+assert.ok(ownerPage.includes('id="createPlanForm"'));
+console.log("PASS: plan catalog, owner create/edit/activate controls, and scheduled price rules are connected");
+
+const managerUiRoutes = section(
+  "// MANAGER OPERATIONAL DASHBOARD",
+  "// OWNER FINANCIAL REPORT"
+);
+for (const required of [
+  'path === "/api/manager/orders" && method === "GET"',
+  'path === "/api/manager/customers" && method === "GET"',
+  'path === "/api/manager/subscriptions" && method === "GET"',
+  'path === "/api/manager/tickets" && method === "GET"',
+  'path === "/api/manager/reports" && method === "GET"'
+]) assert.ok(managerUiRoutes.includes(required), `Staff operational API missing: ${required}`);
+for (const required of [
+  'api("/api/manager/overview")',
+  'api("/api/manager/"+kind+"?"+p.toString())',
+  'api("/api/manager/reports")',
+  'api("/api/manager/admins")',
+  'loadTickets'
+]) assert.ok(staffPage.includes(required), `Staff page connection missing: ${required}`);
+assert.ok(ownerPage.includes('api("/owner/finance")'));
+assert.ok(ownerPage.includes('api("/owner/performance")'));
+assert.ok(ownerPage.includes('api("/owner/audit")'));
+console.log("PASS: customer/staff operations, support, owner finance, performance and audit views have matching API routes");
+
+assert.ok(customerPage.includes('request("/api/customer/orders")'));
+assert.ok(customerPage.includes('request("/api/customer/subscriptions")'));
+assert.ok(customerPage.includes('request("/api/customer/tickets")'));
+assert.ok(customerPage.includes('request("/api/customer/cart")'));
+assert.ok(customerPage.includes('request("/api/customer/checkout"'));
+assert.ok(source.includes('if (path === "/api/customer/orders" && method === "GET")'));
+assert.ok(source.includes('if (path === "/api/customer/subscriptions" && method === "GET")'));
+assert.ok(source.includes('if (path === "/api/customer/checkout" && method === "POST")'));
+console.log("PASS: customer cart, orders, subscriptions, tickets and checkout use the Worker API");
