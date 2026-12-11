@@ -6,6 +6,12 @@ This change is intended for the isolated **nex-ping-staging** D1 database only.
 - Database ID: `fdbeb74b-28ac-4e71-ac40-baee8258f02b`
 - Never run this SQL against `jivan-baloch-prod` or any production database.
 
+## Current staging status — 2026-12-12
+
+Migrations `0001` through `0007` have already been manually applied to the isolated `nex-ping-staging` database and their schema objects were checked. The database does not have a `d1_migrations` history table from that manual bootstrap.
+
+**The numbered apply steps below are historical setup instructions, not instructions to run now. Do not execute migration 0002, 0003, 0004, or 0005 again.** Before any future schema change, inspect the live staging schema and apply only a new migration that is confirmed absent. Never use these instructions against Production.
+
 ## Why this migration exists
 
 It adds:
