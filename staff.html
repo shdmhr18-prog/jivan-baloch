@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07101d">
-<title>JIVAN PING | Staff Center</title>
+<title>NEX PING | مرکز کارکنان</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 *{box-sizing:border-box}
@@ -68,11 +68,46 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{t
 @media(max-width:980px){#managerArea{grid-template-columns:190px minmax(0,1fr);gap:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:17px}}
 @media(max-width:700px){.wrap{width:94%;margin:12px auto 35px}.brand{padding:12px 14px;border-radius:16px}.brand h1{font-size:15px}.logo{width:43px;height:43px}.top{padding:15px;border-radius:15px}.top h2{font-size:17px}#managerArea{display:block}.nav{position:relative;top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:15px;padding:8px;border-radius:15px}.nav:before{grid-column:1/-1;padding:3px 7px 7px}.nav button{text-align:center;padding:10px 5px;font-size:11px}.nav button:before{display:none}.view{grid-column:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px;min-height:100px}.stat strong{font-size:22px}.panel{padding:14px}.tools{padding:9px}.tools input,.tools select{width:100%;min-width:0;flex-basis:100%}.login{margin:35px auto;padding:22px}}
 @media(max-width:390px){.grid{grid-template-columns:1fr}.nav button{font-size:10px}.top>div:last-child{width:100%;display:flex;align-items:center;justify-content:space-between}}
+
+/* NEX PING — consistent warm minimal green & gold staff workspace */
+:root{color-scheme:light;--bg:#f6f8f3;--panel:#fff;--panel2:#f0f5ee;--line:#e2e9e0;--text:#213027;--muted:#6b796e;--cyan:#347b50;--blue:#6c9b78;--purple:#b58a3a;--green:#347b50}
+html,body{background:#f6f8f3!important;color:#213027!important}
+body{background:radial-gradient(ellipse at 90% 0,#e4eee2 0,transparent 48%),#f6f8f3!important}
+.wrap{background:transparent!important}
+.brand h1,.top h2,.section-head h2{color:#243329!important}
+.brand p,.top p{color:#718075!important}
+.logo{background:linear-gradient(145deg,#fff,#edf3e9)!important;color:#a27a32!important;border:1px solid #d6c18d!important;box-shadow:none!important}
+.panel,.login,#dashboard>.panel,#adminArea .panel{background:#fff!important;border:1px solid #e2e9e0!important;box-shadow:0 10px 28px #263b240b!important;color:#243329!important}
+.note,.message{background:#f1f5ed!important;border-color:#dfe8dc!important;color:#53665a!important}
+.message.error{background:#fbefef!important;color:#a84b52!important}
+.message.success{background:#eaf5ec!important;color:#286b43!important}
+.field input,.tools input,.tools select{background:#fbfcf9!important;color:#213027!important;border-color:#dce5da!important}
+.field input:focus,.tools input:focus,.tools select:focus{border-color:#78a984!important;box-shadow:0 0 0 3px #347b5014!important}
+.btn{background:#347b50!important;color:#fff!important;border-color:#347b50!important;box-shadow:0 5px 14px #347b5018!important}
+.btn.secondary{background:#f3f6ef!important;color:#49664f!important;border-color:#dfe8dc!important}
+.btn.danger{background:#fff2f1!important;color:#a94f54!important;border-color:#efd9d8!important}
+.nav{background:#f4f7f1!important;border:1px solid #e2e9e0!important}
+.nav button{color:#657368!important}
+.nav button:hover,.nav button.active{background:#e7f1e6!important;color:#286b43!important;border-color:#d1e2d0!important}
+.nav button:before{background:#b58a3a!important}
+.view{color:#243329!important}
+.stat{background:#fff!important;border:1px solid #e2e9e0!important;box-shadow:0 8px 22px #263b2409!important}
+.stat span,.stat small{color:#718075!important}
+.stat strong{color:#347b50!important}
+.section{background:transparent!important}
+.table-wrap{border-color:#e2e9e0!important;background:#fff!important}
+table{color:#243329!important}th{background:#edf3eb!important;color:#526c58!important}td{color:#35483a!important;border-color:#edf0eb!important}
+.status.active,.status.paid,.status.open{background:#e8f4e9!important;color:#2d7147!important}
+.status.pending{background:#f8f1df!important;color:#98722f!important}
+.empty{background:#f8faf6!important;border-color:#dfe8dc!important;color:#718075!important}
+.pagination span{color:#657368!important}
+.footer{color:#78867b!important}
+
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="brand"><div class="logo">JP</div><div><h1>JIVAN PING</h1><p>GAMING NETWORK · STAFF CONTROL CENTER</p></div></header>
+<header class="brand"><div class="logo">JP</div><div><h1>NEX PING</h1><p>GAMING NETWORK · STAFF CONTROL CENTER</p></div></header>
 
 <section id="loginPanel" class="panel login">
 <h2>ورود کارکنان</h2>
@@ -89,16 +124,27 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{t
 <div class="panel">
 <div class="top"><div><h2 id="welcome">پنل کارکنان</h2><p id="accountEmail"></p></div><div><span id="roleBadge" class="role"></span><button id="logoutButton" class="btn secondary small">خروج</button></div></div>
 <div id="dashboardMessage" class="message hidden" role="status"></div>
+<div class="panel section">
+ <div class="section-head"><h3>امنیت حساب کارمندی</h3></div>
+ <p class="note">رمز فعلی را برای تغییر رمز تأیید کن. نشست فعلی فعال می‌ماند و نشست‌های دیگر این حساب بسته می‌شوند.</p>
+ <form id="staffPasswordForm" class="grid">
+  <div class="field"><label for="staffCurrentPassword">رمز فعلی</label><input id="staffCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
+  <div class="field"><label for="staffNewPassword">رمز جدید</label><input id="staffNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+  <div class="field"><label for="staffConfirmPassword">تکرار رمز جدید</label><input id="staffConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+  <div><button id="staffPasswordButton" class="btn primary" type="submit">تغییر رمز عبور</button></div>
+ </form>
+ <div id="staffPasswordMessage" class="message hidden" role="status"></div>
+</div>
 
 <div id="managerArea" class="hidden">
 <nav class="nav" id="managerNav">
-<button class="active" data-view="overview">نمای کلی</button>
-<button data-view="orders">سفارش‌ها</button>
-<button data-view="customers">مشتریان</button>
-<button data-view="subscriptions">اشتراک‌ها</button>
-<button data-view="tickets">پشتیبانی</button>
-<button data-view="reports">گزارش‌ها</button>
-<button data-view="admins">ادمین‌های من</button>
+<button class="active" data-view="overview" data-permission="dashboard.view">نمای کلی</button>
+<button data-view="orders" data-permission="orders.view">سفارش‌ها</button>
+<button data-view="customers" data-permission="customers.view">مشتریان</button>
+<button data-view="subscriptions" data-permission="subscriptions.view">اشتراک‌ها</button>
+<button data-view="tickets" data-permission="tickets.view">پشتیبانی</button>
+<button data-view="reports" data-permission="reports.view">گزارش‌ها</button>
+<button data-view="admins" data-permission="staff.admins.manage">ادمین‌های من</button>
 </nav>
 
 <section id="view-overview" class="view active">
@@ -168,10 +214,10 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}th,td{t
 </section>
 </div>
 
-<div id="adminArea" class="hidden"><div class="panel"><h2>پنل ادمین</h2><p class="note">حساب شما با نقش ادمین فعال است. ادمین اجازه ساخت مدیر یا ادمین دیگر، تغییر قیمت پلن‌ها یا دسترسی به تنظیمات مالک را ندارد. امکانات عملیاتی مخصوص ادمین هنوز در بک‌اند تعریف نشده‌اند.</p></div></div>
+<div id="adminArea" class="hidden"><div class="panel"><h2>پنل ادمین</h2><p class="note">حساب شما با نقش ادمین فعال است. ادمین اجازه ساخت مدیر یا ادمین دیگر، تغییر قیمت پلن‌ها یا دسترسی به تنظیمات مالک را ندارد. دسترسی‌های عملیاتی این حساب بر اساس مشتریان تخصیص‌یافته و مجوزهایی است که مالک فعال کرده است.</p></div></div>
 </div>
 </section>
-<div class="footer">JIVAN PING · GAMING NETWORK</div>
+<div class="footer">NEX PING · GAMING NETWORK</div>
 </div>
 
 <script>
@@ -200,13 +246,32 @@ async function api(path,options={}){
 }
 function showLogin(){currentStaff=null;$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden")}
 function showDashboard(staff){
- currentStaff=staff;$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
- $("accountEmail").textContent=staff.email;$("roleBadge").textContent=staff.role==="MANAGER"?"مدیر":"ادمین";
- $("welcome").textContent=staff.role==="MANAGER"?"مرکز فرماندهی مدیر":"پنل ادمین";
- $("managerArea").classList.toggle("hidden",staff.role!=="MANAGER");$("adminArea").classList.toggle("hidden",staff.role!=="ADMIN");
- if(staff.role==="MANAGER")loadOverview();
+ currentStaff=staff;
+ $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");
+ $("accountEmail").textContent=staff.email;
+ $("roleBadge").textContent=staff.role==="MANAGER"?"مدیر":"ادمین";
+ $("welcome").textContent=staff.role==="MANAGER"?"مرکز فرماندهی مدیر":"پنل عملیاتی ادمین";
+ $("managerArea").classList.remove("hidden");$("adminArea").classList.add("hidden");
+ const permissions=staff.permissions||{};
+ const canReply=permissions["tickets.reply"]===true;
+ const canManageTickets=permissions["tickets.manage"]===true;
+ $("replyForm").classList.toggle("hidden",!canReply&&!canManageTickets);
+ $("replyText").closest(".field").classList.toggle("hidden",!canReply);
+ $("replyButton").classList.toggle("hidden",!canReply);
+ $("ticketToggleButton").classList.toggle("hidden",!canManageTickets);
+ document.querySelectorAll("#managerNav button[data-permission]").forEach(button=>{
+  const allowed=permissions[button.dataset.permission]===true;
+  button.classList.toggle("hidden",!allowed||(staff.role==="ADMIN"&&button.dataset.view==="admins"));
+  const view=$("view-"+button.dataset.view);
+  if(view)view.classList.toggle("hidden",!allowed||(staff.role==="ADMIN"&&button.dataset.view==="admins"));
+ });
+ const first=document.querySelector('#managerNav button[data-view]:not(.hidden)');
+ if(first)activateView(first.dataset.view);
+ else dashboardMessage("مالک هنوز هیچ دسترسی عملیاتی برای این حساب فعال نکرده است.","error");
 }
 function activateView(name){
+ const targetButton=document.querySelector('#managerNav button[data-view="'+name+'"]');
+ if(!targetButton||targetButton.classList.contains("hidden"))return;
  document.querySelectorAll("#managerNav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  $("view-"+name).classList.add("active");
@@ -217,10 +282,20 @@ $("managerNav").addEventListener("click",e=>{const b=e.target.closest("button[da
 
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const b=$("loginButton");hideMessage($("loginMessage"));b.disabled=true;b.textContent="در حال ورود...";
- try{const d=await api("/api/staff/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});$("password").value="";showDashboard(d.staff)}
+ try{await api("/api/staff/login",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});$("password").value="";const me=await api("/api/staff/me");showDashboard(me.staff)}
  catch(err){showMessage($("loginMessage"),err.message,"error")}
  finally{b.disabled=false;b.textContent="ورود به پنل"}
 });
+$("staffPasswordForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const currentPassword=$("staffCurrentPassword").value,newPassword=$("staffNewPassword").value,confirmPassword=$("staffConfirmPassword").value;
+  if(newPassword.length<12){showMessage($("staffPasswordMessage"),"رمز جدید باید حداقل ۱۲ کاراکتر باشد.","error");return}
+  if(newPassword!==confirmPassword){showMessage($("staffPasswordMessage"),"تکرار رمز جدید یکسان نیست.","error");return}
+  const button=$("staffPasswordButton");button.disabled=true;button.textContent="در حال تغییر...";
+  try{const data=await api("/api/staff/change-password",{method:"POST",body:JSON.stringify({currentPassword,newPassword,confirmPassword})});$("staffPasswordForm").reset();showMessage($("staffPasswordMessage"),data.message||"رمز عبور تغییر کرد.","success")}
+  catch(error){showMessage($("staffPasswordMessage"),error.message,"error")}
+  finally{button.disabled=false;button.textContent="تغییر رمز عبور"}
+ });
 $("logoutButton").addEventListener("click",async()=>{
  const b=$("logoutButton");b.disabled=true;
  try{await api("/api/staff/logout",{method:"POST"});showLogin()}
@@ -283,7 +358,7 @@ async function loadTickets(){
  for(const t of items){
  const tr=document.createElement("tr");tr.append(cell(t.subject),cell(t.phone),cell(t.category),cell(fa(t.message_count)));
  const st=document.createElement("td");st.append(statusBadge(t.status));const td=document.createElement("td"),b=document.createElement("button");
- b.className="btn small";b.textContent="مشاهده و پاسخ";b.addEventListener("click",()=>openTicket(t.id));td.append(b);tr.append(st,td);tb.append(tr);
+ b.className="btn small";b.textContent="مشاهده جزئیات";b.addEventListener("click",()=>openTicket(t.id));td.append(b);tr.append(st,td);tb.append(tr);
  }
  if(!items.length)rowEmpty(tb,"تیکتی پیدا نشد.",6);
  }catch(e){dashboardMessage(e.message,"error")}
@@ -294,11 +369,16 @@ async function openTicket(id){
  $("ticketDetail").classList.remove("hidden");$("ticketTitle").textContent=d.ticket.subject||"جزئیات تیکت";$("ticketMessages").replaceChildren();
  for(const m of d.messages||[]){
  const box=document.createElement("div");box.className="chat-message";
- const who=document.createElement("small");who.textContent=(m.sender_type==="STAFF"?"پاسخ کارکنان":"پیام مشتری")+" · "+dateValue(m.created_at);
+ const who=document.createElement("small");who.textContent=(String(m.sender_type||"").toLowerCase()==="staff"?"پاسخ کارکنان":"پیام مشتری")+" · "+dateValue(m.created_at);
  const body=document.createElement("div");body.textContent=m.body;box.append(who,body);$("ticketMessages").append(box);
  }
  $("ticketToggleButton").textContent=d.ticket.status==="open"?"بستن تیکت":"باز کردن تیکت";
- $("replyText").disabled=d.ticket.status!=="open";$("replyButton").disabled=d.ticket.status!=="open";
+ const permissions=currentStaff?.permissions||{};
+ const canReply=permissions["tickets.reply"]===true;
+ const canManageTickets=permissions["tickets.manage"]===true;
+ $("replyText").disabled=d.ticket.status!=="open"||!canReply;
+ $("replyButton").disabled=d.ticket.status!=="open"||!canReply;
+ $("ticketToggleButton").disabled=!canManageTickets;
  $("ticketDetail").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){dashboardMessage(e.message,"error")}
 }
@@ -326,7 +406,7 @@ async function loadReports(){
  reportRows("dailyReports",d.daily,"day","revenue",money);reportRows("monthlyReports",d.monthly,"month","revenue",money);
  reportRows("orderStatusReports",d.orderStatus,"status","total",fa);
  $("orderStatusReports").querySelectorAll(".chart-row span").forEach(x=>x.textContent=statusText(x.textContent));
- reportRows("supportStatusReports",d.support,"status","total",fa);
+ reportRows("supportStatusReports",d.supportStatus,"status","total",fa);
  $("supportStatusReports").querySelectorAll(".chart-row span").forEach(x=>x.textContent=statusText(x.textContent));
  }catch(e){dashboardMessage(e.message,"error")}
 }

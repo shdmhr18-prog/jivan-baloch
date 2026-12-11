@@ -71,10 +71,32 @@
   .hero-emblem { position:relative; width:min(100%,520px); display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 20px 35px #000) }
   .hero-crest-art { display:block; width:100%; height:auto; max-height:470px; object-fit:contain; mix-blend-mode:screen; mask-image:radial-gradient(ellipse at center,#000 58%,transparent 86%) }
   .art-caption { position:absolute; bottom:15px; left:50%; transform:translateX(-50%); white-space:nowrap; color:var(--gold2); font-size:9px; letter-spacing:4px; direction:ltr }
+  .royal-seal { position:relative; width:min(440px,92%); aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center; border:2px solid #d9ac3f; border-radius:48% 48% 42% 42%; background:radial-gradient(circle at 50% 35%,#236b25 0,#0a260f 42%,#030805 72%); box-shadow:0 0 0 8px #d9ac3f18,0 0 70px #58ff2e66,inset 0 0 55px #58ff2e22; transform:rotate(-3deg) }
+  .royal-seal:before,.royal-seal:after { content:""; position:absolute; inset:5%; border:1px solid #58ff2e77; border-radius:48% 48% 42% 42%; transform:rotate(8deg); pointer-events:none }
+  .royal-seal:after { inset:12%; border-color:#d9ac3f88; transform:rotate(-8deg) }
+  .seal-crown { color:var(--gold2); font-size:clamp(42px,6vw,72px); line-height:1; text-shadow:0 0 24px #ffdb70; z-index:1 }
+  .seal-lion-art { width:clamp(150px,19vw,210px); height:auto; z-index:1; overflow:visible; filter:drop-shadow(0 0 22px #58ff2e88) }
+  .seal-crown { margin-bottom:-5px }
+  .seal-name { direction:ltr; font-size:clamp(25px,4vw,43px); letter-spacing:2px; text-shadow:0 0 20px #58ff2e66; z-index:1 }
+  .seal-name span { color:#f2f2eb; -webkit-text-stroke:1px #999 }
+  .seal-name b { color:var(--green); font-style:italic }
+  .royal-seal small { color:var(--gold2); letter-spacing:3px; font-size:8px; z-index:1 }
+  .games-strip { padding:28px 0; border-top:1px solid #58ff2e33; border-bottom:1px solid #d9ac3f44; background:linear-gradient(90deg,#030805,#0a1a0d,#030805) }
+  .games-inner { display:flex; align-items:center; justify-content:center; gap:clamp(16px,3vw,42px); flex-wrap:wrap }
+  .games-label { color:var(--gold2); font-size:11px; font-weight:900 }
+  .game-wordmark { direction:ltr; color:#f4f6ee; font-weight:900; font-size:clamp(12px,1.8vw,18px); letter-spacing:.5px; text-shadow:0 0 14px #58ff2e44 }
+  .game-wordmark:nth-child(even) { color:var(--green) }
   .float-chip { position:absolute; padding:10px 14px; border:1px solid var(--gold-line); border-radius:12px; background:#050e08ea; color:var(--gold2); font-size:10px; box-shadow:var(--shadow) }
   .chip-one { top:70px; right:5px }
   .chip-two { bottom:82px; left:0 }
   .chip-three { top:48%; right:-18px; color:var(--green2); border-color:var(--green-line) }
+  .hero-feature-stack { position:absolute; z-index:3; right:-4%; top:50%; transform:translateY(-50%); display:grid; gap:9px; width:176px }
+  .hero-feature { display:flex; align-items:center; gap:10px; padding:12px 11px; border:1px solid var(--green-line); border-radius:13px; background:linear-gradient(110deg,#06140bed,#030805f2); color:#e8f1e4; font-size:10px; line-height:1.7; box-shadow:0 10px 26px #0009,0 0 18px #58ff2e18 }
+  .hero-feature b { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border:1px solid var(--green); border-radius:9px; color:var(--green); font-size:17px; text-shadow:0 0 12px var(--green) }
+  .hero-mini-card { position:absolute; z-index:3; left:-2%; bottom:25px; display:grid; gap:5px; min-width:170px; padding:14px 18px; border:1px solid var(--gold-line); border-radius:14px; background:linear-gradient(120deg,#06120aee,#171006ee); box-shadow:0 12px 30px #000a,0 0 22px #d9ac3f22 }
+  .hero-mini-card strong { color:var(--green); font-size:18px; font-style:italic; letter-spacing:2px; direction:ltr }
+  .hero-mini-card span { color:#f4f3e8; font-size:11px; font-weight:800 }
+  .hero-mini-card small { color:var(--gold2); font-size:8px; letter-spacing:1.5px; direction:ltr }
   .section { padding:90px 0 }
   .section-head { max-width:700px; margin:0 auto 42px; text-align:center }
   .section-head .eyebrow { justify-content:center }
@@ -170,11 +192,15 @@
     .hero-actions,.hero-proof { justify-content:center }
     .hero-proof { gap:12px }
     .hero-art { min-height:350px; grid-row:1 }
+    .seal-lion-art { width:clamp(145px,48vw,190px) }
     .orb { width:300px }
     .hero-crest-art { max-height:350px }
     .chip-one { right:0; top:20px }
     .chip-two { left:0; bottom:45px }
     .chip-three { right:0 }
+    .hero-feature-stack { position:relative; right:auto; top:auto; transform:none; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px }
+    .hero-feature { flex-direction:column; text-align:center; gap:6px; min-height:82px; padding:9px 5px; font-size:9px }
+    .hero-mini-card { left:50%; bottom:-8px; transform:translateX(-50%); min-width:190px; text-align:center }
     .pillar { width:44px; opacity:.2 }
     .hero:after { width:520px }
     .section { padding:65px 0 }
@@ -204,15 +230,53 @@
   @media(prefers-reduced-motion:reduce) {
     * { scroll-behavior:auto!important; transition:none!important }
   }
+
+/* NEX PING — warm minimal green & gold visual system */
+:root{color-scheme:light;--bg:#f6f8f3;--gold:#b58a3a;--gold2:#d4b56d;--green:#347b50;--green2:#dcebdd;--text:#1e2b23;--muted:#68776c;--line:#e3e9e0;--gold-line:#b58a3a55;--green-line:#347b5040;--shadow:0 22px 65px #263b2414;--gold-grad:linear-gradient(135deg,#ead8a8,#c39a4a 55%,#a77b2d)}
+body{background:#f6f8f3!important;color:#1e2b23!important}
+body:before{background:radial-gradient(ellipse at 50% 0,#dcebdd88,transparent 52%),radial-gradient(ellipse at 100% 80%,#eadfbe55,transparent 35%)!important}
+body:after{opacity:.025!important}
+.announcement{background:#edf3eb!important;color:#53675a!important;border-color:#dfe8dc!important}
+.announcement .live{color:#347b50!important}.live i{background:#4b9b66!important;box-shadow:none!important}
+.header{background:#ffffffed!important;border-color:#e4e9e0!important;box-shadow:0 5px 24px #253b2510!important}
+.brand-name small{color:#78877b!important}
+.nav{color:#536459!important}.nav a:hover{color:#347b50!important}
+.crest{color:#b58a3a!important;border-color:#c5a35d!important;background:linear-gradient(145deg,#fff,#f1f3eb 75%)!important;box-shadow:inset 0 0 12px #c5a35d18,0 5px 18px #253b2510!important}
+.crest:before{color:#b58a3a!important;text-shadow:none!important}
+.btn-primary{color:#fff!important;background:linear-gradient(135deg,#4c9664,#347b50 60%,#286541)!important;box-shadow:0 7px 20px #347b5026!important}
+.btn-primary:hover{box-shadow:0 10px 24px #347b5033!important}
+.btn-ghost{border-color:#c7aa70!important;color:#98702d!important;background:#fbf8ef!important}
+.btn-ghost:hover{background:#f4ecd8!important}
+.menu-btn{border-color:#cbd9cc!important;background:#f4f7f1!important;color:#347b50!important}
+.hero{background:linear-gradient(115deg,#fff 0%,#f2f6ef 68%,#f7f2e6 100%)!important;border:1px solid #e3e9df!important;border-radius:28px!important;box-shadow:0 22px 65px #253b2510!important}
+.hero h1,.hero h1 span{color:#1e2b23!important}.hero-copy{color:#657469!important}
+.eyebrow{color:#98722f!important}
+.eyebrow:before{background:#c39a4a!important}
+.hero-proof,.hero-proof span{color:#637368!important}
+.hero-art,.hero-emblem,.hero-crest-art{filter:none!important}
+.royal-seal{background:linear-gradient(145deg,#fff,#f5f6ef)!important;border-color:#c5a35d!important;box-shadow:0 18px 48px #293c2415!important}
+.royal-seal:before,.royal-seal:after{border-color:#d8c18d!important}
+.seal-crown{color:#b58a3a!important}
+.seal-name,.seal-name b,.seal-name span{color:#24352a!important}
+.royal-seal small{color:#78877b!important}
+.games-strip{background:#edf3eb!important;border-color:#e1e9df!important}
+.games-label{color:#78877b!important}
+.float-chip,.hero-feature,.hero-mini-card,.feature,.network-visual{background:#fff!important;border-color:#e4e9df!important;box-shadow:0 12px 30px #253b2510!important;color:#24352a!important}
+.hero-feature b,.hero-mini-card strong,.feature h3{color:#24352a!important}
+.hero-feature span,.hero-mini-card span,.hero-mini-card small,.feature p,.section-head p{color:#6b796e!important}
+.feature-icon{background:#edf4ed!important;color:#347b50!important;border-color:#dce8dc!important}
+.section{background:transparent!important}
+.section-head h2{color:#24352a!important}
+.network{background:#eef3eb!important;border-color:#e1e9df!important}
+.globe{filter:none!important}
+.node{background:#fff!important;border-color:#d9e5d9!important;color:#347b50!important}
+footer{color:#738176!important}
+
 </style>
 </head>
 <body>
-  <div class="announcement">
-    <div class="container">
-      <span class="live"><i></i><span id="announcementText">پلن‌های فعال NEX PING</span></span>
-      <span>قدرت اتصال، با هویت یک امپراتوری</span>
-    </div>
-  </div>
+  <div class="announcement" id="announcementBar"><div class="container"><span class="live"><i></i><span id="announcementText">پلن‌های فعال NEX PING</span></span><span>قدرت اتصال، با هویت یک امپراتوری</span></div></div>
+  <div id="promoBanner" hidden style="padding:12px 18px;text-align:center;background:linear-gradient(100deg,#163b1a,#8b6820);color:#fff;font-weight:800"><a id="promoBannerLink" href="#plans"><span id="promoBannerText"></span>　← مشاهده پیشنهاد</a></div>
 
   <header class="header">
     <div class="container head-inner">
@@ -243,12 +307,12 @@
       <i class="pillar d"></i>
       <div class="container hero-grid">
         <div class="hero-content">
-          <div class="eyebrow">THE NEXT LEVEL OF GAMING</div>
-          <h1>فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
-          <p class="hero-copy">به قلمرو NEX PING خوش آمدی؛ جایی که تجربه گیمینگ با طراحی اختصاصی، پلن‌های شفاف و مدیریت یکپارچه شکل می‌گیرد. مسیرت را انتخاب کن و آماده ورود به میدان باش.</p>
+          <div class="eyebrow" id="heroBadge">THE NEXT LEVEL OF GAMING</div>
+          <h1 id="heroTitle">فراتر از پینگ،<span>فراتر از محدودیت.</span></h1>
+          <p class="hero-copy" id="heroSubtitle">به قلمرو NEX PING خوش آمدی؛ جایی که تجربه گیمینگ با طراحی اختصاصی، پلن‌های شفاف و مدیریت یکپارچه شکل می‌گیرد. مسیرت را انتخاب کن و آماده ورود به میدان باش.</p>
           <div class="hero-actions">
-            <a class="search-cta" href="#plans"><i>⌕</i> همین حالا پلنت رو انتخاب کن</a>
-            <a class="btn btn-ghost" href="customer.html">ورود به حساب کاربری</a>
+            <a class="search-cta" id="heroCta" href="#plans"><i>⌕</i><span id="heroCtaText">همین حالا پلنت رو انتخاب کن</span></a>
+            <a class="btn btn-ghost" id="heroSecondary" href="customer.html">ورود به حساب کاربری</a>
           </div>
           <div class="hero-proof">
             <span><b>⚡</b> تمرکز بر اتصال پایدار</span>
@@ -259,13 +323,40 @@
         <div class="hero-art" aria-label="نشان سلطنتی NEX PING">
           <div class="orb"></div>
           <div class="hero-emblem">
-            <img class="hero-crest-art" src="nex-ping-hero.webp" alt="نشان شیر سلطنتی و نشان N برند NEX PING" onerror="this.style.display='none';document.getElementById('artFallback').hidden=false">
-            <div id="artFallback" hidden style="width:min(360px,85%);aspect-ratio:1;display:grid;place-items:center;border:2px solid #d9ac3f;border-radius:50%;background:radial-gradient(circle,#17451b,#030805 70%);box-shadow:0 0 70px #58ff2e55;color:#ffe08a;font-size:120px;font-weight:900">N</div>
-            <div class="art-caption">ROYAL GAMING NETWORK</div>
+            <div class="royal-seal" role="img" aria-label="نشان سلطنتی شیر و تاج NEX PING">
+              <span class="seal-crown" aria-hidden="true">♛</span>
+              <svg class="seal-lion-art" viewBox="0 0 260 250" role="img" aria-label="شیر طلایی با تاج">
+                <defs>
+                  <linearGradient id="maneGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".34" stop-color="#d89a27"/><stop offset=".7" stop-color="#8b4b12"/><stop offset="1" stop-color="#f8d66c"/></linearGradient>
+                  <linearGradient id="faceGold" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fff1b1"/><stop offset=".45" stop-color="#e7ad3d"/><stop offset="1" stop-color="#9b5819"/></linearGradient>
+                  <linearGradient id="shadowGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3511"/><stop offset="1" stop-color="#170d06"/></linearGradient>
+                  <filter id="lionGlow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <path d="M130 12 151 34 180 19 188 52 222 49 216 82 245 104 225 132 241 163 210 181 208 215 174 211 151 239 128 218 101 241 83 211 49 216 48 181 17 164 34 132 12 105 41 82 36 50 70 52 81 20 109 36Z" fill="url(#maneGold)" stroke="#ffe38a" stroke-width="4" filter="url(#lionGlow)"/>
+                <path d="M130 38 160 49 190 74 197 111 188 153 164 187 130 205 96 187 72 153 63 111 70 74 100 49Z" fill="url(#faceGold)" stroke="#5c330e" stroke-width="5"/>
+                <path d="M75 91 103 76 123 88 111 103 88 105Z M185 91 157 76 137 88 149 103 172 105Z" fill="url(#shadowGold)" stroke="#f8d66c" stroke-width="3"/>
+                <path d="M91 96 111 92 116 99 97 103Z M169 96 149 92 144 99 163 103Z" fill="#b9ff64" filter="url(#lionGlow)"/>
+                <path d="M130 102 114 126 130 137 146 126Z" fill="#5a2812" stroke="#f7cf68" stroke-width="3"/>
+                <path d="M130 137 111 145 99 138 M130 137 149 145 161 138" fill="none" stroke="#6b3511" stroke-width="5" stroke-linecap="round"/>
+                <path d="M99 143 Q130 174 161 143 Q154 191 130 192 Q106 191 99 143Z" fill="url(#shadowGold)" stroke="#f3c45a" stroke-width="3"/>
+                <path d="M111 160 130 168 149 160" fill="none" stroke="#fff0a8" stroke-width="4" stroke-linecap="round"/>
+                <path d="M85 130 51 122 M84 143 46 145 M175 130 209 122 M176 143 214 145" stroke="#fff0a8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M91 49 75 29 107 37 130 10 153 37 185 29 169 51" fill="#e9b63f" stroke="#fff0a8" stroke-width="4" stroke-linejoin="round"/>
+                <circle cx="130" cy="12" r="7" fill="#baff66"/>
+              </svg>
+              <strong class="seal-name"><span>NEX</span> <b>PING</b></strong><small>ROYAL GAMING NETWORK</small>
+            </div>
+            <div class="art-caption">LOWER PING · BETTER PLAY</div>
           </div>
           <div class="float-chip chip-one">✦ NEX PING / EST. 2026</div>
           <div class="float-chip chip-two">◈ قدرت در دستان تو</div>
           <div class="float-chip chip-three">● EMERALD CORE</div>
+          <div class="hero-feature-stack" aria-label="ویژگی‌های سرویس">
+            <div class="hero-feature"><b>⚡</b><span>تمرکز بر اتصال پایدار</span></div>
+            <div class="hero-feature"><b>◈</b><span>پلن‌های شفاف و قابل مدیریت</span></div>
+            <div class="hero-feature"><b>♛</b><span>پشتیبانی و حساب یکپارچه</span></div>
+          </div>
+          <div class="hero-mini-card"><strong>NEX PING</strong><span>قلمرو اختصاصی گیمرها</span><small>CHOOSE YOUR NEXT LEVEL</small></div>
         </div>
       </div>
     </section>
@@ -351,6 +442,13 @@
         </div>
       </div>
     </section>
+    <section class="games-strip" id="games">
+      <div class="container games-inner">
+        <span class="games-label">آماده برای میدان رقابت</span><span class="game-wordmark">PUBG MOBILE</span>
+        <span class="game-wordmark">CALL OF DUTY</span><span class="game-wordmark">FORTNITE</span>
+        <span class="game-wordmark">VALORANT</span><span class="game-wordmark">CS2</span><span class="game-wordmark">LEAGUE OF LEGENDS</span>
+      </div>
+    </section>
     <section class="section">
       <div class="container">
         <div class="cta">
@@ -431,6 +529,29 @@ function renderPlans(){
   return `<article class="plan ${i===1?'popular':''}">${i===1?'<span class="plan-tag">پیشنهاد ویژه</span>':''}<h3>${escapeHTML(title)}</h3><div class="plan-meta">اعتبار ${money(activeDays)} روزه</div><div class="price">${priceText} <small>تومان</small></div><ul><li>حجم اختصاصی ${escapeHTML(title)}</li><li>مدت اعتبار ${money(activeDays)} روز</li><li>قابل پیگیری از پنل مشتری</li></ul><a class="btn ${i===1?'btn-primary':'btn-ghost'}" href="${href}">انتخاب این پلن</a></article>`;
  }).join('');
 }
+async function loadSiteSettings(){
+ try{
+  const response=await fetch('/api/site-settings',{headers:{Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json(),settings=data.settings||{};
+  if(settings.site_title)document.title=settings.site_title;
+  if(settings.hero_badge)$('#heroBadge').textContent=settings.hero_badge;
+  if(settings.hero_title)$('#heroTitle').textContent=settings.hero_title;
+  if(settings.hero_subtitle)$('#heroSubtitle').textContent=settings.hero_subtitle;
+  if(settings.hero_cta_text)$('#heroCtaText').textContent=settings.hero_cta_text;
+  if(settings.hero_cta_link)$('#heroCta').setAttribute('href',/^(#|customer\.html(?:\?|$)|https:\/\/)/i.test(settings.hero_cta_link)?settings.hero_cta_link:'#plans');
+  if(settings.hero_secondary_text)$('#heroSecondary').textContent=settings.hero_secondary_text;
+  if(settings.announcement_enabled==='false')$('#announcementBar').hidden=true;
+  else if(settings.announcement_text){$('#announcementText').textContent=settings.announcement_text;window.NEX_CUSTOM_ANNOUNCEMENT=true;}
+  if(settings.promo_enabled==='true'&&settings.promo_text){
+   $('#promoBanner').hidden=false;$('#promoBannerText').textContent=settings.promo_text;
+   const link=settings.promo_link||'#plans';
+   $('#promoBannerLink').setAttribute('href',/^(#|customer\.html(?:\?|$)|https:\/\/)/i.test(link)?link:'#plans');
+  }
+  const sectionSettings=[['features','features_enabled'],['network','network_enabled'],['plans','plans_enabled'],['games','games_enabled'],['faq','faq_enabled']];
+  for(const [id,key] of sectionSettings)if(settings[key]==='false'){const section=document.getElementById(id);if(section)section.hidden=true;}
+ }catch(error){console.warn('Site settings could not be loaded',error);}
+}
 async function loadPlans(){
  const grid=$('#plansGrid');grid.innerHTML='<div class="plan-empty">در حال دریافت پلن‌های فعال…</div>';
  try{
@@ -442,7 +563,7 @@ async function loadPlans(){
   allPlans=list.filter(p=>p&&p.active!==false&&p.is_active!==false);
   renderPlans();
   const activeCount=allPlans.length;
-  $('#announcementText').textContent=activeCount?`${numberFormat.format(activeCount)} پلن در سامانه ثبت شده`:'در انتظار ثبت پلن‌های فعال';
+  if(!window.NEX_CUSTOM_ANNOUNCEMENT)$('#announcementText').textContent=activeCount?`${numberFormat.format(activeCount)} پلن در سامانه ثبت شده`:'در انتظار ثبت پلن‌های فعال';
  }catch(error){
   console.error('NEX PING plans:',error);
   grid.innerHTML='<div class="plan-error">دریافت پلن‌ها ممکن نشد. اتصال سایت به سرویس را بررسی کن.<br><button class="btn btn-ghost" id="retryPlans" type="button">تلاش دوباره</button></div>';
@@ -456,7 +577,7 @@ document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click
 }));
 $('#menuBtn').addEventListener('click',()=>{const nav=$('#mainNav'),open=nav.classList.toggle('open');$('#menuBtn').setAttribute('aria-expanded',String(open));$('#menuBtn').textContent=open?'×':'☰'});
 document.querySelectorAll('#mainNav a').forEach(a=>a.addEventListener('click',()=>{$('#mainNav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').textContent='☰'}));
-loadPlans();
+(async()=>{await loadSiteSettings();if(document.getElementById('plansGrid'))await loadPlans();})();
 </script>
 </body>
 </html>

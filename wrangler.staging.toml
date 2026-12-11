@@ -1,0 +1,12 @@
+name = "nex-ping-staging"
+main = "src/index.js"
+compatibility_date = "2026-11-29"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nex-ping-staging"
+database_id = "fdbeb74b-28ac-4e71-ac40-baee8258f02b"

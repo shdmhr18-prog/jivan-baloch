@@ -1,8 +1,38 @@
 const encoder = new TextEncoder();
 const PBKDF2_ITERATIONS = 100000;
 
+const SECURITY_HEADERS = Object.freeze({
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Strict-Transport-Security": "max-age=31536000",
+  // Inline scripts/styles are currently used by the static pages. Keep them working
+  // while restricting resource origins and disabling plugins/embedding by other sites.
+  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; upgrade-insecure-requests"
+});
+
+function applySecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(name, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 function json(data, status = 200, headers = {}) {
-  return Response.json(data, { status, headers });
+  const responseHeaders = new Headers({
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+    ...SECURITY_HEADERS,
+    ...headers
+  });
+  return Response.json(data, { status, headers: responseHeaders });
 }
 
 function now() {
@@ -165,10 +195,53 @@ async function staffAuth(request, env) {
   `).bind(hash, now()).first();
 }
 
-async function readJson(request) {
+const STAFF_PERMISSION_CATALOG = [
+  { key: "dashboard.view", label: "مشاهده داشبورد" },
+  { key: "orders.view", label: "مشاهده سفارش‌ها" },
+  { key: "customers.view", label: "مشاهده مشتریان" },
+  { key: "subscriptions.view", label: "مشاهده اشتراک‌ها" },
+  { key: "tickets.view", label: "مشاهده تیکت‌ها" },
+  { key: "tickets.reply", label: "پاسخ به تیکت‌ها" },
+  { key: "tickets.manage", label: "تغییر وضعیت تیکت‌ها" },
+  { key: "reports.view", label: "مشاهده گزارش‌ها" },
+  { key: "staff.admins.manage", label: "مدیریت ادمین‌های زیرمجموعه" }
+];
+
+async function staffHasPermission(env, staffId, permissionKey, role) {
+  const row = await env.DB.prepare(
+    "SELECT enabled FROM staff_permissions WHERE staff_id=? AND permission_key=?"
+  ).bind(staffId, permissionKey).first();
+  // Preserve current manager behavior until the Owner explicitly configures this staff member.
+  return row ? Number(row.enabled) === 1 : role === "MANAGER";
+}
+
+async function readJson(request, maxBytes = 131072) {
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks = [];
+  let total = 0;
   try {
-    return await request.json();
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(part.value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
+    try { await reader.cancel(); } catch {}
     return null;
   }
 }
@@ -187,6 +260,33 @@ async function ensureLoginTable(env) {
 async function loginLimitKey(request, email, type = "OWNER") {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   return tokenHash(`${type}|${ip}|${email}`);
+}
+
+async function loginLimitIpKey(request, type) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  return tokenHash(`${type}|${ip}`);
+}
+
+async function reserveLoginAttempt(env, key, timestamp) {
+  // Atomically admit at most five requests per key in each 15-minute window.
+  // RETURNING yields no row once the limit has already been reached.
+  return env.DB.prepare(`
+    INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
+    VALUES (?, 1, ?, ?)
+    ON CONFLICT(key_hash) DO UPDATE SET
+      attempts = CASE
+        WHEN ? - owner_login_limits.window_start >= 900 THEN 1
+        ELSE owner_login_limits.attempts + 1
+      END,
+      window_start = CASE
+        WHEN ? - owner_login_limits.window_start >= 900 THEN excluded.window_start
+        ELSE owner_login_limits.window_start
+      END,
+      updated_at = excluded.updated_at
+    WHERE ? - owner_login_limits.window_start >= 900
+       OR owner_login_limits.attempts < 5
+    RETURNING attempts
+  `).bind(key, timestamp, timestamp, timestamp, timestamp, timestamp).first();
 }
 
 async function writeAudit(env, actor, action, detail = {}) {
@@ -228,7 +328,7 @@ export default {
         const result = await env.DB.prepare("SELECT 1 AS connected").first();
         return json({
           success: true,
-          worker: "JIVAN BALOCH",
+          worker: "NEX PING",
           database: result?.connected === 1 ? "connected" : "error"
         });
       } catch (error) {
@@ -237,16 +337,36 @@ export default {
       }
     }
 
+    if (path === "/api/site-settings" && method === "GET") {
+      try {
+        const publicKeys = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_badge","hero_title","hero_subtitle","hero_cta_text","hero_cta_link","hero_secondary_text","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
+        const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings").all();
+        const settings = {};
+        for (const row of rows.results || []) if (publicKeys.has(row.setting_key)) settings[row.setting_key] = row.setting_value;
+        return json({ success: true, settings });
+      } catch (error) {
+        console.error("Public site settings:", error);
+        return json({ success: false, message: "تنظیمات سایت دریافت نشد" }, 500);
+      }
+    }
+
     // PUBLIC PLANS
     if (path === "/api/plans" && method === "GET") {
       try {
         const result = await env.DB.prepare(`
-          SELECT id, title, description, duration_days,
-            quota_bytes, device_limit, price_minor, currency, sort_order
-          FROM plans
-          WHERE is_active = 1
-          ORDER BY sort_order ASC, price_minor ASC
-        `).all();
+          SELECT p.id, p.title, p.description, p.duration_days,
+            p.quota_bytes, p.device_limit,
+            CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
+              AND (r.ends_at IS NULL OR r.ends_at>?)
+              THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
+                WHEN r.auto_discount_percent IS NOT NULL AND r.auto_discount_percent>0
+                THEN CAST(ROUND(p.price_minor*(100-r.auto_discount_percent)/100.0) AS INTEGER)
+                ELSE p.price_minor END ELSE p.price_minor END AS price_minor,
+            p.price_minor AS original_price_minor, p.currency, p.sort_order
+          FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
+          WHERE p.is_active = 1
+          ORDER BY p.sort_order ASC, price_minor ASC
+        `).bind(now(), now()).all();
 
         return json({ success: true, plans: result.results || [] });
       } catch (error) {
@@ -257,9 +377,7 @@ export default {
 
     // CUSTOMER REGISTRATION
     if (path === "/api/customer/register" && method === "POST") {
-      if (!sameOrigin(request)) {
-        return json({ success: false, message: "Origin check failed" }, 403);
-      }
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
 
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
@@ -281,11 +399,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "CUSTOMER_REGISTER");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
         }
 
@@ -294,19 +409,8 @@ export default {
         ).bind(email).first();
 
         if (existing) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          if (Number(reservation.attempts) >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "این ایمیل قبلاً ثبت‌نام کرده است" }, 409);
         }
@@ -318,20 +422,26 @@ export default {
         // are never used to send SMS or identify the customer for login.
         const legacyPhoneValue = `email:${email}`;
         const legacyPhoneHash = await tokenHash(`email:${email}:${randomHex(8)}`);
-        await env.DB.prepare(`
-          INSERT INTO customers
-            (id, phone, phone_hash, display_name, email, status, created_at, updated_at, password_hash)
-          VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)
-        `).bind(customerId, legacyPhoneValue, legacyPhoneHash, displayName || null, email, timestamp, timestamp, hash).run();
-
         const token = randomHex();
         const expires = timestamp + 86400;
-        await env.DB.prepare(`
-          INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
-          VALUES (?, ?, ?, ?, 0)
-        `).bind(await tokenHash(token), customerId, timestamp, expires).run();
-
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
+        const sessionHash = await tokenHash(token);
+        const registrationResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO customers
+              (id, phone, phone_hash, display_name, email, status, created_at, updated_at, password_hash)
+            VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)
+          `).bind(customerId, legacyPhoneValue, legacyPhoneHash, displayName || null, email, timestamp, timestamp, hash),
+          env.DB.prepare(`
+            INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
+            SELECT ?, ?, ?, ?, 0
+            WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND email=? AND status='active')
+          `).bind(sessionHash, customerId, timestamp, expires, customerId, email),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key)
+        ]);
+        if (Number(registrationResults?.[0]?.meta?.changes || 0) !== 1 ||
+            Number(registrationResults?.[1]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "ثبت‌نام کامل نشد؛ دوباره تلاش کنید" }, 409);
+        }
 
         return json({
           success: true,
@@ -356,9 +466,7 @@ export default {
 
     // CUSTOMER LOGIN
     if (path === "/api/customer/login" && method === "POST") {
-      if (!sameOrigin(request)) {
-        return json({ success: false, message: "Origin check failed" }, 403);
-      }
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
 
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
@@ -373,11 +481,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "CUSTOMER");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
         }
 
@@ -390,30 +495,25 @@ export default {
           await verifyPassword(password, customer.password_hash);
 
         if (!valid) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          if (Number(reservation.attempts) >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "ایمیل یا رمز عبور اشتباه است" }, 401);
         }
 
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
         const token = randomHex();
         const expires = timestamp + 86400;
-        await env.DB.prepare(`
-          INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
-          VALUES (?, ?, ?, ?, 0)
-        `).bind(await tokenHash(token), customer.id, timestamp, expires).run();
+        const sessionHash = await tokenHash(token);
+        const loginResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO customer_sessions (token_hash, customer_id, created_at, expires_at, revoked)
+            SELECT ?, id, ?, ?, 0 FROM customers
+            WHERE id=? AND email=? AND status='active' AND password_hash=?
+          `).bind(sessionHash, timestamp, expires, customer.id, email, customer.password_hash),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key)
+        ]);
+        if (Number(loginResults?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شوید" }, 409);
 
         return json({
           success: true,
@@ -446,6 +546,53 @@ export default {
       }
     }
 
+
+    // CUSTOMER PROFILE UPDATE: the identity and session are taken only from the authenticated cookie.
+    if (path === "/api/customer/me" && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      try {
+        const customer = await customerAuth(request, env);
+        if (!customer) return json({ success: false, message: "ابتدا وارد حساب مشتری شوید" }, 401);
+        const body = await readJson(request);
+        if (!body || typeof body.display_name !== "string")
+          return json({ success: false, message: "نام واردشده معتبر نیست" }, 400);
+        const displayName = body.display_name.trim();
+        if (!displayName || displayName.length > 80)
+          return json({ success: false, message: "نام باید بین ۱ تا ۸۰ کاراکتر باشد" }, 400);
+        const token = getCookie(request, "jb_customer");
+        if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        const detail = JSON.stringify({ customerId: customer.id, displayNameChanged: true });
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            UPDATE customers SET display_name=?, updated_at=?
+            WHERE id=? AND status='active'
+              AND EXISTS (
+                SELECT 1 FROM customer_sessions
+                WHERE customer_id=? AND token_hash=? AND expires_at>? AND revoked=0
+              )
+          `).bind(displayName, timestamp, customer.id, customer.id, currentHash, timestamp),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?,?,?,? WHERE changes()=1
+          `).bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PROFILE_UPDATED", detail),
+          env.DB.prepare(`
+            INSERT INTO security_events (id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_PROFILE_UPDATED', ?, ? WHERE changes()=1
+          `).bind(crypto.randomUUID(), customer.id, detail, timestamp)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "نشست منقضی شده یا اطلاعات حساب تغییر کرده است" }, 409);
+        return json({
+          success: true,
+          message: "اطلاعات حساب ذخیره شد",
+          customer: { ...customer, display_name: displayName, updated_at: timestamp }
+        });
+      } catch (error) {
+        console.error("Customer profile update:", error);
+        return json({ success: false, message: "ذخیره اطلاعات حساب انجام نشد" }, 500);
+      }
+    }
 
     // CUSTOMER SUPPORT TICKETS
     if (path === "/api/customer/tickets" && method === "GET") {
@@ -489,15 +636,27 @@ export default {
         if (!message || message.length > 5000)
           return json({ success: false, message: "متن پیام باید بین ۱ تا ۵۰۰۰ کاراکتر باشد" }, 400);
         const timestamp = now(), ticketId = crypto.randomUUID(), messageId = crypto.randomUUID();
-        await env.DB.prepare(`
-          INSERT INTO support_tickets (id, customer_id, subject, category, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, 'open', ?, ?)
-        `).bind(ticketId, customer.id, subject, category, timestamp, timestamp).run();
-        await env.DB.prepare(`
-          INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
-          VALUES (?, ?, 'customer', ?, ?, ?)
-        `).bind(messageId, ticketId, customer.id, message, timestamp).run();
-        await writeAudit(env, `CUSTOMER:${customer.id}`, "CUSTOMER_TICKET_CREATED", { ticketId, subject, category });
+        const ticketDetail = JSON.stringify({ ticketId, subject, category });
+        const createResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO support_tickets (id, customer_id, subject, category, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'open', ?, ?)
+          `).bind(ticketId, customer.id, subject, category, timestamp, timestamp),
+          env.DB.prepare(`
+            INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
+            SELECT ?, ?, 'customer', ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM support_tickets WHERE id=? AND customer_id=?)
+          `).bind(messageId, ticketId, customer.id, message, timestamp, ticketId, customer.id),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, ?, 'CUSTOMER_TICKET_CREATED', ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, ticketDetail, messageId, ticketId)
+        ]);
+        if (Number(createResults?.[0]?.meta?.changes || 0) !== 1 ||
+            Number(createResults?.[1]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "ثبت تیکت انجام نشد؛ دوباره تلاش کنید" }, 409);
+        }
         return json({ success: true, message: "تیکت با موفقیت ثبت شد",
           ticket: { id: ticketId, subject, category, status: "open", created_at: timestamp, updated_at: timestamp },
           firstMessage: { id: messageId, ticket_id: ticketId, sender_type: "customer",
@@ -557,14 +716,31 @@ export default {
         if (ticket.status !== "open")
           return json({ success: false, message: "این تیکت بسته شده است" }, 409);
         const timestamp = now(), messageId = crypto.randomUUID();
-        await env.DB.prepare(`
-          INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
-          VALUES (?, ?, 'customer', ?, ?, ?)
-        `).bind(messageId, ticketId, customer.id, message, timestamp).run();
-        await env.DB.prepare(`
-          UPDATE support_tickets SET updated_at = ? WHERE id = ? AND customer_id = ?
-        `).bind(timestamp, ticketId, customer.id).run();
-        await writeAudit(env, `CUSTOMER:${customer.id}`, "CUSTOMER_TICKET_MESSAGE_SENT", { ticketId, messageId });
+        const replyDetail = JSON.stringify({ ticketId, messageId });
+        const replyResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
+            SELECT ?, ?, 'customer', ?, ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM support_tickets
+              WHERE id=? AND customer_id=? AND status='open'
+            )
+          `).bind(messageId, ticketId, customer.id, message, timestamp, ticketId, customer.id),
+          env.DB.prepare(`
+            UPDATE support_tickets SET updated_at=?
+            WHERE id=? AND customer_id=? AND EXISTS (
+              SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?
+            )
+          `).bind(timestamp, ticketId, customer.id, messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, ?, 'CUSTOMER_TICKET_MESSAGE_SENT', ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, replyDetail, messageId, ticketId)
+        ]);
+        if (Number(replyResults?.[0]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "این تیکت بسته شده یا دیگر در دسترس نیست" }, 409);
+        }
         return json({ success: true, message: "پیام ارسال شد", ticketId,
           sentMessage: { id: messageId, ticket_id: ticketId, sender_type: "customer",
             sender_id: customer.id, body: message, created_at: timestamp } },
@@ -572,6 +748,42 @@ export default {
       } catch (error) {
         console.error("Customer ticket reply:", error);
         return json({ success: false, message: "ارسال پیام انجام نشد" }, 500);
+      }
+    }
+
+    // CUSTOMER PASSWORD CHANGE
+    if (path === "/api/customer/change-password" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      try {
+        const customer = await customerAuth(request, env);
+        if (!customer) return json({ success: false, message: "ابتدا وارد حساب شوید" }, 401);
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+        const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+        const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+        const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+        if (!validPassword(newPassword)) return json({ success: false, message: "رمز جدید باید ۱۲ تا ۱۲۸ کاراکتر باشد" }, 400);
+        if (newPassword !== confirmPassword) return json({ success: false, message: "تکرار رمز جدید یکسان نیست" }, 400);
+        if (currentPassword === newPassword) return json({ success: false, message: "رمز جدید باید با رمز فعلی متفاوت باشد" }, 400);
+        const account = await env.DB.prepare("SELECT password_hash FROM customers WHERE id=? AND status='active'").bind(customer.id).first();
+        if (!account || !(await verifyPassword(currentPassword, account.password_hash)))
+          return json({ success: false, message: "رمز عبور فعلی اشتباه است" }, 403);
+        const token = getCookie(request, "jb_customer");
+        if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        const newHash = await passwordHash(newPassword);
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE customers SET password_hash=?, updated_at=? WHERE id=? AND password_hash=? AND status='active' AND EXISTS (SELECT 1 FROM customer_sessions WHERE customer_id=? AND token_hash=? AND expires_at>? AND revoked=0)").bind(newHash, timestamp, customer.id, account.password_hash, customer.id, currentHash, timestamp),
+          env.DB.prepare("UPDATE customer_sessions SET revoked=1 WHERE customer_id=? AND token_hash<>? AND revoked=0 AND EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(customer.id, currentHash, customer.id, newHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), customer.id, newHash),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_PASSWORD_CHANGED', ?, ? WHERE EXISTS (SELECT 1 FROM customers WHERE id=? AND password_hash=?)").bind(crypto.randomUUID(), customer.id, JSON.stringify({ revokedOtherSessions: true }), timestamp, customer.id, newHash)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
+        return json({ success: true, message: "رمز عبور تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند" });
+      } catch (error) {
+        console.error("Customer password change:", error);
+        return json({ success: false, message: "تغییر رمز عبور انجام نشد" }, 500);
       }
     }
 
@@ -620,12 +832,19 @@ export default {
           const result = await env.DB.prepare(`
             SELECT ci.id, ci.plan_id, ci.quantity, ci.created_at, ci.updated_at,
               p.title, p.description, p.duration_days, p.quota_bytes,
-              p.price_minor, p.currency
+              CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
+                AND (r.ends_at IS NULL OR r.ends_at>?)
+                THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
+                  WHEN r.auto_discount_percent IS NOT NULL AND r.auto_discount_percent>0
+                  THEN CAST(ROUND(p.price_minor*(100-r.auto_discount_percent)/100.0) AS INTEGER)
+                  ELSE p.price_minor END ELSE p.price_minor END AS price_minor,
+              p.price_minor AS original_price_minor, p.currency
             FROM customer_cart_items ci
             JOIN plans p ON p.id = ci.plan_id
+            LEFT JOIN plan_price_rules r ON r.plan_id=p.id
             WHERE ci.customer_id = ? AND p.is_active = 1
             ORDER BY ci.created_at ASC
-          `).bind(customer.id).all();
+          `).bind(now(), now(), customer.id).all();
           const items = result.results || [];
           const total = items.reduce((sum, item) => sum + Number(item.price_minor || 0) * Number(item.quantity || 1), 0);
           return json({ success: true, items, total, currency: "TOMAN" });
@@ -684,7 +903,14 @@ export default {
       const customer = await customerAuth(request, env);
       if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
 
+      let pendingReservationStatements = [];
+      let expectedRedemptionId = null;
       try {
+        const checkoutBody = await readJson(request);
+        if (!checkoutBody || typeof checkoutBody !== "object" || Array.isArray(checkoutBody)) {
+          return json({ success: false, message: "درخواست ثبت سفارش نامعتبر است؛ دوباره تلاش کنید" }, 400);
+        }
+        const couponCode = String(checkoutBody.coupon_code || "").trim().toUpperCase();
         await env.DB.prepare(`
           CREATE TABLE IF NOT EXISTS customer_order_groups (
             id TEXT PRIMARY KEY,
@@ -720,59 +946,219 @@ export default {
         `).run();
 
         const cart = await env.DB.prepare(`
-          SELECT p.id AS plan_id, p.title, p.price_minor, p.currency, ci.quantity
+          SELECT p.id AS plan_id, p.title,
+            CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
+              AND (r.ends_at IS NULL OR r.ends_at>?)
+              THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
+                WHEN r.auto_discount_percent IS NOT NULL AND r.auto_discount_percent>0
+                THEN CAST(ROUND(p.price_minor*(100-r.auto_discount_percent)/100.0) AS INTEGER)
+                ELSE p.price_minor END ELSE p.price_minor END AS price_minor,
+            p.currency, ci.quantity
           FROM customer_cart_items ci
           JOIN plans p ON p.id = ci.plan_id
+          LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE ci.customer_id = ? AND p.is_active = 1
           ORDER BY ci.created_at ASC
-        `).bind(customer.id).all();
+        `).bind(now(), now(), customer.id).all();
         const items = cart.results || [];
         if (!items.length) return json({ success: false, message: "سبد خرید شما خالی است" }, 400);
         if (items.some(x => x.currency !== "TOMAN" || !Number.isSafeInteger(Number(x.price_minor)) || Number(x.price_minor) < 0)) {
           return json({ success: false, message: "اطلاعات قیمت یکی از پلن‌ها معتبر نیست" }, 409);
         }
 
-        const total = items.reduce((sum, item) => sum + Number(item.price_minor) * Number(item.quantity), 0);
+        const timestamp = now();
+        const baseItems = items.map(item => ({
+          ...item,
+          unitPrice: Number(item.price_minor),
+          lineTotal: Number(item.price_minor) * Number(item.quantity),
+          discountShare: 0
+        }));
+        const baseTotal = baseItems.reduce((sum, item) => sum + item.lineTotal, 0);
+        if (!Number.isSafeInteger(baseTotal) || baseTotal < 0) {
+          return json({ success: false, message: "مبلغ سفارش معتبر نیست" }, 409);
+        }
+
+        let appliedDiscount = null;
+        let discountAmount = 0;
+        const groupId = crypto.randomUUID();
+        if (couponCode) {
+          if (!/^[A-Z0-9_-]{3,32}$/.test(couponCode))
+            return json({ success: false, message: "کد تخفیف معتبر نیست" }, 400);
+          const coupon = await env.DB.prepare(`
+            SELECT * FROM discount_codes WHERE code=? COLLATE NOCASE
+          `).bind(couponCode).first();
+          if (!coupon || Number(coupon.is_active) !== 1)
+            return json({ success: false, message: "کد تخفیف پیدا نشد یا غیرفعال است" }, 400);
+          if (coupon.starts_at && Number(coupon.starts_at) > timestamp)
+            return json({ success: false, message: "زمان استفاده از این کد هنوز شروع نشده است" }, 400);
+          if (coupon.expires_at && Number(coupon.expires_at) <= timestamp)
+            return json({ success: false, message: "مهلت استفاده از این کد تمام شده است" }, 400);
+          if (baseTotal < Number(coupon.min_order_minor || 0))
+            return json({ success: false, message: "مبلغ خرید به حداقل لازم برای این تخفیف نرسیده است" }, 400);
+          if (coupon.max_uses !== null && Number(coupon.usage_count) >= Number(coupon.max_uses))
+            return json({ success: false, message: "ظرفیت استفاده از این کد تخفیف تمام شده است" }, 400);
+          if (coupon.per_customer_limit !== null) {
+            const used = await env.DB.prepare(`
+              SELECT COUNT(*) AS total FROM discount_redemptions
+              WHERE discount_id=? AND customer_id=?
+            `).bind(coupon.id, customer.id).first();
+            if (Number(used?.total || 0) >= Number(coupon.per_customer_limit))
+              return json({ success: false, message: "سقف استفاده شما از این کد تخفیف تمام شده است" }, 400);
+          }
+          const customerRuleCount = await env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM discount_customer_rules WHERE discount_id=?"
+          ).bind(coupon.id).first();
+          if (Number(customerRuleCount?.total || 0) > 0) {
+            const allowedCustomer = await env.DB.prepare(
+              "SELECT 1 AS allowed FROM discount_customer_rules WHERE discount_id=? AND customer_id=?"
+            ).bind(coupon.id, customer.id).first();
+            if (!allowedCustomer) return json({ success: false, message: "این کد برای حساب شما فعال نیست" }, 403);
+          }
+
+          let eligibleItems = baseItems;
+          if (Number(coupon.applies_to_all) !== 1) {
+            const rules = await env.DB.prepare(
+              "SELECT plan_id FROM discount_plan_rules WHERE discount_id=?"
+            ).bind(coupon.id).all();
+            const allowedPlans = new Set((rules.results || []).map(x => x.plan_id));
+            eligibleItems = baseItems.filter(item => allowedPlans.has(item.plan_id));
+            if (!eligibleItems.length)
+              return json({ success: false, message: "این کد برای پلن‌های سبد خرید شما قابل استفاده نیست" }, 400);
+          }
+
+          const eligibleSubtotal = eligibleItems.reduce((sum, item) => sum + item.lineTotal, 0);
+          discountAmount = coupon.discount_type === "percent"
+            ? Number((BigInt(eligibleSubtotal) * BigInt(Number(coupon.discount_value))) / 100n)
+            : Math.min(eligibleSubtotal, Number(coupon.discount_value));
+          if (coupon.max_discount_minor !== null)
+            discountAmount = Math.min(discountAmount, Number(coupon.max_discount_minor));
+          discountAmount = Math.max(0, Math.min(eligibleSubtotal, Math.floor(discountAmount)));
+          if (discountAmount <= 0)
+            return json({ success: false, message: "مبلغ تخفیف قابل اعمال نیست" }, 400);
+
+          let allocated = 0;
+          for (const item of eligibleItems) {
+            item.discountShare = Number(
+              (BigInt(discountAmount) * BigInt(item.lineTotal)) / BigInt(eligibleSubtotal)
+            );
+            allocated += item.discountShare;
+          }
+          let remainder = discountAmount - allocated;
+          for (const item of eligibleItems) {
+            if (remainder <= 0) break;
+            if (item.discountShare < item.lineTotal) {
+              item.discountShare++;
+              remainder--;
+            }
+          }
+          appliedDiscount = { id: coupon.id, code: coupon.code };
+          const redemptionId = crypto.randomUUID();
+          // Keep the coupon reservation inside the same D1 transaction as the group,
+          // child orders, group items and cart clearing. A Worker interruption can no
+          // longer leave a redemption behind without its corresponding order.
+          expectedRedemptionId = redemptionId;
+          pendingReservationStatements = [
+            env.DB.prepare(`
+              UPDATE discount_codes SET usage_count=usage_count+1, updated_at=?
+              WHERE id=? AND is_active=1
+                AND (starts_at IS NULL OR starts_at<=?)
+                AND (expires_at IS NULL OR expires_at>?)
+                AND (max_uses IS NULL OR usage_count<max_uses)
+                AND (per_customer_limit IS NULL OR (
+                  SELECT COUNT(*) FROM discount_redemptions
+                  WHERE discount_id=discount_codes.id AND customer_id=?
+                ) < per_customer_limit)
+                AND EXISTS (
+                  SELECT 1 FROM customer_cart_items WHERE customer_id=?
+                )
+            `).bind(timestamp, coupon.id, timestamp, timestamp, customer.id, customer.id),
+            env.DB.prepare(`
+              INSERT INTO discount_redemptions
+                (id, discount_id, customer_id, order_group_id, order_id, discount_amount_minor, created_at)
+              SELECT ?, ?, ?, ?, NULL, ?, ? WHERE changes()=1
+            `).bind(redemptionId, coupon.id, customer.id, groupId, discountAmount, timestamp)
+          ];
+        }
+
+        const total = baseTotal - discountAmount;
         if (!Number.isSafeInteger(total) || total < 0) {
           return json({ success: false, message: "مبلغ سفارش معتبر نیست" }, 409);
         }
 
-        const timestamp = now();
-        const groupId = crypto.randomUUID();
-        const statements = [
-          env.DB.prepare(`
-            INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
-            VALUES (?, ?, ?, 'TOMAN', 'pending', ?)
-          `).bind(groupId, customer.id, total, timestamp)
-        ];
+        const statements = [...pendingReservationStatements];
+        const groupInsert = expectedRedemptionId
+          ? env.DB.prepare(`
+              INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
+              SELECT ?, ?, ?, 'TOMAN', 'pending', ?
+              WHERE EXISTS (SELECT 1 FROM discount_redemptions WHERE id=?)
+            `).bind(groupId, customer.id, total, timestamp, expectedRedemptionId)
+          : env.DB.prepare(`
+              INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
+              SELECT ?, ?, ?, 'TOMAN', 'pending', ?
+              WHERE EXISTS (SELECT 1 FROM customer_cart_items WHERE customer_id=?)
+            `).bind(groupId, customer.id, total, timestamp, customer.id);
+        statements.push(groupInsert);
 
         for (const item of items) {
           const orderId = crypto.randomUUID();
           const unitPrice = Number(item.price_minor);
-          const lineTotal = unitPrice * Number(item.quantity);
-          statements.push(env.DB.prepare(`
-            INSERT INTO orders (id, customer_id, plan_id, amount_minor, currency, status, created_at, paid_at)
-            VALUES (?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL)
-          `).bind(orderId, customer.id, item.plan_id, lineTotal, timestamp));
-          statements.push(env.DB.prepare(`
-            INSERT INTO customer_order_group_items
-              (id, group_id, order_id, plan_id, plan_title, quantity, unit_price, line_total)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal));
+          const pricedItem = baseItems.find(x => x.plan_id === item.plan_id);
+          const lineTotal = pricedItem ? pricedItem.lineTotal - pricedItem.discountShare : unitPrice * Number(item.quantity);
+          if (expectedRedemptionId) {
+            statements.push(env.DB.prepare(`
+              INSERT INTO orders (id, customer_id, plan_id, amount_minor, currency, status, created_at, paid_at)
+              SELECT ?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL
+              WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+            `).bind(orderId, customer.id, item.plan_id, lineTotal, timestamp, groupId));
+            statements.push(env.DB.prepare(`
+              INSERT INTO customer_order_group_items
+                (id, group_id, order_id, plan_id, plan_title, quantity, unit_price, line_total)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?
+              WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal, groupId));
+          } else {
+            statements.push(env.DB.prepare(`
+              INSERT INTO orders (id, customer_id, plan_id, amount_minor, currency, status, created_at, paid_at)
+              SELECT ?, ?, ?, ?, 'TOMAN', 'pending', ?, NULL
+              WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+            `).bind(orderId, customer.id, item.plan_id, lineTotal, timestamp, groupId));
+            statements.push(env.DB.prepare(`
+              INSERT INTO customer_order_group_items
+                (id, group_id, order_id, plan_id, plan_title, quantity, unit_price, line_total)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?
+              WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+            `).bind(crypto.randomUUID(), groupId, orderId, item.plan_id, item.title, Number(item.quantity), unitPrice, lineTotal, groupId));
+          }
         }
 
-        await env.DB.batch(statements);
-        await env.DB.prepare("DELETE FROM customer_cart_items WHERE customer_id = ?")
-          .bind(customer.id).run();
+        // The cart is cleared only if this checkout transaction actually created its group.
+        statements.push(
+          env.DB.prepare(`
+            DELETE FROM customer_cart_items
+            WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+          `).bind(customer.id, groupId)
+        );
+        const checkoutResults = await env.DB.batch(statements);
+        const reservationOffset = expectedRedemptionId ? 2 : 0;
+        if (expectedRedemptionId &&
+            (!checkoutResults[0]?.meta?.changes || !checkoutResults[1]?.meta?.changes)) {
+          return json({ success: false, message: "ظرفیت این کد یا سقف استفاده شما هم‌اکنون تکمیل شده است؛ دوباره تلاش کنید" }, 409);
+        }
+        if (Number(checkoutResults[reservationOffset]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "ثبت گروه سفارش انجام نشد؛ دوباره تلاش کنید" }, 409);
+        }
 
         return json({
           success: true,
           message: "سفارش ثبت شد و در انتظار پرداخت است",
           order: { id: groupId, total_amount: total, currency: "TOMAN", status: "pending", item_count: items.length },
+          discount: appliedDiscount ? { code: appliedDiscount.code, amount_minor: discountAmount } : null,
           payment_required: true,
           payment_configured: false
         }, 201);
       } catch (error) {
+        // Coupon reservation and order creation share one D1 batch transaction,
+        // so a failed batch rolls both back without a separate compensating write.
         console.error("Customer checkout:", error);
         return json({ success: false, message: "ثبت سفارش انجام نشد؛ سبد خرید شما حفظ شده است" }, 500);
       }
@@ -812,6 +1198,30 @@ export default {
       }
     }
 
+    // CUSTOMER SUBSCRIPTIONS: return only the authenticated customer's own subscriptions.
+    if (path === "/api/customer/subscriptions" && method === "GET") {
+      const customer = await customerAuth(request, env);
+      if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
+      try {
+        const result = await env.DB.prepare(`
+          SELECT s.id, s.order_id, s.plan_id, s.status, s.starts_at, s.expires_at,
+            s.quota_bytes, s.usage_bytes, s.created_at, s.updated_at,
+            p.title AS plan_title
+          FROM subscriptions s
+          LEFT JOIN plans p ON p.id = s.plan_id
+          WHERE s.customer_id = ?
+          ORDER BY s.created_at DESC
+          LIMIT 100
+        `).bind(customer.id).all();
+        return json({ success: true, subscriptions: result.results || [] }, 200, {
+          "Cache-Control": "no-store"
+        });
+      } catch (error) {
+        console.error("Customer subscriptions:", error);
+        return json({ success: false, message: "دریافت اشتراک‌ها انجام نشد" }, 500);
+      }
+    }
+
     // CUSTOMER ORDER DETAIL: ownership is enforced in the query itself.
     if (path.startsWith("/api/customer/orders/") && method === "GET") {
       const customer = await customerAuth(request, env);
@@ -844,8 +1254,16 @@ export default {
 
     // OWNER SETUP - ONE TIME ONLY
     if (path === "/api/owner/setup" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       if (!env.OWNER_SETUP_SECRET) {
         return json({ success: false, message: "Setup secret is not configured" }, 500);
+      }
+
+      await ensureLoginTable(env);
+      const setupKey = await loginLimitIpKey(request, "OWNER_SETUP");
+      const setupReservation = await reserveLoginAttempt(env, setupKey, now());
+      if (!setupReservation) {
+        return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
       }
 
       const body = await readJson(request);
@@ -853,7 +1271,9 @@ export default {
 
       const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
       if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
-        return json({ success: false, message: "Invalid setup secret" }, 403);
+        return json({ success: false, message: Number(setupReservation.attempts) >= 5
+          ? "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید"
+          : "Invalid setup secret" }, Number(setupReservation.attempts) >= 5 ? 429 : 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
@@ -876,13 +1296,33 @@ export default {
         const hash = await passwordHash(password);
         const timestamp = now();
 
-        await env.DB.prepare(`
-          INSERT INTO owner_account
-            (singleton_id, email, password_hash, created_at, updated_at)
-          VALUES (1, ?, ?, ?, ?)
-        `).bind(email, hash, timestamp, timestamp).run();
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO owner_account
+              (singleton_id, email, password_hash, created_at, updated_at)
+            VALUES (1, ?, ?, ?, ?)
+          `).bind(email, hash, timestamp, timestamp),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'OWNER_ACCOUNT_CREATED', ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(timestamp, JSON.stringify({ email }), email, hash),
+          env.DB.prepare(`
+            INSERT INTO security_events
+              (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_ACCOUNT_CREATED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(crypto.randomUUID(), JSON.stringify({ email }), timestamp, email, hash)
+        ]);
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(setupKey).run();
 
-        return json({ success: true, message: "Owner created; setup locked" });
+        return json({ success: true, message: "مالک ساخته شد؛ ثبت اولیه قفل شد" });
       } catch (error) {
         console.error("Owner setup:", error);
         return json({ success: false, message: "Owner setup failed" }, 500);
@@ -891,8 +1331,16 @@ export default {
 
     // OWNER RECOVERY
     if (path === "/api/owner/recover" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       if (!env.OWNER_SETUP_SECRET) {
         return json({ success: false, message: "Recovery is not configured" }, 500);
+      }
+
+      await ensureLoginTable(env);
+      const recoveryKey = await loginLimitIpKey(request, "OWNER_RECOVERY");
+      const recoveryReservation = await reserveLoginAttempt(env, recoveryKey, now());
+      if (!recoveryReservation) {
+        return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
       }
 
       const body = await readJson(request);
@@ -900,7 +1348,9 @@ export default {
 
       const secret = typeof body.setupSecret === "string" ? body.setupSecret.trim() : "";
       if (!constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())) {
-        return json({ success: false, message: "Invalid recovery secret" }, 403);
+        return json({ success: false, message: Number(recoveryReservation.attempts) >= 5
+          ? "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید"
+          : "Invalid recovery secret" }, Number(recoveryReservation.attempts) >= 5 ? 429 : 403);
       }
 
       const email = String(body.email || "").trim().toLowerCase();
@@ -919,16 +1369,45 @@ export default {
           return json({ success: false, message: "Owner account not found" }, 404);
         }
 
-        await env.DB.prepare(`
-          UPDATE owner_account SET password_hash = ?, updated_at = ?
-          WHERE singleton_id = 1
-        `).bind(await passwordHash(password), now()).run();
+        const timestamp = now();
+        const newHash = await passwordHash(password);
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            UPDATE owner_account SET password_hash = ?, updated_at = ?
+            WHERE singleton_id = 1 AND email = ?
+          `).bind(newHash, timestamp, email),
+          env.DB.prepare(`
+            DELETE FROM owner_sessions
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(email, newHash),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'OWNER_PASSWORD_RECOVERED', ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(timestamp, JSON.stringify({ sessionsRevoked: true }), email, newHash),
+          env.DB.prepare(`
+            INSERT INTO security_events
+              (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_PASSWORD_RECOVERED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id = 1 AND email = ? AND password_hash = ?
+            )
+          `).bind(crypto.randomUUID(), JSON.stringify({ sessionsRevoked: true }), timestamp, email, newHash)
+        ]);
 
-        await env.DB.prepare("DELETE FROM owner_sessions").run();
-        await ensureLoginTable(env);
-        await env.DB.prepare("DELETE FROM owner_login_limits").run();
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "اطلاعات مالک هم‌زمان تغییر کرده؛ دوباره تلاش کنید" }, 409);
+        }
 
-        return json({ success: true, message: "Password updated; old sessions revoked" });
+        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(recoveryKey).run();
+        return json({ success: true, message: "رمز مالک بازیابی شد و همه نشست‌های قبلی بسته شدند" });
       } catch (error) {
         console.error("Owner recovery:", error);
         return json({ success: false, message: "Password recovery failed" }, 500);
@@ -937,6 +1416,7 @@ export default {
 
     // OWNER LOGIN
     if (path === "/api/owner/login" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
@@ -951,11 +1431,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "OWNER");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
         }
 
@@ -967,32 +1444,27 @@ export default {
           await verifyPassword(password, account.password_hash);
 
         if (!valid) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          if (Number(reservation.attempts) >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "Invalid login" }, 401);
         }
 
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
-
         const token = randomHex();
         const expires = timestamp + 86400;
-
-        await env.DB.prepare(`
-          INSERT INTO owner_sessions (id, token_hash, expires_at, created_at)
-          VALUES (?, ?, ?, ?)
-        `).bind(crypto.randomUUID(), await tokenHash(token), expires, timestamp).run();
+        const sessionHash = await tokenHash(token);
+        const loginResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO owner_sessions (id, token_hash, expires_at, created_at)
+            SELECT ?, ?, ?, ? WHERE EXISTS (
+              SELECT 1 FROM owner_account
+              WHERE singleton_id=1 AND email=? AND password_hash=?
+            )
+          `).bind(crypto.randomUUID(), sessionHash, expires, timestamp, email, account.password_hash),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key)
+        ]);
+        if (Number(loginResults?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات مالک هم‌زمان تغییر کرده؛ دوباره وارد شوید" }, 409);
 
         return json({ success: true, expiresAt: expires }, 200, {
           "Set-Cookie": ownerCookie(token, 86400)
@@ -1000,6 +1472,42 @@ export default {
       } catch (error) {
         console.error("Owner login:", error);
         return json({ success: false, message: "Login failed" }, 500);
+      }
+    }
+
+    // OWNER PASSWORD CHANGE
+    if (path === "/api/owner/change-password" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      try {
+        const session = await ownerAuth(request, env);
+        if (!session) return json({ success: false, message: "نشست مالک معتبر نیست" }, 401);
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+        const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+        const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+        const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+        if (!validPassword(newPassword)) return json({ success: false, message: "رمز جدید باید ۱۲ تا ۱۲۸ کاراکتر باشد" }, 400);
+        if (newPassword !== confirmPassword) return json({ success: false, message: "تکرار رمز جدید یکسان نیست" }, 400);
+        if (currentPassword === newPassword) return json({ success: false, message: "رمز جدید باید با رمز فعلی متفاوت باشد" }, 400);
+        const account = await env.DB.prepare("SELECT password_hash FROM owner_account WHERE singleton_id=1").first();
+        if (!account || !(await verifyPassword(currentPassword, account.password_hash)))
+          return json({ success: false, message: "رمز عبور فعلی اشتباه است" }, 403);
+        const token = getCookie(request, "jb_owner");
+        if (!token) return json({ success: false, message: "نشست مالک معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        const newHash = await passwordHash(newPassword);
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE owner_account SET password_hash=?, updated_at=? WHERE singleton_id=1 AND password_hash=? AND EXISTS (SELECT 1 FROM owner_sessions WHERE token_hash=? AND expires_at>?)").bind(newHash, timestamp, account.password_hash, currentHash, timestamp),
+          env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>? AND EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(currentHash, newHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(timestamp, "OWNER", "OWNER_PASSWORD_CHANGED", JSON.stringify({ revokedOtherSessions: true }), newHash),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?, 'OWNER', 'OWNER', 'OWNER_PASSWORD_CHANGED', ?, ? WHERE EXISTS (SELECT 1 FROM owner_account WHERE singleton_id=1 AND password_hash=?)").bind(crypto.randomUUID(), JSON.stringify({ revokedOtherSessions: true }), timestamp, newHash)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
+        return json({ success: true, message: "رمز مالک تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر لغو شدند" });
+      } catch (error) {
+        console.error("Owner password change:", error);
+        return json({ success: false, message: "تغییر رمز مالک انجام نشد" }, 500);
       }
     }
 
@@ -1029,6 +1537,7 @@ export default {
 
     // STAFF LOGIN
     if (path === "/api/staff/login" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
@@ -1042,11 +1551,8 @@ export default {
         await ensureLoginTable(env);
         const key = await loginLimitKey(request, email, "STAFF");
         const timestamp = now();
-        const limit = await env.DB.prepare(`
-          SELECT attempts, window_start FROM owner_login_limits WHERE key_hash = ?
-        `).bind(key).first();
-
-        if (limit && timestamp - limit.window_start < 900 && limit.attempts >= 5) {
+        const reservation = await reserveLoginAttempt(env, key, timestamp);
+        if (!reservation) {
           return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
         }
 
@@ -1065,32 +1571,28 @@ export default {
         const valid = account && await verifyPassword(password, account.password_hash);
 
         if (!valid) {
-          if (!limit || timestamp - limit.window_start >= 900) {
-            await env.DB.prepare(`
-              INSERT INTO owner_login_limits (key_hash, attempts, window_start, updated_at)
-              VALUES (?, 1, ?, ?)
-              ON CONFLICT(key_hash) DO UPDATE SET
-                attempts = 1, window_start = excluded.window_start,
-                updated_at = excluded.updated_at
-            `).bind(key, timestamp, timestamp).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE owner_login_limits SET attempts = attempts + 1, updated_at = ?
-              WHERE key_hash = ?
-            `).bind(timestamp, key).run();
+          if (Number(reservation.attempts) >= 5) {
+            return json({ success: false, message: "تعداد تلاش‌ها زیاد است؛ ۱۵ دقیقه دیگر تلاش کنید" }, 429);
           }
           return json({ success: false, message: "Invalid login" }, 401);
         }
 
-        await env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key).run();
-
         const token = randomHex();
         const expires = timestamp + 86400;
-
-        await env.DB.prepare(`
-          INSERT INTO staff_sessions (token_hash, staff_id, created_at, expires_at, revoked)
-          VALUES (?, ?, ?, ?, 0)
-        `).bind(await tokenHash(token), account.id, timestamp, expires).run();
+        const sessionHash = await tokenHash(token);
+        const loginResults = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_sessions (token_hash, staff_id, created_at, expires_at, revoked)
+            SELECT ?, a.id, ?, ?, 0 FROM staff_accounts a
+            LEFT JOIN staff_accounts m ON m.id=a.manager_id
+            WHERE a.id=? AND a.email=? AND a.password_hash=? AND a.status='active'
+              AND (a.role='MANAGER' OR
+                (a.role='ADMIN' AND m.id IS NOT NULL AND m.role='MANAGER' AND m.status='active'))
+          `).bind(sessionHash, timestamp, expires, account.id, email, account.password_hash),
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key)
+        ]);
+        if (Number(loginResults?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت حساب هم‌زمان تغییر کرده؛ دوباره وارد شوید" }, 409);
 
         return json({
           success: true,
@@ -1108,10 +1610,52 @@ export default {
       }
     }
 
+    // STAFF PASSWORD CHANGE (MANAGER OR ADMIN)
+    if (path === "/api/staff/change-password" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      try {
+        const staff = await staffAuth(request, env);
+        if (!staff) return json({ success: false, message: "ابتدا وارد حساب کارکنان شوید" }, 401);
+        const body = await readJson(request);
+        if (!body) return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+        const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+        const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+        const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+        if (!validPassword(newPassword)) return json({ success: false, message: "رمز جدید باید ۱۲ تا ۱۲۸ کاراکتر باشد" }, 400);
+        if (newPassword !== confirmPassword) return json({ success: false, message: "تکرار رمز جدید یکسان نیست" }, 400);
+        if (currentPassword === newPassword) return json({ success: false, message: "رمز جدید باید با رمز فعلی متفاوت باشد" }, 400);
+        const account = await env.DB.prepare("SELECT password_hash FROM staff_accounts WHERE id=? AND status='active'").bind(staff.id).first();
+        if (!account || !(await verifyPassword(currentPassword, account.password_hash)))
+          return json({ success: false, message: "رمز عبور فعلی اشتباه است" }, 403);
+        const token = getCookie(request, "jb_staff");
+        if (!token) return json({ success: false, message: "نشست معتبر پیدا نشد" }, 401);
+        const currentHash = await tokenHash(token), timestamp = now();
+        const newHash = await passwordHash(newPassword);
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE staff_accounts SET password_hash=?, updated_at=? WHERE id=? AND status='active' AND password_hash=? AND EXISTS (SELECT 1 FROM staff_sessions WHERE staff_id=? AND token_hash=? AND expires_at>? AND revoked=0)").bind(newHash, timestamp, staff.id, account.password_hash, staff.id, currentHash, timestamp),
+          env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND token_hash<>? AND revoked=0 AND EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(staff.id, currentHash, staff.id, newHash),
+          env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(timestamp, "STAFF:"+staff.id, "STAFF_PASSWORD_CHANGED", JSON.stringify({ role: staff.role, revokedOtherSessions: true }), staff.id, newHash),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?, 'STAFF', ?, 'STAFF_PASSWORD_CHANGED', ?, ? WHERE EXISTS (SELECT 1 FROM staff_accounts WHERE id=? AND password_hash=?)").bind(crypto.randomUUID(), staff.id, JSON.stringify({ role: staff.role, revokedOtherSessions: true }), timestamp, staff.id, newHash)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شو" }, 409);
+        return json({ success: true, message: "رمز عبور تغییر کرد؛ نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند" });
+      } catch (error) {
+        console.error("Staff password change:", error);
+        return json({ success: false, message: "تغییر رمز کارکنان انجام نشد" }, 500);
+      }
+    }
+
     if (path === "/api/staff/me" && method === "GET") {
       try {
         const staff = await staffAuth(request, env);
         if (!staff) return json({ success: false, staff: false }, 401);
+        const saved=await env.DB.prepare("SELECT permission_key,enabled FROM staff_permissions WHERE staff_id=?").bind(staff.id).all();
+        const savedMap=new Map((saved.results||[]).map(x=>[x.permission_key,Number(x.enabled)===1]));
+        const permissions=Object.fromEntries(STAFF_PERMISSION_CATALOG.map(p=>[
+          p.key,savedMap.has(p.key)?savedMap.get(p.key):staff.role==="MANAGER"
+        ]));
+        if(staff.role==="ADMIN")permissions["staff.admins.manage"]=false;
         return json({
           success: true,
           staff: {
@@ -1119,7 +1663,8 @@ export default {
             email: staff.email,
             role: staff.role,
             manager_id: staff.manager_id,
-            status: staff.status
+            status: staff.status,
+            permissions
           }
         });
       } catch (error) {
@@ -1145,6 +1690,7 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!(await staffHasPermission(env, staff.id, "staff.admins.manage", staff.role))) return json({success:false,message:"اجازه مدیریت ادمین‌ها را نداری"},403);
 
         const result = await env.DB.prepare(`
           SELECT id, email, role, manager_id, status, created_at, updated_at
@@ -1165,6 +1711,7 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!(await staffHasPermission(env, staff.id, "staff.admins.manage", staff.role))) return json({success:false,message:"اجازه مدیریت ادمین‌ها را نداری"},403);
 
         const body = await readJson(request);
         if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
@@ -1178,13 +1725,18 @@ export default {
         const id = crypto.randomUUID();
         const timestamp = now();
 
-        await env.DB.prepare(`
-          INSERT INTO staff_accounts
-            (id, email, password_hash, role, manager_id, status, created_at, updated_at)
-          VALUES (?, ?, ?, 'ADMIN', ?, 'active', ?, ?)
-        `).bind(id, email, await passwordHash(password), staff.id, timestamp, timestamp).run();
-
-        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_CREATED", { staffId: id, email });
+        const detail=JSON.stringify({staffId:id,email,managerId:staff.id});
+        const results=await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_accounts
+              (id, email, password_hash, role, manager_id, status, created_at, updated_at)
+            VALUES (?, ?, ?, 'ADMIN', ?, 'active', ?, ?)
+          `).bind(id,email,await passwordHash(password),staff.id,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)").bind(timestamp,`MANAGER:${staff.id}`,"ADMIN_CREATED",detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'STAFF',?,'ADMIN_CREATED',?,?)").bind(crypto.randomUUID(),staff.id,detail,timestamp)
+        ]);
+        if(Number(results?.[0]?.meta?.changes||0)!==1)
+          return json({success:false,message:"ایجاد ادمین انجام نشد"},409);
 
         return json({
           success: true,
@@ -1205,6 +1757,7 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!(await staffHasPermission(env, staff.id, "staff.admins.manage", staff.role))) return json({success:false,message:"اجازه مدیریت ادمین‌ها را نداری"},403);
 
         const adminId = path.slice("/api/manager/admins/".length);
         if (!adminId || adminId.includes("/")) return json({ success: false, message: "Invalid admin ID" }, 400);
@@ -1221,21 +1774,29 @@ export default {
 
         if (!admin) return json({ success: false, message: "Admin not found" }, 404);
 
-        await env.DB.prepare(`
-          UPDATE staff_accounts SET status = ?, updated_at = ?
-          WHERE id = ? AND role = 'ADMIN' AND manager_id = ?
-        `).bind(body.status, now(), adminId, staff.id).run();
-
-        if (body.status === "blocked") {
-          await env.DB.prepare("UPDATE staff_sessions SET revoked = 1 WHERE staff_id = ?")
-            .bind(adminId).run();
-        }
-
-        await writeAudit(env, `MANAGER:${staff.id}`, "ADMIN_STATUS_CHANGED", {
-          staffId: adminId, oldStatus: admin.status, newStatus: body.status
-        });
-
-        return json({ success: true, admin: { id: adminId, email: admin.email, status: body.status } });
+        const timestamp=now(),actor=`MANAGER:${staff.id}`;
+        const detail=JSON.stringify({staffId:adminId,oldStatus:admin.status,newStatus:body.status});
+        const results=await env.DB.batch([
+          env.DB.prepare(`
+            UPDATE staff_accounts SET status=?,updated_at=?
+            WHERE id=? AND role='ADMIN' AND manager_id=? AND status=?
+          `).bind(body.status,timestamp,adminId,staff.id,admin.status),
+          env.DB.prepare(`
+            INSERT INTO audit(ts,actor,action,detail)
+            SELECT ?,?,'ADMIN_STATUS_CHANGED',? WHERE changes()=1
+          `).bind(timestamp,actor,detail),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?,'STAFF',?,'ADMIN_STATUS_CHANGED',?,? WHERE changes()=1
+          `).bind(crypto.randomUUID(),staff.id,detail,timestamp),
+          env.DB.prepare(`
+            UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND ?
+              AND EXISTS(SELECT 1 FROM audit WHERE ts=? AND actor=? AND action='ADMIN_STATUS_CHANGED' AND detail=?)
+          `).bind(adminId,body.status==="blocked"?1:0,timestamp,actor,detail)
+        ]);
+        if(Number(results?.[0]?.meta?.changes||0)!==1)
+          return json({success:false,message:"وضعیت ادمین هم‌زمان تغییر کرده؛ دوباره تلاش کن"},409);
+        return json({success:true,admin:{id:adminId,email:admin.email,status:body.status}});
       } catch (error) {
         console.error("Admin status:", error);
         return json({ success: false, message: "Could not update admin" }, 500);
@@ -1246,7 +1807,21 @@ export default {
     if (path.startsWith("/api/manager/")) {
       try {
         const staff = await staffAuth(request, env);
-        if (!staff || staff.role !== "MANAGER") return managerDenied();
+        if (!staff || !["MANAGER","ADMIN"].includes(staff.role)) return managerDenied();
+        const assignmentScope = staff.role === "MANAGER" ? "manager_id" : "admin_id";
+        const requiredPermission =
+          path === "/api/manager/overview" ? "dashboard.view" :
+          path === "/api/manager/orders" ? "orders.view" :
+          path === "/api/manager/customers" ? "customers.view" :
+          path === "/api/manager/subscriptions" ? "subscriptions.view" :
+          path === "/api/manager/tickets" ? "tickets.view" :
+          path.startsWith("/api/manager/tickets/") && path.endsWith("/messages") ? "tickets.reply" :
+          path.startsWith("/api/manager/tickets/") && method === "PATCH" ? "tickets.manage" :
+          path.startsWith("/api/manager/tickets/") ? "tickets.view" :
+          path === "/api/manager/reports" ? "reports.view" : null;
+        if (requiredPermission && !(await staffHasPermission(env, staff.id, requiredPermission, staff.role)))
+          return json({success:false,message:"این دسترسی توسط مالک برای حساب شما فعال نشده است"},403);
+
 
         // Overview
         if (path === "/api/manager/overview" && method === "GET") {
@@ -1255,35 +1830,40 @@ export default {
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending,
                 SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) paid
-              FROM orders
-            `).first(),
+              FROM orders o
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
-                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
-              FROM customers
-            `).first(),
+                SUM(CASE WHEN c.status='active' THEN 1 ELSE 0 END) active
+              FROM customers c
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.${assignmentScope}=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
-                SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
-                SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending
-              FROM subscriptions
-            `).first(),
+                SUM(CASE WHEN s.status='active' THEN 1 ELSE 0 END) active,
+                SUM(CASE WHEN s.status='pending' THEN 1 ELSE 0 END) pending
+              FROM subscriptions s
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
-                SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) open
-              FROM support_tickets
-            `).first(),
+                SUM(CASE WHEN t.status='open' THEN 1 ELSE 0 END) open
+              FROM support_tickets t
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)
+            `).bind(staff.id).first(),
             env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
               FROM staff_accounts
-              WHERE role='ADMIN' AND manager_id=?
-            `).bind(staff.id).first(),
+              WHERE role='ADMIN' AND manager_id=? AND ?='MANAGER'
+            `).bind(staff.id,staff.role).first(),
             env.DB.prepare(`
-              SELECT COALESCE(SUM(amount_minor),0) total
-              FROM orders
-              WHERE status='paid' AND paid_at IS NOT NULL
-            `).first()
+              SELECT COALESCE(SUM(o.amount_minor),0) total
+              FROM orders o
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
+            `).bind(staff.id).first()
           ]);
 
           return json({
@@ -1305,8 +1885,8 @@ export default {
           const status = url.searchParams.get("status") || "";
           const allowed = ["pending", "paid", "cancelled", "refunded", "failed"];
 
-          let where = "WHERE 1=1";
-          const values = [];
+          let where = `WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)`;
+          const values = [staff.id];
 
           if (allowed.includes(status)) {
             where += " AND o.status = ?";
@@ -1347,10 +1927,12 @@ export default {
         if (path === "/api/manager/customers" && method === "GET") {
           const { page, limit, offset } = pageParams(url);
           const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
-          const where = q
-            ? "WHERE phone LIKE ? OR display_name LIKE ? OR email LIKE ?"
-            : "";
-          const values = q ? [`%${q}%`, `%${q}%`, `%${q}%`] : [];
+          let where = `WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.${assignmentScope}=?)`;
+          const values = [staff.id];
+          if (q) {
+            where += " AND (phone LIKE ? OR display_name LIKE ? OR email LIKE ?)";
+            values.push(`%${q}%`, `%${q}%`, `%${q}%`);
+          }
 
           const result = await env.DB.prepare(`
             SELECT c.id, c.phone, c.display_name, c.email, c.status,
@@ -1384,11 +1966,12 @@ export default {
             FROM subscriptions s
             LEFT JOIN customers c ON c.id=s.customer_id
             LEFT JOIN plans p ON p.id=s.plan_id
+            WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)
             ORDER BY s.created_at DESC
             LIMIT ? OFFSET ?
-          `).bind(limit, offset).all();
+          `).bind(staff.id, limit, offset).all();
 
-          const count = await env.DB.prepare("SELECT COUNT(*) total FROM subscriptions").first();
+          const count = await env.DB.prepare(`SELECT COUNT(*) total FROM subscriptions s WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)`).bind(staff.id).first()
 
           return json({
             success: true,
@@ -1403,8 +1986,8 @@ export default {
           const status = url.searchParams.get("status");
           const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
 
-          let where = "WHERE 1=1";
-          const values = [];
+          let where = `WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)`;
+          const values = [staff.id];
 
           if (status === "open" || status === "closed") {
             where += " AND t.status=?";
@@ -1450,8 +2033,8 @@ export default {
             SELECT t.*, c.phone, c.display_name
             FROM support_tickets t
             LEFT JOIN customers c ON c.id=t.customer_id
-            WHERE t.id=?
-          `).bind(id).first();
+            WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)
+          `).bind(id,staff.id).first();
 
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
 
@@ -1484,24 +2067,50 @@ export default {
           }
 
           const ticket = await env.DB.prepare(`
-            SELECT id, status FROM support_tickets WHERE id=?
-          `).bind(id).first();
+            SELECT id, status FROM support_tickets
+            WHERE id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?)
+          `).bind(id,staff.id).first();
 
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
           if (ticket.status !== "open") return json({ success: false, message: "Ticket is closed" }, 409);
 
-          await env.DB.prepare(`
-            INSERT INTO support_messages
-              (id, ticket_id, sender_type, sender_id, body, created_at)
-            VALUES (?, ?, 'staff', ?, ?, ?)
-          `).bind(crypto.randomUUID(), id, staff.id, message, now()).run();
-
-          await env.DB.prepare(`
-            UPDATE support_tickets SET updated_at=? WHERE id=?
-          `).bind(now(), id).run();
-
-          await writeAudit(env, `MANAGER:${staff.id}`, "TICKET_REPLY", { ticketId: id });
-
+          const messageId = crypto.randomUUID();
+          const timestamp = now();
+          const replyDetail = JSON.stringify({ ticketId: id, messageId });
+          const replyResults = await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO support_messages
+                (id, ticket_id, sender_type, sender_id, body, created_at)
+              SELECT ?, ?, 'staff', ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM support_tickets t
+                WHERE t.id=? AND t.status='open'
+                  AND EXISTS (
+                    SELECT 1 FROM staff_customer_assignments a
+                    WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?
+                  )
+              )
+            `).bind(messageId, id, staff.id, message, timestamp, id, staff.id),
+            env.DB.prepare(`
+              UPDATE support_tickets SET updated_at=?
+              WHERE id=? AND EXISTS (
+                SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?
+              )
+            `).bind(timestamp, id, messageId, id),
+            env.DB.prepare(`
+              INSERT INTO audit (ts, actor, action, detail)
+              SELECT ?, ?, 'TICKET_REPLY', ?
+              WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+            `).bind(timestamp, `MANAGER:${staff.id}`, replyDetail, messageId, id),
+            env.DB.prepare(`
+              INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+              SELECT ?, 'STAFF', ?, 'TICKET_REPLY', ?, ?
+              WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+            `).bind(crypto.randomUUID(), staff.id, replyDetail, timestamp, messageId, id)
+          ]);
+          if (Number(replyResults?.[0]?.meta?.changes || 0) !== 1) {
+            return json({ success: false, message: "تیکت بسته شده یا دیگر در محدوده دسترسی شما نیست" }, 409);
+          }
           return json({ success: true, message: "Reply sent" }, 201);
         }
 
@@ -1517,17 +2126,25 @@ export default {
             return json({ success: false, message: "Status must be open or closed" }, 400);
           }
 
-          const result = await env.DB.prepare(`
-            UPDATE support_tickets SET status=?, updated_at=? WHERE id=?
-          `).bind(body.status, now(), id).run();
-
-          if (!result.meta?.changes) return json({ success: false, message: "Ticket not found" }, 404);
-
-          await writeAudit(env, `MANAGER:${staff.id}`, "TICKET_STATUS_CHANGED", {
-            ticketId: id, status: body.status
-          });
-
-          return json({ success: true, message: "Ticket updated" });
+          const timestamp=now(),actor=`MANAGER:${staff.id}`;
+          const detail=JSON.stringify({ticketId:id,status:body.status});
+          const results=await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE support_tickets SET status=?, updated_at=? WHERE id=?
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?)
+            `).bind(body.status,timestamp,id,staff.id),
+            env.DB.prepare(`
+              INSERT INTO audit(ts,actor,action,detail)
+              SELECT ?,?,'TICKET_STATUS_CHANGED',? WHERE changes()=1
+            `).bind(timestamp,actor,detail),
+            env.DB.prepare(`
+              INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+              SELECT ?,'STAFF',?,'TICKET_STATUS_CHANGED',?,? WHERE changes()=1
+            `).bind(crypto.randomUUID(),staff.id,detail,timestamp)
+          ]);
+          if(Number(results?.[0]?.meta?.changes||0)!==1)
+            return json({success:false,message:"Ticket not found"},404);
+          return json({success:true,message:"Ticket updated"});
         }
 
         // Reports
@@ -1536,29 +2153,35 @@ export default {
             env.DB.prepare(`
               SELECT date(paid_at,'unixepoch') day,
                 SUM(amount_minor) revenue, COUNT(*) orders
-              FROM orders
-              WHERE status='paid' AND paid_at IS NOT NULL
-                AND paid_at >= unixepoch('now','-30 days')
-              GROUP BY date(paid_at,'unixepoch')
+              FROM orders o
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL
+                AND o.paid_at >= unixepoch('now','-30 days')
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
+              GROUP BY date(o.paid_at,'unixepoch')
               ORDER BY day ASC
-            `).all(),
+            `).bind(staff.id).all(),
             env.DB.prepare(`
               SELECT strftime('%Y-%m',paid_at,'unixepoch') month,
                 SUM(amount_minor) revenue, COUNT(*) orders
-              FROM orders
-              WHERE status='paid' AND paid_at IS NOT NULL
-                AND paid_at >= unixepoch('now','-12 months')
-              GROUP BY strftime('%Y-%m',paid_at,'unixepoch')
+              FROM orders o
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL
+                AND o.paid_at >= unixepoch('now','-12 months')
+                AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
+              GROUP BY strftime('%Y-%m',o.paid_at,'unixepoch')
               ORDER BY month ASC
-            `).all(),
+            `).bind(staff.id).all(),
             env.DB.prepare(`
-              SELECT status, COUNT(*) total
-              FROM orders GROUP BY status
-            `).all(),
+              SELECT o.status, COUNT(*) total
+              FROM orders o
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
+              GROUP BY o.status
+            `).bind(staff.id).all(),
             env.DB.prepare(`
-              SELECT status, COUNT(*) total
-              FROM support_tickets GROUP BY status
-            `).all()
+              SELECT t.status, COUNT(*) total
+              FROM support_tickets t
+              WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)
+              GROUP BY t.status
+            `).bind(staff.id).all()
           ]);
 
           return json({
@@ -1578,29 +2201,722 @@ export default {
       }
     }
 
-    // OWNER-ONLY ROUTES
-    const ownerRoutes = [
-      "/api/owner/overview",
-      "/api/owner/staff",
-      "/api/owner/managers",
-      "/api/owner/audit",
-      "/api/owner/plans"
-    ];
-
-    const isOwnerRoute =
-      ownerRoutes.includes(path) ||
-      path.startsWith("/api/owner/staff/") ||
-      path.startsWith("/api/owner/plans/");
+    // OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.
+    // Every Owner API route in this section is protected by the same session gate.
+    // Keep the allowlist approach out of this boundary: newly added Owner endpoints
+    // must not become public merely because their path was omitted from a list.
+    const isOwnerRoute = path.startsWith("/api/owner/");
 
     if (isOwnerRoute) {
       const session = await ownerAuth(request, env);
       if (!session) return json({ success: false, message: "Owner login required" }, 401);
     }
 
+    // OWNER FINANCIAL REPORT: database-recorded amounts only; no external settlement claim.
+    if (path === "/api/owner/finance" && method === "GET") {
+      const fromDate = url.searchParams.get("from") || "";
+      const toDate = url.searchParams.get("to") || "";
+      const parseDate = value => {
+        if (!value) return null;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+        const timestamp = Date.parse(value + "T00:00:00.000Z");
+        if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) return NaN;
+        return Math.floor(timestamp / 1000);
+      };
+      const fromTs = parseDate(fromDate);
+      const toStart = parseDate(toDate);
+      if (Number.isNaN(fromTs) || Number.isNaN(toStart) || (fromTs !== null && toStart !== null && fromTs > toStart)) {
+        return json({ success: false, message: "بازه تاریخ معتبر نیست" }, 400);
+      }
+      const toExclusive = toStart === null ? null : toStart + 86400;
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_cost_rates (
+          id TEXT PRIMARY KEY,
+          cost_per_gb_minor INTEGER NOT NULL CHECK(cost_per_gb_minor > 0),
+          effective_from INTEGER NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_cost_rates_effective ON owner_cost_rates(effective_from DESC)`).run();
+        const [orders, discounts, expenses, planSales, customerSales] = await Promise.all([
+          env.DB.prepare(`
+            SELECT
+              COUNT(*) AS total_orders,
+              SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending_orders,
+              SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled_orders,
+              SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed_orders,
+              SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END) AS refunded_marked_orders,
+              SUM(CASE WHEN status='paid' AND paid_at IS NOT NULL THEN 1 ELSE 0 END) AS paid_orders,
+              SUM(CASE WHEN status='paid' AND paid_at IS NULL THEN 1 ELSE 0 END) AS paid_missing_timestamp_orders,
+              COALESCE(SUM(CASE WHEN status='pending' THEN amount_minor ELSE 0 END),0) AS pending_amount,
+              COALESCE(SUM(CASE WHEN status='cancelled' THEN amount_minor ELSE 0 END),0) AS cancelled_amount,
+              COALESCE(SUM(CASE WHEN status='failed' THEN amount_minor ELSE 0 END),0) AS failed_amount,
+              COALESCE(SUM(CASE WHEN status='refunded' THEN amount_minor ELSE 0 END),0) AS refunded_marked_amount,
+              COALESCE(SUM(CASE WHEN status='paid' AND paid_at IS NOT NULL THEN amount_minor ELSE 0 END),0) AS paid_amount
+            FROM orders
+            WHERE currency='TOMAN'
+              AND (
+                (status='paid' AND paid_at IS NOT NULL
+                  AND (? IS NULL OR paid_at>=?) AND (? IS NULL OR paid_at<?))
+                OR
+                ((status!='paid' OR paid_at IS NULL)
+                  AND (? IS NULL OR created_at>=?) AND (? IS NULL OR created_at<?))
+              )
+          `).bind(fromTs, fromTs, toExclusive, toExclusive, fromTs, fromTs, toExclusive, toExclusive).first(),
+          env.DB.prepare(`
+            SELECT COUNT(*) AS redemption_count,
+              COALESCE(SUM(discount_amount_minor),0) AS discount_amount
+            FROM discount_redemptions
+            WHERE (? IS NULL OR created_at>=?) AND (? IS NULL OR created_at<?)
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).first(),
+          env.DB.prepare(`
+            SELECT COUNT(*) AS expense_count, COALESCE(SUM(amount_minor),0) AS expense_amount
+            FROM owner_expenses
+            WHERE deleted_at IS NULL AND currency='TOMAN'
+              AND (? IS NULL OR expense_date>=?) AND (? IS NULL OR expense_date<?)
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).first(),
+          env.DB.prepare(`
+            WITH paid_lines AS (
+              SELECT o.id AS order_id,
+                COALESCE(gi.plan_id,o.plan_id) AS plan_id,
+                COALESCE(gi.plan_title,p.title,'پلن حذف‌شده') AS plan_title,
+                COALESCE(gi.quantity,1) AS quantity,
+                COALESCE(gi.line_total,o.amount_minor) AS revenue_minor,
+                COALESCE(p.quota_bytes,0) AS quota_bytes,
+                cr.cost_per_gb_minor
+              FROM orders o
+              LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
+              LEFT JOIN plans p ON p.id=COALESCE(gi.plan_id,o.plan_id)
+              LEFT JOIN owner_cost_rates cr ON cr.id=(
+                SELECT r.id FROM owner_cost_rates r
+                WHERE r.effective_from<=o.paid_at
+                ORDER BY r.effective_from DESC LIMIT 1
+              )
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
+                AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
+            )
+            SELECT plan_id,plan_title,COUNT(DISTINCT order_id) AS paid_orders,
+              SUM(quantity) AS units_sold,SUM(revenue_minor) AS revenue_minor,
+              SUM(quantity*quota_bytes) AS quota_bytes_sold,
+              COALESCE(SUM(CASE WHEN cost_per_gb_minor IS NOT NULL
+                THEN CAST(ROUND(quantity*quota_bytes/1073741824.0*cost_per_gb_minor) AS INTEGER) ELSE 0 END),0) AS estimated_traffic_cost_minor,
+              COALESCE(SUM(CASE WHEN cost_per_gb_minor IS NOT NULL THEN revenue_minor ELSE 0 END),0) AS cost_covered_revenue_minor,
+              SUM(CASE WHEN cost_per_gb_minor IS NULL THEN 1 ELSE 0 END) AS orders_without_cost_rate
+            FROM paid_lines
+            GROUP BY plan_id,plan_title
+            ORDER BY revenue_minor DESC,units_sold DESC LIMIT 100
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).all(),
+          env.DB.prepare(`
+            WITH paid_lines AS (
+              SELECT o.id AS order_id,o.customer_id,
+                COALESCE(gi.line_total,o.amount_minor) AS revenue_minor,
+                COALESCE(gi.quantity,1) AS quantity,
+                COALESCE(p.quota_bytes,0) AS quota_bytes,
+                cr.cost_per_gb_minor
+              FROM orders o
+              LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
+              LEFT JOIN plans p ON p.id=COALESCE(gi.plan_id,o.plan_id)
+              LEFT JOIN owner_cost_rates cr ON cr.id=(
+                SELECT r.id FROM owner_cost_rates r
+                WHERE r.effective_from<=o.paid_at
+                ORDER BY r.effective_from DESC LIMIT 1
+              )
+              WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
+                AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
+            )
+            SELECT c.id AS customer_id,c.email,c.display_name,
+              COUNT(DISTINCT paid_lines.order_id) AS paid_orders,
+              SUM(paid_lines.revenue_minor) AS revenue_minor,
+              COALESCE(SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NOT NULL
+                THEN CAST(ROUND(paid_lines.quantity*paid_lines.quota_bytes/1073741824.0*paid_lines.cost_per_gb_minor) AS INTEGER) ELSE 0 END),0) AS estimated_traffic_cost_minor,
+              COALESCE(SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NOT NULL THEN paid_lines.revenue_minor ELSE 0 END),0) AS cost_covered_revenue_minor,
+              SUM(CASE WHEN paid_lines.cost_per_gb_minor IS NULL THEN 1 ELSE 0 END) AS orders_without_cost_rate
+            FROM paid_lines
+            JOIN customers c ON c.id=paid_lines.customer_id
+            GROUP BY c.id,c.email,c.display_name
+            ORDER BY revenue_minor DESC LIMIT 100
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).all()
+        ]);
+        const paidAmount = Number(orders?.paid_amount || 0);
+        return json({
+          success: true,
+          currency: "TOMAN",
+          range: { from: fromDate || null, to: toDate || null },
+          orders: orders || {},
+          discounts: discounts || {},
+          expenses: expenses || {},
+          salesByPlan: planSales.results || [],
+          salesByCustomer: customerSales.results || [],
+          recorded: {
+            paidOrderAmountExcludingRefundMarkedStatus: paidAmount,
+            operatingProfitBeforeUnrecordedCosts: paidAmount - Number(expenses?.expense_amount || 0)
+          },
+          refundEvidence: "order_status_only",
+          paymentProviderSettlementVerified: false,
+          note: "مبالغ از رکوردهای داخلی سفارش و تخفیف خوانده شده‌اند؛ وضعیت refunded فقط علامت ثبت‌شده در سفارش است و تأیید بازگشت وجه از بانک یا درگاه محسوب نمی‌شود."
+        });
+      } catch (error) {
+        console.error("Owner financial report:", error);
+        return json({ success: false, message: "گزارش مالی دریافت نشد" }, 500);
+      }
+    }
+
+    // OWNER COST-RATE HISTORY: effective-dated per-GB acquisition cost, retained for historical reports.
+    if (path === "/api/owner/cost-rates" && method === "GET") {
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_cost_rates (
+          id TEXT PRIMARY KEY,
+          cost_per_gb_minor INTEGER NOT NULL CHECK(cost_per_gb_minor > 0),
+          effective_from INTEGER NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_cost_rates_effective ON owner_cost_rates(effective_from DESC)`).run();
+        const result = await env.DB.prepare(`
+          SELECT id,cost_per_gb_minor,effective_from,created_at
+          FROM owner_cost_rates ORDER BY effective_from DESC LIMIT 100
+        `).all();
+        return json({success:true,rates:result.results||[]});
+      } catch(error) {
+        console.error("Owner cost-rate history:",error);
+        return json({success:false,message:"دریافت نرخ هزینه انجام نشد"},500);
+      }
+    }
+
+    if (path === "/api/owner/cost-rates" && method === "POST") {
+      if (!sameOrigin(request)) return json({success:false,message:"درخواست نامعتبر است"},403);
+      const body=await readJson(request);
+      if(!body) return json({success:false,message:"اطلاعات نامعتبر است"},400);
+      const amount=Number(body.cost_per_gb_minor);
+      const dateText=String(body.effective_date||"");
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>9000000000000) return json({success:false,message:"هزینه هر گیگابایت باید عدد صحیح مثبت به تومان باشد"},400);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return json({success:false,message:"تاریخ شروع اعتبار معتبر نیست"},400);
+      const dateMs=Date.parse(dateText+"T00:00:00.000Z");
+      if(!Number.isFinite(dateMs)||new Date(dateMs).toISOString().slice(0,10)!==dateText) return json({success:false,message:"تاریخ شروع اعتبار معتبر نیست"},400);
+      const timestamp=now(),id=crypto.randomUUID(),effectiveFrom=Math.floor(dateMs/1000);
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_cost_rates (
+          id TEXT PRIMARY KEY,
+          cost_per_gb_minor INTEGER NOT NULL CHECK(cost_per_gb_minor > 0),
+          effective_from INTEGER NOT NULL UNIQUE,
+          created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`).run();
+        const result=await env.DB.batch([
+          env.DB.prepare(`INSERT INTO owner_cost_rates(id,cost_per_gb_minor,effective_from,created_by,created_at) VALUES(?,?,?,'OWNER',?)`).bind(id,amount,effectiveFrom,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)").bind(timestamp,"OWNER","COST_RATE_CREATED",JSON.stringify({id,cost_per_gb_minor:amount,effective_from:effectiveFrom})),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','COST_RATE_CREATED',?,?)").bind(crypto.randomUUID(),JSON.stringify({id,cost_per_gb_minor:amount,effective_from:effectiveFrom}),timestamp)
+        ]);
+        if(Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"ثبت نرخ هزینه انجام نشد"},409);
+        return json({success:true,id,message:"نرخ هزینه با تاریخ اعتبار ثبت شد"});
+      } catch(error) {
+        console.error("Owner cost-rate create:",error);
+        if(String(error.message||"").includes("UNIQUE")) return json({success:false,message:"برای این تاریخ قبلاً نرخ ثبت شده است"},409);
+        return json({success:false,message:"ثبت نرخ هزینه انجام نشد"},500);
+      }
+    }
+
+    // OWNER EXPENSE LEDGER: owner-only CRUD with soft deletion and audit trail.
+    if (path === "/api/owner/expenses" && method === "GET") {
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
+        const result = await env.DB.prepare(`
+          SELECT id,category,description,amount_minor,currency,expense_date,created_at,updated_at
+          FROM owner_expenses WHERE deleted_at IS NULL
+          ORDER BY expense_date DESC,created_at DESC LIMIT 300
+        `).all();
+        return json({success:true,expenses:result.results||[]});
+      } catch(error) {
+        console.error("Owner expense list:",error);
+        return json({success:false,message:"دریافت دفتر هزینه‌ها انجام نشد"},500);
+      }
+    }
+
+    if (path === "/api/owner/expenses" && (method === "POST" || method === "PATCH")) {
+      if (!sameOrigin(request)) return json({success:false,message:"درخواست نامعتبر است"},403);
+      const body=await readJson(request);
+      if(!body) return json({success:false,message:"اطلاعات نامعتبر است"},400);
+      const categories=["seller_panel","server","traffic","gateway_fee","marketing","other"];
+      const category=String(body.category||"");
+      const description=String(body.description||"").trim().slice(0,240);
+      const amount=Number(body.amount_minor);
+      const dateText=String(body.expense_date||"");
+      if(!categories.includes(category)) return json({success:false,message:"دسته‌بندی هزینه معتبر نیست"},400);
+      if(!description) return json({success:false,message:"شرح هزینه را وارد کن"},400);
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>9000000000000) return json({success:false,message:"مبلغ باید عدد صحیح مثبت به تومان باشد"},400);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return json({success:false,message:"تاریخ هزینه معتبر نیست"},400);
+      const dateMs=Date.parse(dateText+"T00:00:00.000Z");
+      if(!Number.isFinite(dateMs)||new Date(dateMs).toISOString().slice(0,10)!==dateText) return json({success:false,message:"تاریخ هزینه معتبر نیست"},400);
+      const expenseDate=Math.floor(dateMs/1000),timestamp=now(),detail={category,amount_minor:amount};
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
+        await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_expenses_date ON owner_expenses(expense_date, deleted_at)`).run();
+        const id=method==="POST"?crypto.randomUUID():String(body.id||"");
+        if(method==="PATCH"&&!id) return json({success:false,message:"شناسه هزینه نامعتبر است"},400);
+        const statements=method==="POST"?[
+          env.DB.prepare(`INSERT INTO owner_expenses(id,category,description,amount_minor,currency,expense_date,created_by,created_at,updated_at,deleted_at) VALUES(?,?,?,?,'TOMAN',?,'OWNER',?,?,NULL)`).bind(id,category,description,amount,expenseDate,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)").bind(timestamp,"OWNER","EXPENSE_CREATED",JSON.stringify({...detail,id})),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','EXPENSE_CREATED',?,?)").bind(crypto.randomUUID(),JSON.stringify({...detail,id}),timestamp)
+        ]:[
+          env.DB.prepare(`UPDATE owner_expenses SET category=?,description=?,amount_minor=?,expense_date=?,updated_at=? WHERE id=? AND deleted_at IS NULL`).bind(category,description,amount,expenseDate,timestamp,id),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,?,?,? WHERE changes()=1").bind(timestamp,"OWNER","EXPENSE_UPDATED",JSON.stringify({...detail,id})),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_UPDATED',?,? WHERE changes()=1").bind(crypto.randomUUID(),JSON.stringify({...detail,id}),timestamp)
+        ];
+        const result=await env.DB.batch(statements);
+        if(method==="PATCH"&&Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"هزینه پیدا نشد یا تغییر کرده است"},404);
+        return json({success:true,id,message:method==="POST"?"هزینه ثبت شد":"هزینه ویرایش شد"},method==="POST"?201:200);
+      } catch(error) {
+        console.error("Owner expense save:",error);
+        return json({success:false,message:"ذخیره هزینه انجام نشد"},500);
+      }
+    }
+
+    if (path === "/api/owner/expenses" && method === "DELETE") {
+      if (!sameOrigin(request)) return json({success:false,message:"درخواست نامعتبر است"},403);
+      const body=await readJson(request),id=String(body?.id||"");
+      if(!id) return json({success:false,message:"شناسه هزینه نامعتبر است"},400);
+      const timestamp=now(),detail=JSON.stringify({id});
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS owner_expenses (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, description TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+          currency TEXT NOT NULL DEFAULT 'TOMAN' CHECK(currency = 'TOMAN'),
+          expense_date INTEGER NOT NULL, created_by TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+        )`).run();
+        const result=await env.DB.batch([
+          env.DB.prepare("UPDATE owner_expenses SET deleted_at=?,updated_at=? WHERE id=? AND deleted_at IS NULL").bind(timestamp,timestamp,id),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,?,?,? WHERE changes()=1").bind(timestamp,"OWNER","EXPENSE_ARCHIVED",detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','EXPENSE_ARCHIVED',?,? WHERE changes()=1").bind(crypto.randomUUID(),detail,timestamp)
+        ]);
+        if(Number(result?.[0]?.meta?.changes||0)!==1) return json({success:false,message:"هزینه پیدا نشد یا قبلاً حذف شده است"},404);
+        return json({success:true,message:"هزینه از دفتر فعال بایگانی شد"});
+      } catch(error) {
+        console.error("Owner expense archive:",error);
+        return json({success:false,message:"بایگانی هزینه انجام نشد"},500);
+      }
+    }
+
+    // OWNER SUPPORT TICKET COMMAND CENTER
+    if (path === "/api/owner/tickets" && method === "GET") {
+      try {
+        const { limit, offset } = pageParams(url);
+        const status = String(url.searchParams.get("status") || "").trim();
+        const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+        const where = [];
+        const values = [];
+        if (status && ["open", "closed"].includes(status)) {
+          where.push("t.status = ?");
+          values.push(status);
+        }
+        if (q) {
+          where.push("(t.id LIKE ? OR t.subject LIKE ? OR c.email LIKE ? OR c.display_name LIKE ?)");
+          const term = "%" + q + "%";
+          values.push(term, term, term, term);
+        }
+        const clause = where.length ? "WHERE " + where.join(" AND ") : "";
+        const [rows, count] = await Promise.all([
+          env.DB.prepare(`
+            SELECT t.id, t.customer_id, t.subject, t.category, t.status,
+              t.created_at, t.updated_at, c.email AS customer_email,
+              c.display_name AS customer_name,
+              (SELECT COUNT(*) FROM support_messages m WHERE m.ticket_id=t.id) AS message_count,
+              (SELECT MAX(created_at) FROM support_messages m WHERE m.ticket_id=t.id) AS last_message_at
+            FROM support_tickets t
+            LEFT JOIN customers c ON c.id=t.customer_id
+            ${clause}
+            ORDER BY CASE WHEN t.status='open' THEN 0 ELSE 1 END, t.updated_at DESC
+            LIMIT ? OFFSET ?
+          `).bind(...values, limit, offset).all(),
+          env.DB.prepare(`
+            SELECT COUNT(*) AS total FROM support_tickets t
+            LEFT JOIN customers c ON c.id=t.customer_id
+            ${clause}
+          `).bind(...values).first()
+        ]);
+        return json({ success: true, tickets: rows.results || [], total: Number(count?.total || 0), limit, offset });
+      } catch (error) {
+        console.error("Owner ticket list:", error);
+        return json({ success: false, message: "فهرست تیکت‌ها دریافت نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/tickets/") && path.endsWith("/messages") && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      let ticketId;
+      try { ticketId = decodeURIComponent(path.slice("/api/owner/tickets/".length, -"/messages".length)); }
+      catch { return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400); }
+      if (!ticketId || ticketId.includes("/")) return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
+      const body = await readJson(request);
+      const message = typeof body?.body === "string" ? body.body.trim() : "";
+      if (!message || message.length > 5000) return json({ success: false, message: "متن پاسخ باید بین ۱ تا ۵۰۰۰ کاراکتر باشد" }, 400);
+      try {
+        const ticket = await env.DB.prepare("SELECT id, status FROM support_tickets WHERE id=?").bind(ticketId).first();
+        if (!ticket) return json({ success: false, message: "تیکت پیدا نشد" }, 404);
+        if (ticket.status !== "open") return json({ success: false, message: "ابتدا تیکت را باز کنید تا پاسخ ارسال شود" }, 409);
+        const timestamp = now(), messageId = crypto.randomUUID();
+        const detail = { ticketId, messageId };
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO support_messages (id, ticket_id, sender_type, sender_id, body, created_at)
+            SELECT ?, id, 'staff', 'OWNER', ?, ?
+            FROM support_tickets WHERE id=? AND status='open'
+          `).bind(messageId, message, timestamp, ticketId),
+          env.DB.prepare(`
+            UPDATE support_tickets SET updated_at=?
+            WHERE id=? AND status='open'
+              AND EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, ticketId, messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'OWNER_TICKET_REPLY', ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(timestamp, JSON.stringify(detail), messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_TICKET_REPLY', ?, ?
+            WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
+          `).bind(crypto.randomUUID(), JSON.stringify(detail), timestamp, messageId, ticketId)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت تیکت تغییر کرده؛ دوباره بارگذاری کن" }, 409);
+        return json({ success: true, message: "پاسخ مالک ارسال شد", sentMessage: {
+          id: messageId, ticket_id: ticketId, sender_type: "staff", sender_id: "OWNER",
+          body: message, created_at: timestamp
+        } }, 201);
+      } catch (error) {
+        console.error("Owner ticket reply:", error);
+        return json({ success: false, message: "ارسال پاسخ انجام نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/tickets/") && method === "GET" && !path.endsWith("/messages")) {
+      let ticketId;
+      try { ticketId = decodeURIComponent(path.slice("/api/owner/tickets/".length)); }
+      catch { return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400); }
+      if (!ticketId || ticketId.includes("/")) return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
+      try {
+        const ticket = await env.DB.prepare(`
+          SELECT t.*, c.email AS customer_email, c.display_name AS customer_name
+          FROM support_tickets t LEFT JOIN customers c ON c.id=t.customer_id
+          WHERE t.id=?
+        `).bind(ticketId).first();
+        if (!ticket) return json({ success: false, message: "تیکت پیدا نشد" }, 404);
+        const messages = await env.DB.prepare(`
+          SELECT id, ticket_id, sender_type, sender_id, body, created_at
+          FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC
+        `).bind(ticketId).all();
+        return json({ success: true, ticket, messages: messages.results || [] });
+      } catch (error) {
+        console.error("Owner ticket detail:", error);
+        return json({ success: false, message: "جزئیات تیکت دریافت نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/tickets/") && method === "PATCH" && !path.endsWith("/messages")) {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      let ticketId;
+      try { ticketId = decodeURIComponent(path.slice("/api/owner/tickets/".length)); }
+      catch { return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400); }
+      if (!ticketId || ticketId.includes("/")) return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
+      const body = await readJson(request);
+      if (!body || !["open", "closed"].includes(body.status))
+        return json({ success: false, message: "وضعیت تیکت باید باز یا بسته باشد" }, 400);
+      try {
+        const ticket = await env.DB.prepare("SELECT id, status FROM support_tickets WHERE id=?").bind(ticketId).first();
+        if (!ticket) return json({ success: false, message: "تیکت پیدا نشد" }, 404);
+        if (ticket.status === body.status)
+          return json({ success: true, unchanged: true, message: "وضعیت تیکت از قبل همین است" });
+        const timestamp = now(), detail = { ticketId, oldStatus: ticket.status, status: body.status };
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE support_tickets SET status=?, updated_at=? WHERE id=? AND status=?")
+            .bind(body.status, timestamp, ticketId, ticket.status),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'OWNER_TICKET_STATUS_CHANGED', ?
+            WHERE EXISTS (SELECT 1 FROM support_tickets WHERE id=? AND status=?)
+          `).bind(timestamp, JSON.stringify(detail), ticketId, body.status),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_TICKET_STATUS_CHANGED', ?, ?
+            WHERE EXISTS (SELECT 1 FROM support_tickets WHERE id=? AND status=?)
+          `).bind(crypto.randomUUID(), JSON.stringify(detail), timestamp, ticketId, body.status)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت تیکت هم‌زمان تغییر کرده؛ دوباره تلاش کن" }, 409);
+        return json({ success: true, message: body.status === "closed" ? "تیکت بسته شد" : "تیکت دوباره باز شد" });
+      } catch (error) {
+        console.error("Owner ticket status:", error);
+        return json({ success: false, message: "تغییر وضعیت تیکت انجام نشد" }, 500);
+      }
+    }
+
+    if (path === "/api/owner/settings" && method === "GET") {
+      try {
+        const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings ORDER BY setting_key").all();
+        const settings = {};
+        for (const row of rows.results || []) settings[row.setting_key] = row.setting_value;
+        return json({ success: true, settings });
+      } catch (error) { console.error("Owner settings read:", error); return json({ success: false, message: "تنظیمات بارگذاری نشد" }, 500); }
+    }
+    if (path === "/api/owner/settings" && method === "PUT") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      const body = await readJson(request);
+      if (!body || !body.settings || typeof body.settings !== "object" || Array.isArray(body.settings)) return json({ success: false, message: "تنظیمات ارسالی معتبر نیست" }, 400);
+      const allowed = new Set(["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_badge","hero_title","hero_subtitle","hero_cta_text","hero_cta_link","hero_secondary_text","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
+      const entries = Object.entries(body.settings);
+      const booleanKeys = new Set(["announcement_enabled","promo_enabled","maintenance_mode","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);
+      if (!entries.length || entries.some(([key,value]) =>
+        !allowed.has(key) || typeof value !== "string" || value.length > 2000 ||
+        (booleanKeys.has(key) && !["true","false"].includes(value)) ||
+        (key === "site_title" && value.length > 120) ||
+        (key === "hero_title" && value.length > 180) ||
+        (key === "hero_subtitle" && value.length > 1000) ||
+        (key === "announcement_text" && value.length > 300) ||
+        (key === "promo_text" && value.length > 300) ||
+        (key === "maintenance_message" && value.length > 1000) ||
+        (key === "hero_badge" && value.length > 80) ||
+        (key === "hero_cta_text" && value.length > 80) ||
+        (key === "hero_secondary_text" && value.length > 80) ||
+        ((key === "promo_link" || key === "hero_cta_link") && value.length > 500) ||
+        ((key === "promo_link" || key === "hero_cta_link") && value !== "" && !/^(#|customer\.html(?:[?#]|$)|https:\/\/[^\s]+)$/i.test(value))
+      )) return json({ success: false, message: "یکی از تنظیمات نامعتبر است" }, 400);
+      try {
+        const timestamp = now();
+        const statements = entries.map(([key,value]) => env.DB.prepare("INSERT INTO site_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, 'OWNER', ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value, updated_by=excluded.updated_by, updated_at=excluded.updated_at").bind(key,value,timestamp));
+        await env.DB.batch(statements);
+        await writeAudit(env, "OWNER", "SITE_SETTINGS_UPDATED", { keys: entries.map(([key]) => key) });
+        return json({ success: true, updated: entries.map(([key]) => key) });
+      } catch (error) { console.error("Owner settings save:", error); return json({ success: false, message: "ذخیره تنظیمات انجام نشد" }, 500); }
+    }
+
+    // OWNER SECURITY CENTER
+    if (path === "/api/owner/security" && method === "GET") {
+      try {
+        const events = await env.DB.prepare("SELECT id, actor_type, actor_id, event_type, ip_address, detail, created_at FROM security_events ORDER BY created_at DESC LIMIT 100").all();
+        const staffSessions = await env.DB.prepare(`
+          SELECT a.id AS staff_id, a.email, a.role,
+            COUNT(CASE WHEN s.revoked=0 AND s.expires_at>? THEN 1 END) AS active_sessions,
+            MAX(s.created_at) AS latest_login
+          FROM staff_accounts a LEFT JOIN staff_sessions s ON s.staff_id=a.id
+          GROUP BY a.id, a.email, a.role ORDER BY a.role, a.email
+        `).bind(now()).all();
+        const currentToken = getCookie(request, "jb_owner");
+        const currentHash = currentToken ? await tokenHash(currentToken) : "";
+        const ownerSessions = await env.DB.prepare("SELECT id, created_at, expires_at FROM owner_sessions WHERE token_hash<>? AND expires_at>? ORDER BY created_at DESC").bind(currentHash, now()).all();
+        return json({ success: true, events: events.results || [], staff: staffSessions.results || [], ownerSessions: ownerSessions.results || [] });
+      } catch (error) {
+        console.error("Owner security center:", error);
+        return json({ success: false, message: "اطلاعات امنیتی دریافت نشد" }, 500);
+      }
+    }
+
+    if (path === "/api/owner/security" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      const body = await readJson(request);
+      if (!body || typeof body.action !== "string") return json({ success: false, message: "درخواست نامعتبر است" }, 400);
+      const timestamp = now();
+      try {
+        if (body.action === "revoke_staff_sessions") {
+          const staffId = String(body.staffId || "").trim();
+          if (!staffId || staffId.length > 128) return json({ success: false, message: "شناسه کارمند معتبر نیست" }, 400);
+          const staff = await env.DB.prepare("SELECT id, email, role FROM staff_accounts WHERE id=?").bind(staffId).first();
+          if (!staff) return json({ success: false, message: "کارمند پیدا نشد" }, 404);
+          const detail = { staffId, email: staff.email, role: staff.role };
+          const results = await env.DB.batch([
+            env.DB.prepare("UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND revoked=0").bind(staffId),
+            env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)")
+              .bind(timestamp, "OWNER", "STAFF_SESSIONS_REVOKED", JSON.stringify(detail)),
+            env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','STAFF_SESSIONS_REVOKED',?,?)")
+              .bind(crypto.randomUUID(), JSON.stringify(detail), timestamp)
+          ]);
+          const count = Number(results?.[0]?.meta?.changes || 0);
+          return json({ success: true, revoked: count, message: "نشست‌های کارمند لغو شد" });
+        }
+        if (body.action === "revoke_other_owner_sessions") {
+          const token = getCookie(request, "jb_owner");
+          if (!token) return json({ success: false, message: "نشست مالک پیدا نشد" }, 401);
+          const currentHash = await tokenHash(token);
+          const results = await env.DB.batch([
+            env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash<>?").bind(currentHash),
+            env.DB.prepare("INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)")
+              .bind(timestamp, "OWNER", "OTHER_OWNER_SESSIONS_REVOKED", JSON.stringify({ action: "revoke_other_owner_sessions" })),
+            env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','OTHER_OWNER_SESSIONS_REVOKED',?,?)")
+              .bind(crypto.randomUUID(), JSON.stringify({ action: "revoke_other_owner_sessions" }), timestamp)
+          ]);
+          const count = Number(results?.[0]?.meta?.changes || 0);
+          return json({ success: true, revoked: count, message: "نشست‌های دیگر مالک لغو شد؛ نشست فعلی فعال ماند" });
+        }
+        return json({ success: false, message: "عملیات امنیتی ناشناخته است" }, 400);
+      } catch (error) {
+        console.error("Owner security action:", error);
+        return json({ success: false, message: "عملیات امنیتی انجام نشد" }, 500);
+      }
+    }
+
+    // OWNER DISCOUNTS: CRUD, eligibility rules and live usage reporting.
+    if (path === "/api/owner/discounts" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT d.*,
+            (SELECT COUNT(*) FROM discount_redemptions r WHERE r.discount_id=d.id) AS redemption_rows,
+            (SELECT COALESCE(SUM(r.discount_amount_minor),0) FROM discount_redemptions r WHERE r.discount_id=d.id) AS total_discount_minor
+          FROM discount_codes d
+          ORDER BY d.created_at DESC
+          LIMIT 200
+        `).all();
+        const discounts = [];
+        for (const item of (result.results || [])) {
+          const [plans, customers] = await Promise.all([
+            env.DB.prepare("SELECT plan_id FROM discount_plan_rules WHERE discount_id=?").bind(item.id).all(),
+            env.DB.prepare("SELECT customer_id FROM discount_customer_rules WHERE discount_id=?").bind(item.id).all()
+          ]);
+          discounts.push({
+            ...item,
+            plan_ids: (plans.results || []).map(x => x.plan_id),
+            customer_ids: (customers.results || []).map(x => x.customer_id)
+          });
+        }
+        return json({ success: true, discounts });
+      } catch (error) {
+        console.error("Owner discounts:", error);
+        return json({ success: false, message: "دریافت تخفیف‌ها انجام نشد" }, 500);
+      }
+    }
+
+    if (path === "/api/owner/discounts" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "اطلاعات نامعتبر است" }, 400);
+
+      const code = String(body.code || "").trim().toUpperCase();
+      const discountType = String(body.discount_type || "");
+      const discountValue = Number(body.discount_value);
+      const minOrder = Number(body.min_order_minor ?? 0);
+      const maxDiscount = body.max_discount_minor === "" || body.max_discount_minor == null
+        ? null : Number(body.max_discount_minor);
+      const maxUses = body.max_uses === "" || body.max_uses == null ? null : Number(body.max_uses);
+      const perCustomer = body.per_customer_limit === "" || body.per_customer_limit == null
+        ? null : Number(body.per_customer_limit);
+      const startsAt = body.starts_at === "" || body.starts_at == null ? null : Number(body.starts_at);
+      const expiresAt = body.expires_at === "" || body.expires_at == null ? null : Number(body.expires_at);
+      const appliesToAll = body.applies_to_all === false || body.applies_to_all === 0 ? 0 : 1;
+      const planIds = Array.isArray(body.plan_ids) ? [...new Set(body.plan_ids.map(x => String(x).trim()).filter(Boolean))] : [];
+      const customerIds = Array.isArray(body.customer_ids) ? [...new Set(body.customer_ids.map(x => String(x).trim()).filter(Boolean))] : [];
+
+      if (!/^[A-Z0-9_-]{3,32}$/.test(code))
+        return json({ success: false, message: "کد تخفیف باید ۳ تا ۳۲ کاراکتر و شامل حروف انگلیسی، عدد یا خط تیره باشد" }, 400);
+      if (!["percent", "fixed"].includes(discountType) || !Number.isSafeInteger(discountValue) || discountValue <= 0 ||
+          (discountType === "percent" && discountValue > 100) || (discountType === "fixed" && discountValue > 1000000000))
+        return json({ success: false, message: "نوع یا مقدار تخفیف معتبر نیست" }, 400);
+      if (!Number.isSafeInteger(minOrder) || minOrder < 0 ||
+          (maxDiscount !== null && (!Number.isSafeInteger(maxDiscount) || maxDiscount <= 0)) ||
+          (maxUses !== null && (!Number.isSafeInteger(maxUses) || maxUses <= 0)) ||
+          (perCustomer !== null && (!Number.isSafeInteger(perCustomer) || perCustomer <= 0)) ||
+          (startsAt !== null && (!Number.isSafeInteger(startsAt) || startsAt <= 0)) ||
+          (expiresAt !== null && (!Number.isSafeInteger(expiresAt) || expiresAt <= 0)) ||
+          (startsAt !== null && expiresAt !== null && expiresAt <= startsAt))
+        return json({ success: false, message: "محدودیت‌ها یا بازه زمانی تخفیف معتبر نیست" }, 400);
+      if (!appliesToAll && planIds.length === 0)
+        return json({ success: false, message: "برای تخفیف انتخابی، حداقل یک پلن انتخاب کن" }, 400);
+
+      try {
+        const id = crypto.randomUUID();
+        const timestamp = now();
+        const statements = [env.DB.prepare(`
+          INSERT INTO discount_codes
+            (id, code, discount_type, discount_value, min_order_minor, max_discount_minor,
+             max_uses, per_customer_limit, usage_count, starts_at, expires_at,
+             applies_to_all, is_active, created_by, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 1, 'OWNER', ?, ?)
+        `).bind(id, code, discountType, discountValue, minOrder, maxDiscount,
+          maxUses, perCustomer, startsAt, expiresAt, appliesToAll, timestamp, timestamp)];
+
+        for (const planId of planIds) {
+          statements.push(env.DB.prepare(
+            "INSERT INTO discount_plan_rules (discount_id, plan_id) VALUES (?, ?)"
+          ).bind(id, planId));
+        }
+        for (const customerId of customerIds) {
+          statements.push(env.DB.prepare(
+            "INSERT INTO discount_customer_rules (discount_id, customer_id) VALUES (?, ?)"
+          ).bind(id, customerId));
+        }
+        statements.push(env.DB.prepare(
+          "INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)"
+        ).bind(timestamp, "OWNER", "DISCOUNT_CREATED", JSON.stringify({
+          discountId: id, code, discountType, discountValue, appliesToAll,
+          planCount: planIds.length, customerCount: customerIds.length
+        })));
+        await env.DB.batch(statements);
+        return json({ success: true, discount: { id, code, discount_type: discountType,
+          discount_value: discountValue, min_order_minor: minOrder, max_discount_minor: maxDiscount,
+          max_uses: maxUses, per_customer_limit: perCustomer, starts_at: startsAt,
+          expires_at: expiresAt, applies_to_all: appliesToAll, is_active: 1, usage_count: 0 } }, 201);
+      } catch (error) {
+        console.error("Create discount:", error);
+        if (String(error.message || "").includes("UNIQUE"))
+          return json({ success: false, message: "این کد تخفیف قبلاً ثبت شده است" }, 409);
+        if (String(error.message || "").includes("FOREIGN KEY"))
+          return json({ success: false, message: "یکی از پلن‌ها یا مشتریان انتخاب‌شده وجود ندارد" }, 400);
+        return json({ success: false, message: "ساخت کد تخفیف انجام نشد" }, 500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/discounts/") && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      const discountId = path.slice("/api/owner/discounts/".length);
+      if (!discountId || discountId.includes("/"))
+        return json({ success: false, message: "شناسه تخفیف معتبر نیست" }, 400);
+      const body = await readJson(request);
+      if (!body || ![0, 1, true, false].includes(body.is_active))
+        return json({ success: false, message: "وضعیت تخفیف معتبر نیست" }, 400);
+      try {
+        const active = body.is_active === true || body.is_active === 1 ? 1 : 0;
+        const existing = await env.DB.prepare("SELECT id, code, is_active FROM discount_codes WHERE id=?")
+          .bind(discountId).first();
+        if (!existing) return json({ success: false, message: "کد تخفیف پیدا نشد" }, 404);
+        const timestamp = now();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE discount_codes SET is_active=?, updated_at=? WHERE id=?")
+            .bind(active, timestamp, discountId),
+          env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)")
+            .bind(timestamp, "OWNER", "DISCOUNT_STATUS_CHANGED", JSON.stringify({
+              discountId, code: existing.code, oldStatus: existing.is_active, newStatus: active
+            }))
+        ]);
+        return json({ success: true, discount: { id: discountId, code: existing.code, is_active: active } });
+      } catch (error) {
+        console.error("Discount status:", error);
+        return json({ success: false, message: "تغییر وضعیت تخفیف انجام نشد" }, 500);
+      }
+    }
+
     // OWNER OVERVIEW
     if (path === "/api/owner/overview" && method === "GET") {
       try {
-        const [today, month, year, totalRevenue, customers, orderStats, plans, staff] =
+        const [today, month, year, totalRevenue, customers, orderStats, plans, staff, tickets] =
           await Promise.all([
             env.DB.prepare(`
               SELECT COALESCE(SUM(amount_minor),0) revenue, COUNT(*) orders
@@ -1648,6 +2964,12 @@ export default {
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active,
                 SUM(CASE WHEN status='blocked' THEN 1 ELSE 0 END) blocked
               FROM staff_accounts
+            `).first(),
+            env.DB.prepare(`
+              SELECT COUNT(*) total,
+                SUM(CASE WHEN status='open' THEN 1 ELSE 0 END) open,
+                SUM(CASE WHEN status='closed' THEN 1 ELSE 0 END) closed
+              FROM support_tickets
             `).first()
           ]);
 
@@ -1668,7 +2990,8 @@ export default {
             totalOrders: totalRevenue?.orders || 0
           },
           plans: plans || {},
-          staff: staff || {}
+          staff: staff || {},
+          tickets: tickets || {}
         });
       } catch (error) {
         console.error("Owner overview:", error);
@@ -1676,7 +2999,309 @@ export default {
       }
     }
 
+    // OWNER STAFF PERFORMANCE: aggregate operational metrics without exposing credentials.
+    if (path === "/api/owner/performance" && method === "GET") {
+      try {
+        const result = await env.DB.prepare(`
+          SELECT a.id, a.email, a.role, a.status, a.created_at,
+            (SELECT COUNT(*) FROM staff_customer_assignments x WHERE
+              (a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)) AS assigned_customers,
+            (SELECT COUNT(*) FROM orders o WHERE EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=o.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS total_orders,
+            (SELECT COUNT(*) FROM orders o WHERE o.status='paid' AND o.paid_at IS NOT NULL AND EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=o.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS paid_orders,
+            (SELECT COALESCE(SUM(o.amount_minor),0) FROM orders o WHERE o.status='paid' AND o.paid_at IS NOT NULL AND EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=o.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS paid_revenue_minor,
+            (SELECT COUNT(*) FROM support_tickets t WHERE EXISTS (
+              SELECT 1 FROM staff_customer_assignments x WHERE x.customer_id=t.customer_id
+                AND ((a.role='MANAGER' AND x.manager_id=a.id) OR (a.role='ADMIN' AND x.admin_id=a.id)))) AS customer_tickets
+          FROM staff_accounts a
+          ORDER BY CASE a.role WHEN 'MANAGER' THEN 0 ELSE 1 END, a.created_at DESC LIMIT 500
+        `).all();
+        return json({ success: true, currency: "TOMAN", generatedAt: now(), staff: result.results || [] });
+      } catch (error) {
+        console.error("Owner staff performance:", error);
+        return json({ success: false, message: "گزارش عملکرد کارکنان دریافت نشد" }, 500);
+      }
+    }
+
+    // OWNER CUSTOMER DIRECTORY: searchable, paginated, never exposes password hashes.
+    if (path === "/api/owner/customers" && method === "GET") {
+      const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
+      const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
+      try {
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+        const result = await env.DB.prepare(`
+          SELECT c.id, c.email, c.status, c.created_at,
+            a.manager_id, a.admin_id,
+            (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS order_count,
+            (SELECT COALESCE(SUM(o.amount_minor),0) FROM orders o
+              WHERE o.customer_id=c.id AND o.status='paid') AS paid_total_minor,
+            (SELECT COUNT(*) FROM subscriptions sub WHERE sub.customer_id=c.id) AS subscription_count
+          FROM customers c
+          LEFT JOIN staff_customer_assignments a ON a.customer_id=c.id
+          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR c.id LIKE ? ESCAPE '\\')
+          ORDER BY c.created_at DESC LIMIT ? OFFSET ?
+        `).bind(q, pattern, pattern, limit, offset).all();
+        const count = await env.DB.prepare(`
+          SELECT COUNT(*) AS total FROM customers
+          WHERE (?='' OR email LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\')
+        `).bind(q, pattern, pattern).first();
+        return json({ success:true, customers:result.results||[], total:count?.total||0, limit, offset });
+      } catch(error) {
+        console.error("Owner customers:",error);
+        return json({ success:false,message:"دریافت فهرست مشتریان انجام نشد" },500);
+      }
+    }
+
+    // OWNER CUSTOMER DETAIL: order and subscription history for one customer.
+    if (path.startsWith("/api/owner/customers/") && method === "GET") {
+      let customerId;
+      try { customerId=decodeURIComponent(path.slice("/api/owner/customers/".length)); }
+      catch { return json({success:false,message:"شناسه مشتری نامعتبر است"},400); }
+      if(!customerId || customerId.includes("/")) return json({success:false,message:"شناسه مشتری نامعتبر است"},400);
+      try {
+        const customer=await env.DB.prepare(
+          "SELECT id,email,status,created_at FROM customers WHERE id=?"
+        ).bind(customerId).first();
+        if(!customer)return json({success:false,message:"مشتری پیدا نشد"},404);
+        const [orders,subscriptions,assignment]=await Promise.all([
+          env.DB.prepare(`
+            SELECT id,amount_minor,currency,status,created_at,paid_at
+            FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 100
+          `).bind(customerId).all(),
+          env.DB.prepare(`
+            SELECT id,status,created_at
+            FROM subscriptions WHERE customer_id=? ORDER BY created_at DESC LIMIT 100
+          `).bind(customerId).all(),
+          env.DB.prepare(`
+            SELECT customer_id,manager_id,admin_id,assigned_by,created_at,updated_at
+            FROM staff_customer_assignments WHERE customer_id=?
+          `).bind(customerId).first()
+        ]);
+        return json({success:true,customer,orders:orders.results||[],
+          subscriptions:subscriptions.results||[],assignment:assignment||null});
+      } catch(error) {
+        console.error("Owner customer detail:",error);
+        return json({success:false,message:"دریافت پرونده مشتری انجام نشد"},500);
+      }
+    }
+
+    // OWNER CUSTOMER ASSIGNMENT: manager must exist and be active; admin must belong to that manager.
+    if (path.startsWith("/api/owner/assignments/") && method === "PUT") {
+      if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
+      let customerId;
+      try { customerId=decodeURIComponent(path.slice("/api/owner/assignments/".length)); }
+      catch { return json({success:false,message:"شناسه مشتری نامعتبر است"},400); }
+      if(!customerId || customerId.includes("/"))return json({success:false,message:"شناسه مشتری نامعتبر است"},400);
+      const body=await readJson(request);
+      if(!body)return json({success:false,message:"اطلاعات نامعتبر است"},400);
+      const managerId=String(body.manager_id||"").trim();
+      const adminId=body.admin_id?String(body.admin_id).trim():null;
+      try{
+        const customer=await env.DB.prepare("SELECT id FROM customers WHERE id=?").bind(customerId).first();
+        if(!customer)return json({success:false,message:"مشتری پیدا نشد"},404);
+        const manager=await env.DB.prepare(
+          "SELECT id,role,status FROM staff_accounts WHERE id=?"
+        ).bind(managerId).first();
+        if(!manager || manager.role!=="MANAGER" || manager.status!=="active")
+          return json({success:false,message:"مدیر فعال و معتبر انتخاب نشده است"},400);
+        if(adminId){
+          const admin=await env.DB.prepare(
+            "SELECT id,role,status,manager_id FROM staff_accounts WHERE id=?"
+          ).bind(adminId).first();
+          if(!admin || admin.role!=="ADMIN" || admin.status!=="active" || admin.manager_id!==managerId)
+            return json({success:false,message:"ادمین باید فعال و متعلق به همین مدیر باشد"},400);
+        }
+        const timestamp=now();
+        const assignmentDetail = JSON.stringify({customerId,managerId,adminId});
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_customer_assignments
+              (customer_id,manager_id,admin_id,assigned_by,created_at,updated_at)
+            VALUES(?,?,?,'OWNER',?,?)
+            ON CONFLICT(customer_id) DO UPDATE SET
+              manager_id=excluded.manager_id,admin_id=excluded.admin_id,
+              assigned_by='OWNER',updated_at=excluded.updated_at
+          `).bind(customerId,managerId,adminId,timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)")
+            .bind(timestamp,"OWNER","CUSTOMER_ASSIGNED",assignmentDetail),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            VALUES(?,?,?,?,?,?)
+          `).bind(crypto.randomUUID(),"OWNER","OWNER","CUSTOMER_ASSIGNED",assignmentDetail,timestamp)
+        ]);
+        return json({success:true,assignment:{customer_id:customerId,manager_id:managerId,admin_id:adminId}});
+      }catch(error){
+        console.error("Owner customer assignment:",error);
+        return json({success:false,message:"تخصیص مشتری انجام نشد"},500);
+      }
+    }
+
     // OWNER STAFF LIST
+    // OWNER ORDER MANAGEMENT: searchable list and safe cancellation of unpaid orders only.
+    if (path === "/api/owner/orders" && method === "GET") {
+      const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+      const status = String(url.searchParams.get("status") || "").trim();
+      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
+      const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+      try {
+        const result = await env.DB.prepare(`
+          SELECT o.id,o.customer_id,c.email,o.plan_id,p.title AS plan_title,
+            o.amount_minor,o.currency,o.status,o.created_at,o.paid_at
+          FROM orders o
+          LEFT JOIN customers c ON c.id=o.customer_id
+          LEFT JOIN plans p ON p.id=o.plan_id
+          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\')
+            AND (?='' OR o.status=?)
+          ORDER BY o.created_at DESC LIMIT ? OFFSET ?
+        `).bind(q,pattern,pattern,status,status,limit,offset).all();
+        const count = await env.DB.prepare(`
+          SELECT COUNT(*) AS total FROM orders o
+          LEFT JOIN customers c ON c.id=o.customer_id
+          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\')
+            AND (?='' OR o.status=?)
+        `).bind(q,pattern,pattern,status,status).first();
+        return json({success:true,orders:result.results||[],total:count?.total||0,limit,offset});
+      } catch(error) {
+        console.error("Owner orders:",error);
+        return json({success:false,message:"دریافت سفارش‌ها انجام نشد"},500);
+      }
+    }
+
+    if (path.startsWith("/api/owner/orders/") && method === "PATCH") {
+      if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
+      let orderId;
+      try { orderId=decodeURIComponent(path.slice("/api/owner/orders/".length)); }
+      catch { return json({success:false,message:"شناسه سفارش نامعتبر است"},400); }
+      if(!orderId || orderId.includes("/"))return json({success:false,message:"شناسه سفارش نامعتبر است"},400);
+      const body=await readJson(request);
+      if(!body || body.status!=="cancelled")return json({success:false,message:"فقط لغو سفارش پرداخت‌نشده مجاز است"},400);
+      try {
+        const order=await env.DB.prepare(
+          "SELECT id,status,paid_at FROM orders WHERE id=?"
+        ).bind(orderId).first();
+        if(!order)return json({success:false,message:"سفارش پیدا نشد"},404);
+        if(order.status!=="pending" || order.paid_at!==null)
+          return json({success:false,message:"این سفارش پرداخت‌شده یا غیرقابل لغو است؛ بازپرداخت واقعی باید از درگاه پرداخت انجام شود"},409);
+        const timestamp=now();
+        const groupItem=await env.DB.prepare(
+          "SELECT group_id FROM customer_order_group_items WHERE order_id=?"
+        ).bind(orderId).first();
+
+        if(groupItem?.group_id){
+          const groupId=groupItem.group_id;
+          const groupCount=await env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM customer_order_group_items WHERE group_id=?"
+          ).bind(groupId).first();
+          const itemCount=Number(groupCount?.total||0);
+          if(itemCount<1)return json({success:false,message:"ساختار گروه سفارش معتبر نیست"},409);
+
+          const auditDetail=JSON.stringify({orderId,groupId,itemCount});
+          const eventId=crypto.randomUUID();
+          const results=await env.DB.batch([
+            env.DB.prepare(`
+              UPDATE orders SET status='cancelled'
+              WHERE id IN (SELECT order_id FROM customer_order_group_items WHERE group_id=?)
+                AND status='pending' AND paid_at IS NULL
+                AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='pending')
+                AND (SELECT COUNT(*) FROM customer_order_group_items WHERE group_id=?)
+                    = (SELECT COUNT(*) FROM orders WHERE id IN
+                        (SELECT order_id FROM customer_order_group_items WHERE group_id=?))
+                AND NOT EXISTS (
+                  SELECT 1 FROM customer_order_group_items gi
+                  JOIN orders other ON other.id=gi.order_id
+                  WHERE gi.group_id=? AND (other.status!='pending' OR other.paid_at IS NOT NULL)
+                )
+            `).bind(groupId,groupId,groupId,groupId,groupId),
+            env.DB.prepare(`
+              UPDATE customer_order_groups SET status='cancelled'
+              WHERE id=? AND status='pending' AND changes()=?
+                AND EXISTS (
+                  SELECT 1 FROM customer_order_group_items gi
+                  JOIN orders child ON child.id=gi.order_id WHERE gi.group_id=?
+                ) AND NOT EXISTS (
+                  SELECT 1 FROM customer_order_group_items gi
+                  JOIN orders child ON child.id=gi.order_id
+                  WHERE gi.group_id=? AND child.status!='cancelled'
+                )
+            `).bind(groupId,itemCount,groupId,groupId),
+            env.DB.prepare(`
+              INSERT INTO audit(ts,actor,action,detail)
+              SELECT ?, 'OWNER', 'ORDER_GROUP_CANCELLED', ?
+              WHERE changes()=1
+            `).bind(timestamp,auditDetail),
+            env.DB.prepare(`
+              INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+              SELECT ?, 'OWNER', 'OWNER', 'ORDER_GROUP_CANCELLED', ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                  AND action='ORDER_GROUP_CANCELLED' AND detail=?
+              )
+            `).bind(eventId,auditDetail,timestamp,timestamp,auditDetail),
+            env.DB.prepare(`
+              UPDATE discount_codes
+              SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END,
+                  updated_at=?
+              WHERE id=(SELECT discount_id FROM discount_redemptions WHERE order_group_id=? LIMIT 1)
+                AND EXISTS (
+                  SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                    AND action='ORDER_GROUP_CANCELLED' AND detail=?
+                )
+            `).bind(timestamp,groupId,timestamp,auditDetail),
+            env.DB.prepare(`
+              DELETE FROM discount_redemptions
+              WHERE order_group_id=?
+                AND EXISTS (
+                  SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                    AND action='ORDER_GROUP_CANCELLED' AND detail=?
+                )
+            `).bind(groupId,timestamp,auditDetail)
+          ]);
+          if(Number(results[0]?.meta?.changes||0)!==itemCount ||
+             Number(results[1]?.meta?.changes||0)!==1 ||
+             Number(results[2]?.meta?.changes||0)!==1 ||
+             Number(results[3]?.meta?.changes||0)!==1){
+            return json({success:false,message:"یکی از سفارش‌های این گروه پرداخت‌شده یا تغییر وضعیت داده است؛ هیچ لغوی انجام نشد"},409);
+          }
+          return json({success:true,message:"تمام اقلام پرداخت‌نشده این گروه سفارش لغو شد",group_id:groupId,cancelled_items:itemCount});
+        }
+
+        const auditDetail=JSON.stringify({orderId});
+        const eventId=crypto.randomUUID();
+        const cancellation=await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE orders SET status='cancelled' WHERE id=? AND status='pending' AND paid_at IS NULL"
+          ).bind(orderId),
+          env.DB.prepare(`
+            INSERT INTO audit(ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'ORDER_CANCELLED', ? WHERE changes()=1
+          `).bind(timestamp,auditDetail),
+          env.DB.prepare(`
+            INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'ORDER_CANCELLED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM audit WHERE ts=? AND actor='OWNER'
+                AND action='ORDER_CANCELLED' AND detail=?
+            )
+          `).bind(eventId,auditDetail,timestamp,timestamp,auditDetail)
+        ]);
+        if(Number(cancellation[0]?.meta?.changes||0)!==1 ||
+           Number(cancellation[1]?.meta?.changes||0)!==1 ||
+           Number(cancellation[2]?.meta?.changes||0)!==1)
+          return json({success:false,message:"وضعیت سفارش هم‌زمان تغییر کرده یا ثبت گزارش انجام نشد؛ عملیات لغو نشد"},409);
+        return json({success:true,message:"سفارش پرداخت‌نشده لغو شد"});
+      } catch(error) {
+        console.error("Owner cancel order:",error);
+        return json({success:false,message:"لغو سفارش انجام نشد"},500);
+      }
+    }
+
     if (path === "/api/owner/staff" && method === "GET") {
       try {
         const result = await env.DB.prepare(`
@@ -1709,13 +3334,18 @@ export default {
         const id = crypto.randomUUID();
         const timestamp = now();
 
-        await env.DB.prepare(`
-          INSERT INTO staff_accounts
-            (id, email, password_hash, role, manager_id, status, created_at, updated_at)
-          VALUES (?, ?, ?, 'MANAGER', NULL, 'active', ?, ?)
-        `).bind(id, email, await passwordHash(password), timestamp, timestamp).run();
-
-        await writeAudit(env, "OWNER", "MANAGER_CREATED", { staffId: id, email });
+        const detail=JSON.stringify({staffId:id,email});
+        const results=await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO staff_accounts
+              (id, email, password_hash, role, manager_id, status, created_at, updated_at)
+            VALUES (?, ?, ?, 'MANAGER', NULL, 'active', ?, ?)
+          `).bind(id,email,await passwordHash(password),timestamp,timestamp),
+          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,'MANAGER_CREATED',?)").bind(timestamp,"OWNER",detail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','MANAGER_CREATED',?,?)").bind(crypto.randomUUID(),detail,timestamp)
+        ]);
+        if(Number(results?.[0]?.meta?.changes||0)!==1)
+          return json({success:false,message:"ایجاد مدیر انجام نشد"},409);
 
         return json({
           success: true,
@@ -1731,6 +3361,61 @@ export default {
     }
 
     // OWNER BLOCKS OR ACTIVATES STAFF
+    if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET") {
+      const staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length));
+      if(!staffId || staffId.includes("/"))return json({success:false,message:"شناسه کارمند نامعتبر است"},400);
+      try{
+        const staff=await env.DB.prepare("SELECT id,email,role,manager_id,status FROM staff_accounts WHERE id=?").bind(staffId).first();
+        if(!staff)return json({success:false,message:"کارمند پیدا نشد"},404);
+        const result=await env.DB.prepare("SELECT permission_key,enabled,granted_by,updated_at FROM staff_permissions WHERE staff_id=?").bind(staffId).all();
+        const saved=new Map((result.results||[]).map(x=>[x.permission_key,x]));
+        return json({success:true,staff,permissions:STAFF_PERMISSION_CATALOG.map(p=>({...p,enabled:saved.has(p.key)?Number(saved.get(p.key).enabled)===1:staff.role==="MANAGER"}))});
+      }catch(error){console.error("Owner staff permissions:",error);return json({success:false,message:"دریافت مجوزها انجام نشد"},500);}
+    }
+
+    if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "PUT") {
+      if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
+      const staffId=decodeURIComponent(path.slice("/api/owner/staff/".length,-"/permissions".length));
+      if(!staffId || staffId.includes("/"))return json({success:false,message:"شناسه کارمند نامعتبر است"},400);
+      const body=await readJson(request);
+      if(!Array.isArray(body?.permissions))return json({success:false,message:"فهرست مجوزها نامعتبر است"},400);
+      const staff=await env.DB.prepare("SELECT id,email,role FROM staff_accounts WHERE id=?").bind(staffId).first();
+      if(!staff)return json({success:false,message:"کارمند پیدا نشد"},404);
+      const allowed=new Set(STAFF_PERMISSION_CATALOG.map(p=>p.key));
+      const submitted=new Map();
+      for(const item of body.permissions){
+        if(!item || !allowed.has(item.key) || typeof item.enabled!=="boolean")
+          return json({success:false,message:"یکی از مجوزهای ارسالی نامعتبر است"},400);
+        if(staff.role==="ADMIN" && item.key==="staff.admins.manage" && item.enabled)
+          return json({success:false,message:"ادمین اجازه مدیریت کارکنان را ندارد"},400);
+        submitted.set(item.key,item.enabled?1:0);
+      }
+      if(submitted.size!==STAFF_PERMISSION_CATALOG.length)
+        return json({success:false,message:"همه مجوزها باید مشخص شوند"},400);
+      const timestamp=now();
+      try{
+        const permissionDetail = {staffId,role:staff.role,permissions:Object.fromEntries(submitted)};
+        const statements = [];
+        for(const [key,enabled] of submitted){
+          statements.push(env.DB.prepare(`
+            INSERT INTO staff_permissions(staff_id,permission_key,enabled,granted_by,updated_at)
+            VALUES(?,?,?,'OWNER',?)
+            ON CONFLICT(staff_id,permission_key) DO UPDATE SET
+              enabled=excluded.enabled,granted_by='OWNER',updated_at=excluded.updated_at
+          `).bind(staffId,key,enabled,timestamp));
+        }
+        statements.push(env.DB.prepare(
+          "INSERT INTO audit (ts,actor,action,detail) VALUES (?,?,?,?)"
+        ).bind(timestamp,"OWNER","STAFF_PERMISSIONS_UPDATED",JSON.stringify(permissionDetail)));
+        statements.push(env.DB.prepare(`
+          INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
+          VALUES(?,'OWNER','OWNER','STAFF_PERMISSIONS_UPDATED',?,?)
+        `).bind(crypto.randomUUID(),JSON.stringify(permissionDetail),timestamp));
+        await env.DB.batch(statements);
+        return json({success:true,message:"مجوزهای کارمند ذخیره شد"});
+      }catch(error){console.error("Save staff permissions:",error);return json({success:false,message:"ذخیره مجوزها انجام نشد"},500);}
+    }
+
     if (path.startsWith("/api/owner/staff/") && method === "PATCH") {
       if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
 
@@ -1749,29 +3434,44 @@ export default {
 
         if (!staff) return json({ success: false, message: "Staff account not found" }, 404);
 
-        await env.DB.prepare(`
-          UPDATE staff_accounts SET status=?, updated_at=? WHERE id=?
-        `).bind(body.status, now(), staffId).run();
-
-        if (body.status === "blocked") {
-          if (staff.role === "MANAGER") {
-            await env.DB.prepare(`
-              UPDATE staff_sessions SET revoked=1
-              WHERE staff_id=? OR staff_id IN (
-                SELECT id FROM staff_accounts WHERE manager_id=?
-              )
-            `).bind(staffId, staffId).run();
-          } else {
-            await env.DB.prepare(`
-              UPDATE staff_sessions SET revoked=1 WHERE staff_id=?
-            `).bind(staffId).run();
-          }
-        }
-
-        await writeAudit(env, "OWNER", "STAFF_STATUS_CHANGED", {
+        const timestamp = now();
+        const detail = {
           staffId, email: staff.email, role: staff.role,
           oldStatus: staff.status, newStatus: body.status
-        });
+        };
+        const detailJson = JSON.stringify(detail);
+        const eventId = crypto.randomUUID();
+        const revokeManagerTree = staff.role === "MANAGER" && body.status === "blocked";
+        const revokeStaff = body.status === "blocked";
+        const results = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE staff_accounts SET status=?, updated_at=? WHERE id=? AND status=?"
+          ).bind(body.status, timestamp, staffId, staff.status),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?, 'OWNER', 'STAFF_STATUS_CHANGED', ? WHERE changes()=1
+          `).bind(timestamp, detailJson),
+          env.DB.prepare(`
+            INSERT INTO security_events
+              (id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'STAFF_STATUS_CHANGED', ?, ?
+            WHERE changes()=1
+          `).bind(eventId, detailJson, timestamp),
+          env.DB.prepare(`
+            UPDATE staff_sessions SET revoked=1
+            WHERE ?=1
+              AND (staff_id=? OR (?=1 AND staff_id IN (
+                SELECT id FROM staff_accounts WHERE manager_id=?
+              )))
+              AND EXISTS (
+                SELECT 1 FROM audit
+                WHERE ts=? AND actor='OWNER' AND action='STAFF_STATUS_CHANGED' AND detail=?
+              )
+          `).bind(revokeStaff ? 1 : 0, staffId, revokeManagerTree ? 1 : 0,
+            staffId, timestamp, detailJson)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "وضعیت این حساب هم‌زمان تغییر کرده؛ فهرست را تازه‌سازی کنید" }, 409);
 
         return json({
           success: true,
@@ -1802,15 +3502,135 @@ export default {
     if (path === "/api/owner/plans" && method === "GET") {
       try {
         const result = await env.DB.prepare(`
-          SELECT id, title, description, duration_days, quota_bytes,
-            device_limit, price_minor, currency, is_active, sort_order
-          FROM plans ORDER BY sort_order ASC, duration_days ASC
+          SELECT p.id, p.title, p.description, p.duration_days, p.quota_bytes,
+            p.device_limit, p.price_minor, p.currency, p.is_active, p.sort_order,
+            r.special_price_minor, r.auto_discount_percent, r.starts_at AS price_starts_at,
+            r.ends_at AS price_ends_at, COALESCE(r.is_active,0) AS price_rule_active
+          FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
+          ORDER BY p.sort_order ASC, p.duration_days ASC
         `).all();
-
         return json({ success: true, plans: result.results || [] });
       } catch (error) {
         console.error("Owner plans:", error);
         return json({ success: false, message: "Could not load plans" }, 500);
+      }
+    }
+
+    // OWNER PLAN PRICING RULES: special price or automatic percentage discount.
+    if (path.startsWith("/api/owner/plan-pricing/") && method === "PATCH") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      let planId;
+      try { planId = decodeURIComponent(path.slice("/api/owner/plan-pricing/".length)); }
+      catch { return json({ success: false, message: "Invalid plan ID" }, 400); }
+      if (!planId || planId.includes("/")) return json({ success: false, message: "Invalid plan ID" }, 400);
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+      const hasSpecial = Object.prototype.hasOwnProperty.call(body, "special_price_minor");
+      const hasPercent = Object.prototype.hasOwnProperty.call(body, "auto_discount_percent");
+      const hasStart = Object.prototype.hasOwnProperty.call(body, "starts_at");
+      const hasEnd = Object.prototype.hasOwnProperty.call(body, "ends_at");
+      const hasActive = Object.prototype.hasOwnProperty.call(body, "is_active");
+      if (!hasSpecial && !hasPercent && !hasStart && !hasEnd && !hasActive)
+        return json({ success: false, message: "No pricing rule changes supplied" }, 400);
+      const special = hasSpecial && body.special_price_minor !== null && body.special_price_minor !== ""
+        ? Number(body.special_price_minor) : null;
+      const percent = hasPercent && body.auto_discount_percent !== null && body.auto_discount_percent !== ""
+        ? Number(body.auto_discount_percent) : null;
+      const starts = hasStart && body.starts_at !== null && body.starts_at !== "" ? Number(body.starts_at) : null;
+      const ends = hasEnd && body.ends_at !== null && body.ends_at !== "" ? Number(body.ends_at) : null;
+      if (special !== null && (!Number.isSafeInteger(special) || special < 0 || special > 1000000000))
+        return json({ success: false, message: "Invalid special price" }, 400);
+      if (percent !== null && (!Number.isInteger(percent) || percent < 1 || percent > 90))
+        return json({ success: false, message: "Automatic discount must be between 1 and 90 percent" }, 400);
+      if (special !== null && percent !== null)
+        return json({ success: false, message: "Choose either a special price or automatic discount" }, 400);
+      if ((starts !== null && (!Number.isSafeInteger(starts) || starts <= 0)) ||
+          (ends !== null && (!Number.isSafeInteger(ends) || ends <= 0)) ||
+          (starts !== null && ends !== null && ends <= starts))
+        return json({ success: false, message: "Invalid pricing rule dates" }, 400);
+      if (hasActive && ![0,1,true,false].includes(body.is_active))
+        return json({ success: false, message: "Invalid pricing rule status" }, 400);
+      try {
+        const plan = await env.DB.prepare("SELECT id FROM plans WHERE id=?").bind(planId).first();
+        if (!plan) return json({ success: false, message: "Plan not found" }, 404);
+        const old = await env.DB.prepare("SELECT * FROM plan_price_rules WHERE plan_id=?").bind(planId).first();
+        const nextSpecial = hasSpecial ? special : (old?.special_price_minor ?? null);
+        const nextPercent = hasPercent ? percent : (old?.auto_discount_percent ?? null);
+        const nextStarts = hasStart ? starts : (old?.starts_at ?? null);
+        const nextEnds = hasEnd ? ends : (old?.ends_at ?? null);
+        const nextActive = hasActive ? (body.is_active === true || body.is_active === 1 ? 1 : 0) : (old?.is_active ?? 1);
+        if (nextSpecial !== null && nextPercent !== null)
+          return json({ success: false, message: "Choose either a special price or automatic discount" }, 400);
+        if (nextStarts !== null && nextEnds !== null && nextEnds <= nextStarts)
+          return json({ success: false, message: "Invalid pricing rule dates" }, 400);
+        const timestamp = now();
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO plan_price_rules
+              (plan_id, special_price_minor, auto_discount_percent, starts_at, ends_at, is_active, updated_by, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'OWNER', ?)
+            ON CONFLICT(plan_id) DO UPDATE SET
+              special_price_minor=excluded.special_price_minor,
+              auto_discount_percent=excluded.auto_discount_percent,
+              starts_at=excluded.starts_at, ends_at=excluded.ends_at,
+              is_active=excluded.is_active, updated_by='OWNER', updated_at=excluded.updated_at
+          `).bind(planId, nextSpecial, nextPercent, nextStarts, nextEnds, nextActive, timestamp),
+          env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)")
+            .bind(timestamp, "OWNER", "PLAN_PRICE_RULE_UPDATED", JSON.stringify({
+              planId, specialPrice: nextSpecial, autoDiscountPercent: nextPercent,
+              startsAt: nextStarts, endsAt: nextEnds, isActive: nextActive
+            }))
+        ]);
+        return json({ success: true, pricing: {
+          plan_id: planId, special_price_minor: nextSpecial,
+          auto_discount_percent: nextPercent, starts_at: nextStarts,
+          ends_at: nextEnds, is_active: nextActive
+        }});
+      } catch (error) {
+        console.error("Plan pricing rule:", error);
+        return json({ success: false, message: "Plan pricing rule update failed" }, 500);
+      }
+    }
+
+    // OWNER PLAN CREATION
+    if (path === "/api/owner/plans" && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
+      const body = await readJson(request);
+      if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
+      const title = typeof body.title === "string" ? body.title.trim().slice(0, 100) : "";
+      const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
+      const duration = Number(body.duration_days), quotaGb = Number(body.quota_gb);
+      const deviceLimit = Number(body.device_limit), price = Number(body.price_minor);
+      const sortOrder = body.sort_order === undefined || body.sort_order === "" ? 0 : Number(body.sort_order);
+      if (!title) return json({ success: false, message: "نام پلن الزامی است" }, 400);
+      if (!Number.isInteger(duration) || duration < 1 || duration > 3650) return json({ success: false, message: "مدت پلن نامعتبر است" }, 400);
+      if (!Number.isFinite(quotaGb) || quotaGb <= 0 || quotaGb > 100000) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
+      if (!Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 100) return json({ success: false, message: "محدودیت دستگاه نامعتبر است" }, 400);
+      if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000) return json({ success: false, message: "قیمت پلن نامعتبر است" }, 400);
+      if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) return json({ success: false, message: "ترتیب نمایش نامعتبر است" }, 400);
+      const quotaBytes = Math.round(quotaGb * 1073741824);
+      if (!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0) return json({ success: false, message: "حجم واردشده بیش از حد مجاز است" }, 400);
+      const planId = crypto.randomUUID(), timestamp = now();
+      try {
+        const detail = JSON.stringify({ planId, title, durationDays: duration, quotaBytes, deviceLimit, priceMinor: price });
+        const results = await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO plans
+              (id, title, description, duration_days, quota_bytes, device_limit,
+               price_minor, currency, is_active, sort_order, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
+          `).bind(planId, title, description || null, duration, quotaBytes, deviceLimit, price, sortOrder, timestamp, timestamp),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'PLAN_CREATED', ? WHERE changes() = 1
+          `).bind(timestamp, detail)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "ساخت پلن انجام نشد" }, 409);
+        return json({ success: true, plan: { id: planId, title, duration_days: duration, quota_bytes: quotaBytes, device_limit: deviceLimit, price_minor: price, currency: "TOMAN", is_active: 1, sort_order: sortOrder } }, 201);
+      } catch (error) {
+        console.error("Plan creation:", error);
+        return json({ success: false, message: "ساخت پلن انجام نشد" }, 500);
       }
     }
 
@@ -1829,52 +3649,67 @@ export default {
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
 
-      const hasPrice = Object.prototype.hasOwnProperty.call(body, "price_minor");
-      const hasActive = Object.prototype.hasOwnProperty.call(body, "is_active");
-
-      if (!hasPrice && !hasActive) return json({ success: false, message: "No changes supplied" }, 400);
-
-      let price = null;
-      if (hasPrice) {
-        price = Number(body.price_minor);
-        if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000) {
-          return json({ success: false, message: "Invalid plan price" }, 400);
-        }
+      const allowed = ["title", "description", "duration_days", "quota_gb", "device_limit", "price_minor", "is_active", "sort_order"];
+      const supplied = allowed.filter(key => Object.prototype.hasOwnProperty.call(body, key));
+      if (!supplied.length) return json({ success: false, message: "No changes supplied" }, 400);
+      const updates = [], values = [], changes = {};
+      if (supplied.includes("title")) {
+        const v = typeof body.title === "string" ? body.title.trim().slice(0, 100) : "";
+        if (!v) return json({ success: false, message: "نام پلن الزامی است" }, 400);
+        updates.push("title=?"); values.push(v); changes.title = v;
       }
-
-      let active = null;
-      if (hasActive) {
-        if (![0, 1, true, false].includes(body.is_active)) {
-          return json({ success: false, message: "Invalid active value" }, 400);
-        }
-        active = body.is_active === true || body.is_active === 1 ? 1 : 0;
+      if (supplied.includes("description")) {
+        const v = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
+        updates.push("description=?"); values.push(v || null); changes.description = v || null;
       }
-
+      if (supplied.includes("duration_days")) {
+        const v = Number(body.duration_days);
+        if (!Number.isInteger(v) || v < 1 || v > 3650) return json({ success: false, message: "مدت پلن نامعتبر است" }, 400);
+        updates.push("duration_days=?"); values.push(v); changes.duration_days = v;
+      }
+      if (supplied.includes("quota_gb")) {
+        const gb = Number(body.quota_gb), bytes = Math.round(gb * 1073741824);
+        if (!Number.isFinite(gb) || gb <= 0 || gb > 100000 || !Number.isSafeInteger(bytes) || bytes <= 0) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
+        updates.push("quota_bytes=?"); values.push(bytes); changes.quota_bytes = bytes;
+      }
+      if (supplied.includes("device_limit")) {
+        const v = Number(body.device_limit);
+        if (!Number.isInteger(v) || v < 1 || v > 100) return json({ success: false, message: "محدودیت دستگاه نامعتبر است" }, 400);
+        updates.push("device_limit=?"); values.push(v); changes.device_limit = v;
+      }
+      if (supplied.includes("price_minor")) {
+        const v = Number(body.price_minor);
+        if (!Number.isSafeInteger(v) || v < 0 || v > 1000000000) return json({ success: false, message: "قیمت پلن نامعتبر است" }, 400);
+        updates.push("price_minor=?"); values.push(v); changes.price_minor = v;
+      }
+      if (supplied.includes("is_active")) {
+        if (![0, 1, true, false].includes(body.is_active)) return json({ success: false, message: "وضعیت پلن نامعتبر است" }, 400);
+        const v = body.is_active === true || body.is_active === 1 ? 1 : 0;
+        updates.push("is_active=?"); values.push(v); changes.is_active = v;
+      }
+      if (supplied.includes("sort_order")) {
+        const v = Number(body.sort_order);
+        if (!Number.isInteger(v) || v < 0 || v > 100000) return json({ success: false, message: "ترتیب نمایش نامعتبر است" }, 400);
+        updates.push("sort_order=?"); values.push(v); changes.sort_order = v;
+      }
       try {
-        const existing = await env.DB.prepare(`
-          SELECT id, title, price_minor, is_active FROM plans WHERE id=?
-        `).bind(planId).first();
-
+        const existing = await env.DB.prepare("SELECT id, title FROM plans WHERE id=?").bind(planId).first();
         if (!existing) return json({ success: false, message: "Plan not found" }, 404);
-
-        const newPrice = hasPrice ? price : existing.price_minor;
-        const newActive = hasActive ? active : existing.is_active;
-
-        await env.DB.prepare(`
-          UPDATE plans SET price_minor=?, is_active=?, currency='TOMAN', updated_at=?
-          WHERE id=?
-        `).bind(newPrice, newActive, now(), planId).run();
-
-        await writeAudit(env, "OWNER", "PLAN_UPDATED", {
-          planId, title: existing.title,
-          oldPrice: existing.price_minor, newPrice,
-          oldActive: existing.is_active, newActive
-        });
-
-        return json({
-          success: true,
-          plan: { id: planId, price_minor: newPrice, currency: "TOMAN", is_active: newActive }
-        });
+        updates.push("currency='TOMAN'", "updated_at=?"); values.push(now(), planId);
+        const timestamp = now();
+        values[values.length - 1] = planId;
+        const detail = JSON.stringify({ planId, title: existing.title, changes });
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE plans SET " + updates.join(", ") + " WHERE id=?")
+            .bind(...values),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'PLAN_UPDATED', ? WHERE changes() = 1
+          `).bind(timestamp, detail)
+        ]);
+        if (Number(results?.[0]?.meta?.changes || 0) !== 1)
+          return json({ success: false, message: "پلن تغییر نکرد؛ دوباره فهرست را تازه‌سازی کنید" }, 409);
+        return json({ success: true, plan: { id: planId, ...changes, currency: "TOMAN" } });
       } catch (error) {
         console.error("Plan update:", error);
         return json({ success: false, message: "Plan update failed" }, 500);
@@ -1886,7 +3721,36 @@ export default {
       return json({ success: false, message: "API endpoint not found" }, 404);
     }
 
-    // WEBSITE FILES
-    return env.ASSETS.fetch(request);
+    // PUBLIC MAINTENANCE GATE: keep the Owner control room and APIs reachable.
+    if (path === "/" || path === "/index.html") {
+      try {
+        const maintenance = await env.DB.prepare(
+          "SELECT setting_value FROM site_settings WHERE setting_key='maintenance_mode' LIMIT 1"
+        ).first();
+        if (maintenance?.setting_value === "true") {
+          const row = await env.DB.prepare(
+            "SELECT setting_value FROM site_settings WHERE setting_key='maintenance_message' LIMIT 1"
+          ).first();
+          const message = String(row?.setting_value || "سایت موقتاً در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.")
+            .replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+          const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#030805"><title>NEX PING | تعمیرات</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#16451c,#030805 65%);color:#f4f6ee;font-family:Tahoma,sans-serif;text-align:center}.card{width:min(650px,100%);padding:clamp(28px,6vw,58px);border:1px solid #d9ac3f;border-radius:28px;background:#07130aee;box-shadow:0 0 70px #58ff2e33}.crown{font-size:58px;color:#ffe08a}.brand{direction:ltr;font-size:clamp(34px,8vw,58px);font-weight:900;font-style:italic;letter-spacing:2px}.brand b{color:#58ff2e}.line{width:90px;height:3px;margin:22px auto;background:#58ff2e;box-shadow:0 0 18px #58ff2e}p{line-height:2.2;color:#c5d5c0}</style></head><body><main class="card"><div class="crown">♛</div><div class="brand">NEX <b>PING</b></div><div class="line"></div><h1>در حال ارتقای امپراتوری گیمینگ</h1><p>${message}</p><small style="color:#ffe08a">به‌زودی بازمی‌گردیم</small></main></body></html>`;
+          return new Response(html, {status:503,headers:{
+            "Content-Type":"text/html; charset=utf-8",
+            "Cache-Control":"no-store, no-cache, must-revalidate",
+            "Retry-After":"300",
+            ...SECURITY_HEADERS
+          }});
+        }
+      } catch (error) {
+        console.error("Maintenance gate:", error);
+        return new Response("Service temporarily unavailable", {
+          status:503, headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store",...SECURITY_HEADERS}
+        });
+      }
+    }
+
+    // WEBSITE FILES: apply the same browser security baseline as API responses.
+    const assetResponse = await env.ASSETS.fetch(request);
+    return applySecurityHeaders(assetResponse);
   }
 };

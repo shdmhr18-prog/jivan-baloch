@@ -45,6 +45,9 @@ body{
 button,input{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
+select{width:100%;padding:12px;border:1px solid #354d41;border-radius:12px;background:#080e0b;color:white;outline:none;font:inherit;font-size:12px}
+select:focus{border-color:var(--green);box-shadow:0 0 0 3px #19e6a019}
+.permission-option{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #284334;border-radius:12px;background:#0b1510;color:#d9f6e5;font-size:12px}.permission-option input{width:18px;height:18px;accent-color:#24d99a}
 a{color:inherit;text-decoration:none}
 .hidden{display:none!important}
 .app{width:min(1550px,100%);margin:auto;padding:17px}
@@ -235,7 +238,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
   backdrop-filter:blur(18px)
  }
  .sidebar .brand,.nav-caption,.side-bottom{display:none}
- .nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
  .nav button{flex-direction:column;justify-content:center;gap:4px;padding:7px 1px;text-align:center;font-size:8px}
  .nav-icon{width:25px;height:24px;font-size:12px}
  .nav button.active{box-shadow:inset 0 2px var(--green)}
@@ -261,6 +264,58 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* NEX PING — consistent warm minimal green & gold Owner Command Center */
+:root{color-scheme:light;--bg:#f6f8f3;--bg2:#f1f5ee;--panel:#fff;--panel2:#f3f6f0;--line:#e2e9e0;--line2:#c9d9c8;--green:#347b50;--green2:#dcebdd;--gold:#b58a3a;--gold2:#d4b56d;--text:#213027;--muted:#6b796e;--red:#bd5960;--blue:#5c8ca4;--radius:19px;--shadow:0 14px 36px #263b240d}
+html,body{background:#f6f8f3!important;color:#213027!important}
+body{background:radial-gradient(ellipse at 90% 0,#e4eee2 0,transparent 48%),#f6f8f3!important}
+.app{background:transparent!important}
+.login-wrap{background:transparent!important}
+.login{background:#fff!important;border:1px solid #e2e9e0!important;box-shadow:0 18px 48px #263b2410!important;color:#243329!important}
+.login:before,.login:after{opacity:.12!important}
+.brand strong,.login h1{color:#243329!important}.brand small{color:#718075!important}
+.logo{background:linear-gradient(145deg,#fff,#edf3e9)!important;color:#a27a32!important;border:1px solid #d6c18d!important;box-shadow:none!important}
+.eyebrow{color:#98722f!important}
+.field-label{color:#526257!important}
+input,select,textarea{background:#fbfcf9!important;color:#213027!important;border-color:#dce5da!important}
+input:focus,select:focus,textarea:focus{border-color:#78a984!important;box-shadow:0 0 0 3px #347b5014!important}
+.btn{background:#347b50!important;color:#fff!important;border-color:#347b50!important;box-shadow:0 5px 14px #347b5018!important}
+.btn.secondary{background:#f3f6ef!important;color:#49664f!important;border-color:#dfe8dc!important}
+.btn.danger{background:#fff2f1!important;color:#a94f54!important;border-color:#efd9d8!important}
+.btn.success{background:#347b50!important;color:#fff!important}
+.notice{background:#f1f5ed!important;border-color:#dfe8dc!important;color:#53665a!important}
+.notice.good{background:#eaf5ec!important;color:#286b43!important}
+.notice.bad{background:#fbefef!important;color:#a84b52!important}
+.sidebar{background:#fff!important;border:1px solid #e2e9e0!important;box-shadow:0 12px 34px #263b240d!important}
+.sidebar .brand{border-color:#e8ede5!important}
+.nav-caption{color:#879388!important}
+.nav button{color:#657368!important}
+.nav button:hover{background:#f2f6ef!important;color:#286b43!important}
+.nav button.active{background:#e7f1e6!important;border-color:#d1e2d0!important;color:#286b43!important;box-shadow:inset -3px 0 #347b50!important}
+.nav-icon{background:#f2f5eb!important;color:#a17a33!important}
+.owner-card{background:#f7f3e8!important;border-color:#e6d9b8!important}
+.owner-card b{color:#98722f!important}.owner-card small{color:#6f766b!important}
+.topbar{border-color:#e2e9e0!important}
+.top-title{color:#718075!important}
+.owner-chip{background:#f7f3e8!important;border-color:#e6d9b8!important;color:#98722f!important}
+.heading h1,.panel h2{color:#243329!important}
+.heading h1 span{color:#347b50!important}
+.heading p{color:#718075!important}
+.hero{background:linear-gradient(115deg,#fff,#f0f5ed 72%,#f7f1e4)!important;border:1px solid #e1e8dd!important;box-shadow:0 14px 36px #263b240d!important}
+.hero h1{color:#243329!important}.hero p{color:#657469!important}
+.panel,.stat{background:#fff!important;border:1px solid #e2e9e0!important;box-shadow:0 10px 28px #263b240b!important;color:#243329!important}
+.stat span,.stat small,.muted{color:#718075!important}
+.stat strong{color:#347b50!important}
+.notice-line{background:#f1f5ed!important;border-color:#dfe8dc!important;color:#53665a!important}
+.table-wrap{border-color:#e2e9e0!important;background:#fff!important}
+th{background:#edf3eb!important;color:#526c58!important}
+td{color:#35483a!important;border-color:#edf0eb!important}
+.pill{background:#e8f4e9!important;color:#2d7147!important}
+.pill.off{background:#fbefef!important;color:#a84b52!important}
+.empty{background:#f8faf6!important;border-color:#dfe8dc!important;color:#718075!important}
+#toast{background:#fff!important;border-color:#d5e2d2!important;color:#243329!important;box-shadow:0 12px 30px #263b2415!important}
+footer{color:#78867b!important}
+
 </style>
 </head>
 
@@ -298,8 +353,14 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
    <button class="active" data-tab="overview"><span class="nav-icon">⌂</span>نمای کلی</button>
    <button data-tab="preview"><span class="nav-icon">◉</span>نمایش سایت</button>
    <button data-tab="plans"><span class="nav-icon">◇</span>پلن‌ها و قیمت</button>
+   <button data-tab="discounts"><span class="nav-icon">٪</span>تخفیف‌ها و کوپن</button>
+   <button data-tab="customers"><span class="nav-icon">♙</span>مشتریان</button>
+   <button data-tab="orders"><span class="nav-icon">▣</span>سفارش‌ها</button>
+   <button data-tab="tickets"><span class="nav-icon">✉</span>تیکت‌های پشتیبانی</button>
    <button data-tab="staff"><span class="nav-icon">♟</span>مدیریت تیم</button>
    <button data-tab="reports"><span class="nav-icon">▤</span>گزارش‌ها</button>
+   <button data-tab="site"><span class="nav-icon">⚙</span>تنظیمات سایت</button>
+   <button data-tab="security"><span class="nav-icon">♜</span>امنیت و نشست‌ها</button>
   </nav>
   <div class="side-bottom">
    <div class="owner-card">
@@ -332,13 +393,14 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
     <div class="panel">
      <div class="panel-head">
       <h2>وضعیت کلی سامانه</h2>
-      <button class="btn secondary" id="refreshAll">↻ به‌روزرسانی</button>
+      <div class="actions"><small class="muted" id="overviewUpdated">آخرین دریافت: هنوز انجام نشده</small><button class="btn secondary" id="refreshAll">↻ به‌روزرسانی</button></div>
      </div>
      <div class="grid">
       <div class="stat span-3"><span>کل مشتریان</span><strong id="customers">—</strong><small>حساب‌های ثبت‌شده</small></div>
       <div class="stat span-3"><span>کل سفارش‌ها</span><strong id="orders">—</strong><small>تمام سفارش‌ها</small></div>
       <div class="stat span-3"><span>سفارش‌های پرداخت‌شده</span><strong id="paidOrders">—</strong><small>پرداخت‌های تأییدشده</small></div>
       <div class="stat span-3"><span>پلن‌های فعال</span><strong id="activePlans">—</strong><small>پلن‌های قابل خرید</small></div>
+      <div class="stat span-3"><span>تیکت‌های باز</span><strong id="openTickets">—</strong><small>در انتظار پاسخ پشتیبانی</small></div>
      </div>
     </div>
 
@@ -363,7 +425,7 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
 
     <div class="panel">
      <div class="panel-head"><h2>دسترسی‌های موجود در این نسخه</h2></div>
-     <p class="muted">مدیریت پلن‌ها و قیمت‌ها، ساخت و مسدودسازی حساب کارکنان، مشاهده گزارش فعالیت و پیش‌نمایش سایت در این پنل متصل هستند. مدیریت مستقیم مشتریان، سفارش‌ها و تیکت‌های پشتیبانی هنوز به APIهای اختصاصی مالک در سرور نیاز دارد.</p>
+     <p class="muted">اتصال‌های فعال این مرکز: مدیریت پلن و قیمت، تخفیف و کوپن، جست‌وجو و پرونده مشتریان، تخصیص مشتری به تیم، مشاهده و لغو امن سفارش‌های پرداخت‌نشده، مدیریت مدیرها و ادمین‌ها، مجوزهای اختصاصی، تنظیمات سایت، گزارش‌ها، کنترل نشست‌های امنیتی و مدیریت مستقیم تیکت‌های پشتیبانی شامل پاسخ‌گویی و باز/بسته‌کردن تیکت.</p>
     </div>
    </section>
 
@@ -392,11 +454,167 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
      <p>قیمت پلن‌ها را به تومان تغییر بده؛ تغییرات ذخیره‌شده از طریق سرور در صفحه خرید نمایش داده می‌شوند.</p>
     </div>
     <div class="panel">
-     <div class="panel-head">
-      <h2>فهرست پلن‌ها</h2>
-      <button class="btn secondary" id="reloadPlans">↻ بارگذاری مجدد</button>
-     </div>
+     <div class="panel-head"><h2>ساخت پلن جدید</h2><span class="pill">بدون حذف اطلاعات قبلی</span></div>
+     <form id="createPlanForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="newPlanTitle">نام پلن</label><input id="newPlanTitle" maxlength="100" placeholder="مثلاً پلن گیمینگ ۳۰ روزه" required></div>
+       <div><label class="field-label" for="newPlanDescription">توضیحات</label><input id="newPlanDescription" maxlength="500" placeholder="اختیاری"></div>
+       <div><label class="field-label" for="newPlanQuota">حجم (GB)</label><input id="newPlanQuota" type="number" min="0.1" max="100000" step="0.1" value="10" required></div>
+       <div><label class="field-label" for="newPlanDuration">مدت (روز)</label><input id="newPlanDuration" type="number" min="1" max="3650" value="30" required></div>
+       <div><label class="field-label" for="newPlanDevices">محدودیت دستگاه</label><input id="newPlanDevices" type="number" min="1" max="100" value="1" required></div>
+       <div><label class="field-label" for="newPlanPrice">قیمت اصلی (تومان)</label><input id="newPlanPrice" type="number" min="0" max="1000000000" step="1000" required></div>
+       <div><label class="field-label" for="newPlanSort">ترتیب نمایش</label><input id="newPlanSort" type="number" min="0" max="100000" value="0"></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="createPlanButton" type="submit">＋ ساخت و انتشار پلن</button></div>
+     </form>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست پلن‌ها و ویرایش مشخصات</h2><button class="btn secondary" id="reloadPlans">↻ بارگذاری مجدد</button></div>
      <div id="plansArea" class="table-wrap"><div class="empty">در حال دریافت پلن‌ها...</div></div>
+    </div>
+   </section>
+
+   <section id="tab-discounts" class="tab">
+    <div class="heading">
+     <div class="eyebrow">DISCOUNT COMMAND</div>
+     <h1>مدیریت <span>تخفیف‌ها و کوپن‌ها</span></h1>
+     <p>کدهای تخفیف را بساز، محدودیت تعیین کن، فوراً فعال یا غیرفعال کن و میزان استفاده را ببین.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>ساخت تخفیف جدید</h2><span class="pill">اتصال مستقیم به دیتابیس</span></div>
+     <form id="discountForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="discountCode">کد تخفیف</label><input id="discountCode" maxlength="32" placeholder="مثلاً NEX20" required></div>
+       <div><label class="field-label" for="discountType">نوع تخفیف</label><select id="discountType"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></div>
+       <div><label class="field-label" for="discountValue">مقدار تخفیف</label><input id="discountValue" type="number" min="1" max="100" required></div>
+       <div><label class="field-label" for="discountMin">حداقل مبلغ خرید (تومان)</label><input id="discountMin" type="number" min="0" value="0"></div>
+       <div><label class="field-label" for="discountCap">سقف مبلغ تخفیف (تومان، اختیاری)</label><input id="discountCap" type="number" min="1" placeholder="بدون سقف"></div>
+       <div><label class="field-label" for="discountMaxUses">حداکثر دفعات استفاده (اختیاری)</label><input id="discountMaxUses" type="number" min="1" placeholder="نامحدود"></div>
+       <div><label class="field-label" for="discountPerCustomer">محدودیت هر مشتری (اختیاری)</label><input id="discountPerCustomer" type="number" min="1" placeholder="نامحدود"></div>
+       <div><label class="field-label" for="discountStarts">شروع تخفیف (اختیاری)</label><input id="discountStarts" type="datetime-local"></div>
+       <div><label class="field-label" for="discountExpires">پایان تخفیف (اختیاری)</label><input id="discountExpires" type="datetime-local"></div>
+       <div><label class="field-label" for="discountPlans">شناسه پلن‌ها (با کاما، در صورت انتخاب پلن‌های خاص)</label><input id="discountPlans" placeholder="خالی بماند = همه پلن‌ها"></div>
+       <div><label class="field-label" for="discountCustomers">شناسه مشتریان (با کاما، اختیاری)</label><input id="discountCustomers" placeholder="خالی بماند = همه مشتریان"></div>
+      </div>
+      <p class="muted">اگر شناسه پلن وارد کنی، تخفیف فقط روی همان پلن‌ها اعمال می‌شود. در غیر این صورت همه پلن‌ها مشمول هستند. محدودیت مشتری نیز در صورت واردکردن شناسه‌ها فعال می‌شود.</p>
+      <div class="form-actions"><button class="btn" id="createDiscountButton" type="submit">＋ ساخت و فعال‌سازی تخفیف</button></div>
+     </form>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست تخفیف‌ها و آمار استفاده</h2><button class="btn secondary" id="reloadDiscounts">↻ به‌روزرسانی</button></div>
+     <div id="discountsArea" class="table-wrap"><div class="empty">برای دریافت تخفیف‌ها، این بخش را باز کن.</div></div>
+    </div>
+   </section>
+
+   <section id="tab-customers" class="tab">
+    <div class="heading">
+     <div class="eyebrow">CUSTOMER COMMAND</div>
+     <h1>مدیریت <span>مشتریان</span></h1>
+     <p>جست‌وجوی مشتری، مشاهده سابقه سفارش و اشتراک و تخصیص مسئول پیگیری.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head">
+      <h2>جست‌وجوی مشتریان</h2>
+      <button class="btn secondary" id="reloadCustomers">↻ به‌روزرسانی</button>
+     </div>
+     <form id="customerSearchForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="customerSearch">ایمیل یا شناسه مشتری</label><input id="customerSearch" type="search" placeholder="ایمیل یا شناسه را وارد کن"></div>
+       <div class="form-actions"><button class="btn" type="submit">جست‌وجو</button></div>
+      </div>
+     </form>
+     <p class="muted" id="customerCount">در حال دریافت فهرست مشتریان...</p>
+     <div id="customersArea" class="table-wrap"><div class="empty">در حال دریافت مشتریان...</div></div>
+     <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <button class="btn secondary" id="customersPrev">صفحه قبل</button>
+      <span class="muted" id="customersPage">صفحه ۱</span>
+      <button class="btn secondary" id="customersNext">صفحه بعد</button>
+     </div>
+    </div>
+    <div class="panel" id="customerDetailPanel" hidden>
+     <div class="panel-head">
+      <h2>پرونده مشتری</h2>
+      <button class="btn secondary" id="closeCustomerDetail">بستن پرونده</button>
+     </div>
+     <div id="customerDetailArea"><div class="empty">یک مشتری را انتخاب کن.</div></div>
+     <div class="panel" style="margin-top:14px">
+      <h2>تخصیص مشتری به تیم</h2>
+      <p class="muted">ابتدا مدیر مسئول را انتخاب کن؛ سپس در صورت نیاز ادمین همان مدیر را انتخاب کن.</p>
+      <div class="form-grid">
+       <div><label class="field-label" for="assignManager">مدیر مسئول</label><select id="assignManager"><option value="">در حال بارگذاری...</option></select></div>
+       <div><label class="field-label" for="assignAdmin">ادمین مسئول (اختیاری)</label><select id="assignAdmin"><option value="">بدون ادمین</option></select></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="saveCustomerAssignment">ذخیره تخصیص</button></div>
+     </div>
+    </div>
+   </section>
+
+   <section id="tab-orders" class="tab">
+    <div class="heading">
+     <div class="eyebrow">ORDER OPERATIONS</div>
+     <h1>مدیریت <span>سفارش‌ها</span></h1>
+     <p>سفارش‌ها را جست‌وجو کن و وضعیت سفارش‌های پرداخت‌نشده را مدیریت کن.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head">
+      <h2>فهرست سفارش‌ها</h2>
+      <button class="btn secondary" id="reloadOrders">↻ به‌روزرسانی</button>
+     </div>
+     <form id="orderSearchForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="orderSearch">ایمیل مشتری یا شناسه سفارش</label><input id="orderSearch" type="search" placeholder="جست‌وجو..."></div>
+       <div><label class="field-label" for="orderStatus">فیلتر وضعیت</label>
+        <select id="orderStatus">
+         <option value="">همه وضعیت‌ها</option><option value="pending">در انتظار پرداخت</option>
+         <option value="paid">پرداخت‌شده</option><option value="cancelled">لغوشده</option>
+         <option value="failed">ناموفق</option><option value="refunded">بازپرداخت‌شده</option>
+        </select>
+       </div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">اعمال فیلتر</button></div>
+     </form>
+     <p class="muted" id="ordersCount">—</p>
+     <div id="ordersArea" class="table-wrap"><div class="empty">برای دریافت سفارش‌ها آماده است.</div></div>
+     <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <button class="btn secondary" id="ordersPrev">صفحه قبل</button>
+      <span class="muted" id="ordersPage">صفحه ۱</span>
+      <button class="btn secondary" id="ordersNext">صفحه بعد</button>
+     </div>
+     <p class="muted">لغو فقط برای سفارش «در انتظار پرداخت» و بدون زمان پرداخت مجاز است. سفارش پرداخت‌شده از اینجا لغو یا بازپرداخت نمی‌شود؛ بازپرداخت واقعی باید از درگاه پرداخت متصل و ثبت شود.</p>
+    </div>
+   </section>
+
+   <section id="tab-tickets" class="tab">
+    <div class="heading">
+     <div class="eyebrow">SUPPORT COMMAND</div>
+     <h1>مدیریت <span>تیکت‌های پشتیبانی</span></h1>
+     <p>درخواست‌های مشتریان را بررسی کن، پاسخ بده و وضعیت تیکت را باز یا بسته کن. همه پاسخ‌ها و تغییر وضعیت‌ها در گزارش امنیتی ثبت می‌شوند.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فهرست تیکت‌ها</h2><button class="btn secondary" id="reloadTickets">↻ به‌روزرسانی</button></div>
+     <form id="ticketSearchForm">
+      <div class="form-grid">
+       <div><label class="field-label" for="ticketSearch">شناسه، موضوع یا ایمیل مشتری</label><input id="ticketSearch" type="search" placeholder="جست‌وجوی تیکت..."></div>
+       <div><label class="field-label" for="ticketStatus">وضعیت</label><select id="ticketStatus"><option value="">همه وضعیت‌ها</option><option value="open">باز</option><option value="closed">بسته</option></select></div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">اعمال فیلتر</button></div>
+     </form>
+     <p class="muted" id="ticketsCount">—</p>
+     <div id="ticketsArea" class="table-wrap"><div class="empty">برای دریافت تیکت‌ها آماده است.</div></div>
+     <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <button class="btn secondary" id="ticketsPrev">صفحه قبل</button><span class="muted" id="ticketsPage">صفحه ۱</span><button class="btn secondary" id="ticketsNext">صفحه بعد</button>
+     </div>
+    </div>
+    <div class="panel" id="ticketDetailPanel" hidden>
+     <div class="panel-head"><h2 id="ticketDetailTitle">پرونده تیکت</h2><button class="btn secondary" id="closeTicketDetail">بستن پرونده</button></div>
+     <div id="ticketDetailMeta" class="notice-line"></div>
+     <div class="panel-head"><h2>گفت‌وگو</h2><div class="actions"><button class="btn success" id="reopenTicket" type="button" hidden>بازکردن تیکت</button><button class="btn danger" id="closeTicket" type="button">بستن تیکت</button></div></div>
+     <div id="ticketMessages" class="grid" style="gap:8px"></div>
+     <form id="ticketReplyForm" style="margin-top:14px">
+      <label class="field-label" for="ticketReply">پاسخ مالک</label><textarea id="ticketReply" rows="4" maxlength="5000" placeholder="متن پاسخ را بنویس..." required></textarea>
+      <div class="form-actions"><button class="btn" id="sendTicketReply" type="submit">ارسال پاسخ</button></div>
+      <p class="muted">ارسال پاسخ فقط برای تیکت باز امکان‌پذیر است. برای پاسخ به تیکت بسته، ابتدا آن را باز کن.</p>
+     </form>
     </div>
    </section>
 
@@ -424,19 +642,138 @@ footer{text-align:center;color:#81968a;font-size:9px;padding:16px}
      </div>
      <div id="staffArea" class="table-wrap"><div class="empty">در حال دریافت کارکنان...</div></div>
     </div>
+    <div class="panel" id="staffPermissionPanel" hidden>
+     <div class="panel-head">
+      <h2>مجوزهای اختصاصی کارمند</h2>
+      <button class="btn secondary" id="closeStaffPermissions">بستن</button>
+     </div>
+     <p class="muted" id="staffPermissionTarget">کارمند انتخاب‌شده</p>
+     <p class="muted">هر مجوز در سمت سرور بررسی می‌شود. خاموش‌کردن یک مجوز، دسترسی همان بخش را از API نیز می‌گیرد.</p>
+     <div id="staffPermissionsArea" class="form-grid"></div>
+     <div class="form-actions"><button class="btn" id="saveStaffPermissions">ذخیره مجوزها</button></div>
+    </div>
+   </section>
+
+   <section id="tab-site" class="tab">
+    <div class="heading"><div class="eyebrow">SITE COMMAND</div><h1>کنترل <span>سایت و اطلاع‌رسانی</span></h1><p>عنوان سایت، پیام بالای صفحه، بنر پیشنهاد ویژه و حالت تعمیرات را مدیریت کن.</p></div>
+    <div class="panel"><div class="panel-head"><div><h2>هویت و پیام‌های سایت</h2><span class="pill">ذخیره در دیتابیس</span></div><div class="actions"><button class="btn secondary" id="downloadSiteBackup" type="button">دانلود پشتیبان تنظیمات</button><button class="btn secondary" id="restoreSiteBackup" type="button">بازیابی تنظیمات از فایل</button><input id="siteBackupFile" type="file" accept="application/json,.json" hidden></div></div>
+     <p class="muted">نسخه پشتیبان شامل تنظیمات عمومی و فهرست پلن‌ها و قیمت‌های ثبت‌شده است؛ اطلاعات مشتریان، رمزها و نشست‌ها در آن قرار نمی‌گیرد. بازیابی فقط تنظیمات عمومی را برمی‌گرداند و قیمت پلن‌ها را تغییر نمی‌دهد.</p>
+     <form id="siteSettingsForm"><div class="form-grid">
+      <div><label class="field-label" for="siteTitle">عنوان مرورگر سایت</label><input id="siteTitle" maxlength="120"></div>
+      <div><label class="field-label" for="heroBadge">نشان کوچک بالای تیتر</label><input id="heroBadge" maxlength="80" placeholder="THE NEXT LEVEL OF GAMING"></div>
+      <div><label class="field-label" for="heroTitle">تیتر اصلی صفحه</label><input id="heroTitle" maxlength="180"></div>
+      <div class="full"><label class="field-label" for="heroSubtitle">توضیح زیر تیتر اصلی</label><textarea id="heroSubtitle" rows="3" maxlength="1000"></textarea></div>
+      <div><label class="field-label" for="heroCtaText">متن دکمه اصلی</label><input id="heroCtaText" maxlength="80"></div>
+      <div><label class="field-label" for="heroCtaLink">لینک دکمه اصلی</label><input id="heroCtaLink" maxlength="500" placeholder="#plans"></div>
+      <div class="full"><label class="field-label" for="heroSecondaryText">متن دکمه ورود مشتری</label><input id="heroSecondaryText" maxlength="80"></div>
+      <div><label class="field-label"><input id="announcementEnabled" type="checkbox"> نمایش نوار اطلاعیه</label><input id="announcementText" maxlength="300" placeholder="متن اطلاعیه"></div>
+      <div><label class="field-label"><input id="promoEnabled" type="checkbox"> نمایش بنر پیشنهاد ویژه</label><input id="promoText" maxlength="300" placeholder="متن پیشنهاد ویژه"></div>
+      <div><label class="field-label" for="promoLink">لینک بنر</label><input id="promoLink" maxlength="500" placeholder="#plans"></div>
+      <div class="full"><h3>مدیریت بخش‌های صفحه اصلی</h3><p class="muted">هر بخش را بدون تغییر کد در سایت روشن یا خاموش کن.</p>
+       <div class="form-grid">
+        <label class="field-label"><input id="showFeatures" type="checkbox"> نمایش ویژگی‌ها</label>
+        <label class="field-label"><input id="showNetwork" type="checkbox"> نمایش بخش شبکه</label>
+        <label class="field-label"><input id="showPlans" type="checkbox"> نمایش پلن‌ها</label>
+        <label class="field-label"><input id="showGames" type="checkbox"> نمایش بازی‌های پشتیبانی‌شده</label>
+        <label class="field-label"><input id="showFaq" type="checkbox"> نمایش پرسش‌های پرتکرار</label>
+       </div>
+      </div>
+     </div><div class="form-actions"><button class="btn" type="submit" id="saveSiteSettings">ذخیره تنظیمات سایت</button></div></form>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>بررسی سلامت سایت</h2><span class="pill">آزمایش زنده سرویس‌ها</span></div>
+     <p class="muted">اتصال Worker، دیتابیس، پلن‌ها و تنظیمات عمومی را بررسی کن. این آزمایش هیچ داده‌ای را تغییر نمی‌دهد.</p>
+     <div class="form-actions"><button class="btn" id="runSiteDiagnostics" type="button">اجرای بررسی سلامت</button></div>
+     <div id="siteDiagnostics" class="muted" role="status" aria-live="polite">برای شروع، دکمه بررسی سلامت را بزن.</div>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>حالت تعمیرات</h2><span class="pill">کنترل نمایش عمومی</span></div>
+     <label class="field-label"><input id="maintenanceMode" type="checkbox"> فعال‌کردن حالت تعمیرات</label>
+     <label class="field-label" for="maintenanceMessage">پیام صفحه تعمیرات</label><textarea id="maintenanceMessage" rows="3" maxlength="1000"></textarea>
+     <div class="form-actions"><button class="btn danger" id="saveMaintenance" type="button">ذخیره وضعیت تعمیرات</button></div>
+     <p class="muted">این گزینه فقط صفحه عمومی را تحت‌تأثیر قرار می‌دهد و پنل مالک را نمی‌بندد.</p>
+    </div>
+   </section>
+
+   <section id="tab-security" class="tab">
+    <div class="heading"><div class="eyebrow">SECURITY COMMAND</div><h1>مرکز <span>امنیت و نشست‌ها</span></h1><p>رویدادهای امنیتی را بررسی کن و در صورت نیاز دسترسی نشست‌های کارکنان را فوراً لغو کن.</p></div>
+    <div class="panel">
+     <div class="panel-head"><h2>تغییر رمز عبور مالک</h2></div>
+     <p class="muted">برای تغییر رمز، رمز فعلی را تأیید کن. نشست فعلی فعال می‌ماند و تمام نشست‌های دیگر مالک لغو می‌شوند.</p>
+     <form id="ownerPasswordForm" class="form-grid">
+      <div><label class="field-label" for="ownerCurrentPassword">رمز فعلی</label><input id="ownerCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required></div>
+      <div><label class="field-label" for="ownerNewPassword">رمز جدید</label><input id="ownerNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+      <div><label class="field-label" for="ownerConfirmPassword">تکرار رمز جدید</label><input id="ownerConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+      <div><button class="btn primary" id="ownerPasswordButton" type="submit">تغییر امن رمز</button></div>
+     </form>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>نشست‌های کارکنان</h2><button class="btn secondary" id="reloadSecurity">↻ به‌روزرسانی</button></div><div id="securityStaffArea" class="table-wrap"><div class="empty">در حال دریافت نشست‌ها...</div></div></div>
+    <div class="panel"><div class="panel-head"><h2>نشست‌های دیگر مالک</h2><button class="btn danger" id="revokeOtherOwnerSessions">لغو همه نشست‌های دیگر</button></div><div id="ownerSessionsArea" class="table-wrap"><div class="empty">در حال دریافت نشست‌ها...</div></div><p class="muted">نشست فعلی که با آن وارد هستی فعال می‌ماند.</p></div>
+    <div class="panel"><div class="panel-head"><h2>آخرین رویدادهای امنیتی</h2></div><div id="securityEventsArea" class="table-wrap"><div class="empty">در حال دریافت رویدادها...</div></div></div>
    </section>
 
    <section id="tab-reports" class="tab">
     <div class="heading">
-     <div class="eyebrow">AUDIT LOG</div>
-     <h1>گزارش <span>فعالیت‌های مدیریتی</span></h1>
-     <p>رویدادها و تغییرات ثبت‌شده در سامانه را بررسی کن.</p>
+     <div class="eyebrow">OWNER ANALYTICS</div>
+     <h1>گزارش <span>عملکرد و فعالیت‌ها</span></h1>
+     <p>آمار مشتریان تخصیص‌یافته، سفارش‌ها، پرداخت‌های ثبت‌شده و فعالیت مدیریتی تیم را بررسی کن.</p>
     </div>
     <div class="panel">
-     <div class="panel-head">
-      <h2>آخرین رویدادهای سیستم</h2>
-      <button class="btn secondary" id="reloadAudit">↻ به‌روزرسانی گزارش</button>
+     <div class="panel-head"><h2>گزارش مالی سفارش‌ها و تخفیف‌ها</h2><button class="btn secondary" id="reloadFinance">↻ به‌روزرسانی مالی</button></div>
+     <div class="actions" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:14px 0">
+      <label>از تاریخ <input id="financeFrom" type="date"></label>
+      <label>تا تاریخ <input id="financeTo" type="date"></label>
+      <button class="btn secondary" id="applyFinanceRange">اعمال بازه</button>
+      <button class="btn secondary" id="clearFinanceRange">کل دوره</button>
      </div>
+     <div class="grid">
+      <div class="stat span-3"><span>مبلغ سفارش‌های پرداخت‌شده</span><strong id="financePaid">—</strong><small id="financePaidCount">—</small></div>
+      <div class="stat span-3"><span>سفارش‌های در انتظار</span><strong id="financePending">—</strong><small id="financePendingCount">—</small></div>
+      <div class="stat span-3"><span>تخفیف اعمال‌شده</span><strong id="financeDiscount">—</strong><small id="financeDiscountCount">—</small></div>
+      <div class="stat span-3"><span>سفارش‌های علامت‌خورده بازپرداخت</span><strong id="financeRefunded">—</strong><small id="financeRefundedCount">—</small></div>
+      <div class="stat span-3"><span>سفارش‌های لغوشده</span><strong id="financeCancelled">—</strong><small id="financeCancelledCount">—</small></div>
+      <div class="stat span-3"><span>مبلغ پرداخت‌شده ثبت‌شده</span><strong id="financeNet">—</strong><small>مبلغ سفارش‌های با وضعیت فعلی paid و زمان پرداخت ثبت‌شده</small></div>
+      <div class="stat span-3"><span>هزینه‌های ثبت‌شده</span><strong id="financeExpenses">—</strong><small id="financeExpenseCount">—</small></div>
+      <div class="stat span-3"><span>مانده پس از هزینه‌های ثبت‌شده</span><strong id="financeProfit">—</strong><small>فروش دارای وضعیت paid منهای هزینه‌های ثبت‌شده؛ نه سود حسابداری نهایی</small></div>
+     </div>
+     <p class="muted" id="financeNote">این گزارش بر اساس داده‌های داخلی و به تومان است؛ تأیید تسویه بانکی یا بازگشت وجه از درگاه نیست. مبلغ سفارش پس از اعمال تخفیف ذخیره می‌شود و تخفیف فقط برای اطلاع جداگانه نمایش داده شده تا دوباره از فروش کسر نشود. بازه تاریخ بر اساس روز UTC است. سفارش‌های پرداخت‌شده بدون زمان پرداخت جداگانه علامت‌گذاری می‌شوند.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>فروش پلن‌ها و درآمد مشتریان</h2><span class="muted">فقط سفارش‌های دارای وضعیت paid و زمان پرداخت ثبت‌شده</span></div>
+     <p class="muted">درآمد پلن‌ها بر اساس مبلغ نهایی ذخیره‌شده پس از تخفیف محاسبه می‌شود. هزینه ترافیک با نرخ تاریخی ثبت‌شده و حجم پلن برآورد می‌شود؛ اگر برای تاریخ سفارش نرخ ثبت نشده باشد، سود آن ردیف کامل نمایش داده نمی‌شود.</p>
+     <h3>فروش و درآمد هر پلن</h3>
+     <div id="financePlanSales" class="table-wrap"><div class="empty">برای نمایش گزارش، مالی را تازه‌سازی کن.</div></div>
+     <h3 style="margin-top:22px">درآمد ثبت‌شده هر مشتری</h3>
+     <div id="financeCustomerSales" class="table-wrap"><div class="empty">برای نمایش گزارش، مالی را تازه‌سازی کن.</div></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>نرخ تاریخی هزینه خرید ترافیک</h2><button class="btn secondary" id="reloadCostRates" type="button">↻ تازه‌سازی نرخ‌ها</button></div>
+     <p class="muted">نرخ واقعی خرید هر گیگابایت را از فاکتور فروشنده وارد کن. هر نرخ از تاریخ انتخاب‌شده به بعد اعمال می‌شود و نرخ‌های قدیمی حذف یا بازنویسی نمی‌شوند. این هزینه بر اساس حجم پلن فروخته‌شده برآورد می‌شود، نه مصرف لحظه‌ای مشتری؛ هزینه‌های سرور، کارمزد و سایر مخارج جدا هستند.</p>
+     <form id="costRateForm" class="grid" style="margin:14px 0">
+      <label>هزینه خرید هر گیگابایت (تومان)<input id="costRateAmount" type="number" min="1" step="1" required placeholder="فقط مبلغ واقعی فاکتور"></label>
+      <label>تاریخ شروع اعتبار<input id="costRateDate" type="date" required></label>
+      <div style="display:flex;gap:10px;align-items:end"><button class="btn" id="saveCostRate" type="submit">ثبت نرخ جدید</button></div>
+     </form>
+     <div id="costRateHistory" class="table-wrap"><div class="empty">در حال دریافت تاریخچه نرخ‌ها…</div></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>دفتر هزینه‌های مالک</h2><button class="btn secondary" id="reloadExpenses">↻ تازه‌سازی هزینه‌ها</button></div>
+     <form id="expenseForm" class="grid" style="margin:14px 0">
+      <input type="hidden" id="expenseId">
+      <label>نوع هزینه<select id="expenseCategory" required><option value="seller_panel">پنل فروشنده</option><option value="server">سرور</option><option value="traffic">ترافیک</option><option value="gateway_fee">کارمزد درگاه</option><option value="marketing">تبلیغات</option><option value="other">سایر</option></select></label>
+      <label>مبلغ (تومان)<input id="expenseAmount" type="number" min="1" step="1" required placeholder="مثلاً ۴۰۰۰۰۰۰"></label>
+      <label>تاریخ هزینه<input id="expenseDate" type="date" required></label>
+      <label style="grid-column:1/-1">شرح هزینه<input id="expenseDescription" maxlength="240" required placeholder="مثلاً خرید پنل فروشنده"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit" id="saveExpense">ثبت هزینه</button><button class="btn secondary" type="button" id="cancelExpenseEdit" hidden>لغو ویرایش</button></div>
+     </form>
+     <div class="table-wrap"><table><thead><tr><th>تاریخ</th><th>دسته</th><th>شرح</th><th>مبلغ</th><th>عملیات</th></tr></thead><tbody id="expenseRows"><tr><td colspan="5">در حال بارگذاری…</td></tr></tbody></table></div>
+     <p class="muted">هزینه‌ها فقط با ثبت دستی مالک وارد می‌شوند. حذف، بایگانی نرم است و سابقه امنیتی باقی می‌ماند.</p>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>عملکرد مدیرها و ادمین‌ها</h2><button class="btn secondary" id="reloadPerformance">↻ به‌روزرسانی عملکرد</button></div>
+     <p class="muted">مبلغ‌ها بر اساس سفارش‌های پرداخت‌شده و ثبت‌شده در سیستم هستند؛ این گزارش به‌تنهایی تأییدکننده دریافت وجه واقعی از درگاه نیست.</p>
+     <div id="performanceArea" class="table-wrap"><div class="empty">برای دریافت گزارش عملکرد آماده است.</div></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><h2>گزارش رویدادهای مدیریتی و امنیتی</h2><button class="btn secondary" id="reloadAudit">↻ به‌روزرسانی رویدادها</button></div>
      <div id="auditArea" class="table-wrap"><div class="empty">در حال دریافت گزارش‌ها...</div></div>
     </div>
    </section>
@@ -472,6 +809,12 @@ function safe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
+}
+
+function localDateTime(value){
+ const d=new Date(Number(value)*1000);
+ const pad=n=>String(n).padStart(2,"0");
+ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
 }
 
 function number(value){
@@ -543,6 +886,16 @@ $("loginForm").addEventListener("submit",async event=>{
  }
 });
 
+$("ownerPasswordForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const currentPassword=$("ownerCurrentPassword").value,newPassword=$("ownerNewPassword").value,confirmPassword=$("ownerConfirmPassword").value;
+  if(newPassword.length<12){toast("رمز جدید باید حداقل ۱۲ کاراکتر باشد.",false);return}
+  if(newPassword!==confirmPassword){toast("تکرار رمز جدید یکسان نیست.",false);return}
+  const button=$("ownerPasswordButton");button.disabled=true;button.textContent="در حال تغییر رمز...";
+  try{const data=await api("/owner/change-password",{method:"POST",body:JSON.stringify({currentPassword,newPassword,confirmPassword})});$("ownerPasswordForm").reset();toast(data.message||"رمز عبور با موفقیت تغییر کرد.")}
+  catch(error){toast(error.message,false)}
+  finally{button.disabled=false;button.textContent="تغییر امن رمز"}
+ });
 $("logout").addEventListener("click",async()=>{
  const button=$("logout");
  button.disabled=true;
@@ -563,8 +916,13 @@ const titles={
  overview:"داشبورد مرکزی مالک",
  preview:"پیش‌نمایش سایت",
  plans:"مدیریت پلن‌ها و قیمت‌ها",
+ discounts:"مدیریت تخفیف‌ها و کوپن‌ها",
  staff:"مدیریت تیم",
- reports:"گزارش فعالیت"
+ customers:"مدیریت مشتریان",
+ orders:"مدیریت سفارش‌ها",
+ reports:"گزارش فعالیت",
+ site:"تنظیمات سایت",
+ security:"مرکز امنیت و نشست‌ها"
 };
 
 document.querySelectorAll("[data-tab]").forEach(button=>{
@@ -578,8 +936,13 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
   $("pageTitle").textContent=titles[tab];
 
   if(tab==="plans")loadPlans();
+  if(tab==="site")loadSiteSettings().catch(error=>toast(error.message,false));
+  if(tab==="security")loadSecurityCenter().catch(error=>toast(error.message,false));
+  if(tab==="discounts")loadDiscounts();
+  if(tab==="customers")loadCustomers(0);
+  if(tab==="orders")loadOrders(0);
   if(tab==="staff")loadStaff();
-  if(tab==="reports")loadAudit();
+  if(tab==="reports"){loadFinancialReport();loadExpenses();loadPerformance();loadAudit();}
   if(tab==="preview")loadSitePreview();
  });
 });
@@ -613,6 +976,7 @@ async function loadOverview(){
  $("orders").textContent=number(orders.total);
  $("paidOrders").textContent=number(orders.paid);
  $("activePlans").textContent=number(plans.active);
+  $("openTickets").textContent=number((data.tickets||{}).open);
 
  $("revenueToday").textContent=toman(revenue.today);
  $("revenueMonth").textContent=toman(revenue.month);
@@ -629,9 +993,13 @@ async function loadOverview(){
 async function refreshAll(){
  if(dashboardLoading)return;
  dashboardLoading=true;
+ const button=$("refreshAll");
+ button.disabled=true;
+ button.textContent="در حال دریافت...";
  $("connection").textContent="در حال دریافت اطلاعات از سرور...";
  try{
   await loadOverview();
+  $("overviewUpdated").textContent="آخرین دریافت: "+new Date().toLocaleString("fa-IR");
   $("connection").textContent="● اتصال برقرار است؛ اطلاعات داشبورد به‌روزرسانی شد.";
   $("connection").style.borderColor="#287b5c";
   $("connection").style.color="#b8ffe0";
@@ -642,6 +1010,8 @@ async function refreshAll(){
   toast(error.message,false);
  }finally{
   dashboardLoading=false;
+  button.disabled=false;
+  button.textContent="↻ به‌روزرسانی";
  }
 }
 
@@ -661,10 +1031,15 @@ async function loadPlans(){
   <table>
    <thead>
     <tr>
-     <th>نام پلن</th>
-     <th>مدت</th>
-     <th>حجم</th>
-     <th>قیمت (تومان)</th>
+     <th>نام پلن / توضیحات</th>
+     <th>مدت (روز)</th>
+     <th>حجم (GB)</th>
+     <th>دستگاه</th>
+     <th>قیمت اصلی (تومان)</th>
+     <th>قیمت ویژه (تومان)</th>
+     <th>تخفیف خودکار ٪</th>
+     <th>شروع قیمت ویژه</th>
+     <th>پایان قیمت ویژه</th>
      <th>وضعیت</th>
      <th>عملیات</th>
     </tr>
@@ -672,14 +1047,20 @@ async function loadPlans(){
    <tbody>
     ${plans.map(p=>`
      <tr>
-      <td>${safe(p.title||p.id)}</td>
-      <td>${number(p.duration_days)} روز</td>
-      <td>${(Number(p.quota_bytes||0)/1073741824).toLocaleString("fa-IR",{maximumFractionDigits:2})} GB</td>
+      <td><input type="text" maxlength="100" id="title-${safe(p.id)}" value="${safe(p.title||"")}" aria-label="نام پلن"><textarea id="description-${safe(p.id)}" maxlength="500" aria-label="توضیحات پلن" placeholder="توضیحات">${safe(p.description||"")}</textarea><small>${safe(p.id)}</small></td>
+      <td><input type="number" min="1" max="3650" id="duration-${safe(p.id)}" value="${Number(p.duration_days||30)}"></td>
+      <td><input type="number" min="0.1" max="100000" step="0.1" id="quota-${safe(p.id)}" value="${(Number(p.quota_bytes||0)/1073741824).toFixed(2)}"></td>
+      <td><input type="number" min="1" max="100" id="devices-${safe(p.id)}" value="${Number(p.device_limit||1)}"></td>
       <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
+      <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
+      <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
+      <td><input type="datetime-local" id="pricestart-${safe(p.id)}" value="${p.price_starts_at?localDateTime(p.price_starts_at):""}"></td>
+      <td><input type="datetime-local" id="priceend-${safe(p.id)}" value="${p.price_ends_at?localDateTime(p.price_ends_at):""}"></td>
       <td>${Number(p.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
       <td>
        <div class="actions">
-        <button class="btn" data-save-plan="${safe(p.id)}">ذخیره قیمت</button>
+        <button class="btn" data-save-plan="${safe(p.id)}">ذخیره مشخصات و قیمت اصلی</button>
+        <button class="btn secondary" data-save-pricing="${safe(p.id)}">ذخیره قیمت ویژه / تخفیف</button>
         <button class="btn ${Number(p.is_active)===1?"danger":"success"}" data-toggle-plan="${safe(p.id)}" data-active="${Number(p.is_active)===1?1:0}">
          ${Number(p.is_active)===1?"غیرفعال‌سازی":"فعال‌سازی"}
         </button>
@@ -694,6 +1075,10 @@ async function loadPlans(){
    button.addEventListener("click",()=>savePlan(button.dataset.savePlan));
   });
 
+  area.querySelectorAll("[data-save-pricing]").forEach(button=>{
+   button.addEventListener("click",()=>savePlanPricing(button.dataset.savePricing));
+  });
+
   area.querySelectorAll("[data-toggle-plan]").forEach(button=>{
    button.addEventListener("click",()=>togglePlan(
     button.dataset.togglePlan,
@@ -705,26 +1090,142 @@ async function loadPlans(){
  }
 }
 
-async function savePlan(id){
- const input=$("price-"+id);
- if(!input)return;
-
- const price=Number(input.value);
- if(!Number.isSafeInteger(price)||price<0||price>1000000000){
-  toast("قیمت واردشده معتبر نیست.",false);
-  return;
- }
-
+async function loadDiscounts(){
+ const area=$("discountsArea");
+ area.innerHTML='<div class="empty">در حال دریافت کدهای تخفیف...</div>';
  try{
-  await api("/owner/plans/"+encodeURIComponent(id),{
-   method:"PATCH",
-   body:JSON.stringify({price_minor:price})
+  const data=await api("/owner/discounts");
+  const list=data.discounts||[];
+  if(!list.length){area.innerHTML='<div class="empty">هنوز کد تخفیفی ساخته نشده است.</div>';return;}
+  area.innerHTML=`
+   <table>
+    <thead><tr><th>کد</th><th>نوع و مقدار</th><th>حداقل خرید</th><th>استفاده</th><th>مجموع تخفیف</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+    <tbody>${list.map(d=>`
+     <tr>
+      <td><b>${safe(d.code)}</b></td>
+      <td>${d.discount_type==="percent"?number(d.discount_value)+"٪":toman(d.discount_value)}</td>
+      <td>${toman(d.min_order_minor)}</td>
+      <td>${number(d.usage_count)} ${d.max_uses?"/ "+number(d.max_uses):"/ نامحدود"}</td>
+      <td>${toman(d.total_discount_minor)}</td>
+      <td>${Number(d.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
+      <td><button class="btn ${Number(d.is_active)===1?"danger":"success"}" data-discount-id="${safe(d.id)}" data-discount-active="${Number(d.is_active)===1?1:0}">${Number(d.is_active)===1?"غیرفعال‌کردن فوری":"فعال‌سازی"}</button></td>
+     </tr>
+    `).join("")}</tbody>
+   </table>`;
+  area.querySelectorAll("[data-discount-id]").forEach(button=>{
+   button.addEventListener("click",()=>toggleDiscount(button.dataset.discountId,button.dataset.discountActive==="1"));
   });
-  toast("قیمت پلن با موفقیت ذخیره شد.");
-  await loadPlans();
- }catch(error){
-  toast(error.message,false);
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت تخفیف‌ها: '+safe(error.message)+'</div>';}
+}
+
+async function toggleDiscount(id,active){
+ if(!confirm(active?"این کد تخفیف فوراً غیرفعال شود؟":"این کد تخفیف فعال شود؟"))return;
+ try{
+  await api("/owner/discounts/"+encodeURIComponent(id),{
+   method:"PATCH",body:JSON.stringify({is_active:active?0:1})
+  });
+  toast("وضعیت کد تخفیف تغییر کرد.");
+  await loadDiscounts();
+ }catch(error){toast(error.message,false);}
+}
+
+function syncDiscountValueLimit(){
+ const percent=$("discountType").value==="percent";
+ const input=$("discountValue");
+ input.max=percent?"100":"1000000000";
+ input.step="1";
+ input.placeholder=percent?"مثلاً ۲۰":"مثلاً ۵۰۰۰۰";
+}
+$("discountType").addEventListener("change",syncDiscountValueLimit);
+syncDiscountValueLimit();
+
+$("discountForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=$("createDiscountButton");
+ const type=$("discountType").value;
+ const value=Number($("discountValue").value);
+ if(!Number.isSafeInteger(value)||value<1||(type==="percent"&&value>100)){
+  toast(type==="percent"?"درصد تخفیف باید بین ۱ تا ۱۰۰ باشد.":"مبلغ تخفیف معتبر نیست.",false);return;
  }
+ const toTimestamp=id=>{const v=$(id).value;return v?Math.floor(new Date(v).getTime()/1000):null;};
+ const starts=toTimestamp("discountStarts"),expires=toTimestamp("discountExpires");
+ if(starts&&expires&&expires<=starts){toast("زمان پایان باید بعد از زمان شروع باشد.",false);return;}
+ const splitIds=id=>$(id).value.split(",").map(x=>x.trim()).filter(Boolean);
+ const planIds=splitIds("discountPlans"),customerIds=splitIds("discountCustomers");
+ button.disabled=true;
+ try{
+  await api("/owner/discounts",{
+   method:"POST",
+   body:JSON.stringify({
+    code:$("discountCode").value.trim().toUpperCase(),
+    discount_type:type,discount_value:value,
+    min_order_minor:Number($("discountMin").value||0),
+    max_discount_minor:$("discountCap").value||null,
+    max_uses:$("discountMaxUses").value||null,
+    per_customer_limit:$("discountPerCustomer").value||null,
+    starts_at:starts,expires_at:expires,
+    applies_to_all:planIds.length===0,
+    plan_ids:planIds,customer_ids:customerIds
+   })
+  });
+  $("discountForm").reset();
+  $("discountMin").value="0";
+  toast("کد تخفیف ساخته و فعال شد.");
+  await loadDiscounts();
+ }catch(error){toast(error.message,false);}
+ finally{button.disabled=false;}
+});
+
+$("reloadDiscounts").addEventListener("click",loadDiscounts);
+
+async function savePlanPricing(id){
+ const specialInput=$("special-"+id);
+ const percentInput=$("autopercent-"+id);
+ if(!specialInput||!percentInput)return;
+ const special=specialInput.value.trim();
+ const percent=percentInput.value.trim();
+ const startValue=$("pricestart-"+id).value;
+ const endValue=$("priceend-"+id).value;
+ const starts=startValue?Math.floor(new Date(startValue).getTime()/1000):null;
+ const ends=endValue?Math.floor(new Date(endValue).getTime()/1000):null;
+ if(starts&&ends&&ends<=starts){toast("پایان باید بعد از شروع باشد.",false);return;}
+ if(special!==""&&percent!==""){
+  toast("فقط یکی را انتخاب کن: قیمت ویژه یا درصد تخفیف خودکار.",false);return;
+ }
+ if(special!==""&&(!Number.isSafeInteger(Number(special))||Number(special)<0)){
+  toast("قیمت ویژه معتبر نیست.",false);return;
+ }
+ if(percent!==""&&(!Number.isInteger(Number(percent))||Number(percent)<1||Number(percent)>90)){
+  toast("درصد تخفیف خودکار باید بین ۱ تا ۹۰ باشد.",false);return;
+ }
+ try{
+  await api("/owner/plan-pricing/"+encodeURIComponent(id),{
+   method:"PATCH",
+   body:JSON.stringify({
+    special_price_minor:special===""?null:Number(special),
+    auto_discount_percent:percent===""?null:Number(percent),
+    starts_at:starts,ends_at:ends,is_active:1
+   })
+  });
+  toast("قیمت ویژه یا تخفیف خودکار ذخیره شد.");
+  await loadPlans();
+ }catch(error){toast(error.message,false);}
+}
+
+async function savePlan(id){
+ const title=$("title-"+id)?.value.trim()||"",description=$("description-"+id)?.value||"";
+ const duration=Number($("duration-"+id)?.value),quota=Number($("quota-"+id)?.value);
+ const devices=Number($("devices-"+id)?.value),price=Number($("price-"+id)?.value);
+ if(!title||!Number.isInteger(duration)||duration<1||!Number.isFinite(quota)||quota<=0||
+    !Number.isInteger(devices)||devices<1||!Number.isSafeInteger(price)||price<0||price>1000000000){
+  toast("نام، مدت، حجم، دستگاه یا قیمت واردشده معتبر نیست.",false);return;
+ }
+ try{
+  await api("/owner/plans/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({
+   title,description,duration_days:duration,quota_gb:quota,device_limit:devices,price_minor:price
+  })});
+  toast("مشخصات و قیمت اصلی پلن ذخیره شد.");await loadPlans();
+ }catch(error){toast(error.message,false);}
 }
 
 async function togglePlan(id,active){
@@ -746,6 +1247,21 @@ async function togglePlan(id,active){
   toast(error.message,false);
  }
 }
+
+$("createPlanForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("createPlanButton");button.disabled=true;
+ try{
+  await api("/owner/plans",{method:"POST",body:JSON.stringify({
+   title:$("newPlanTitle").value.trim(),description:$("newPlanDescription").value,
+   quota_gb:Number($("newPlanQuota").value),duration_days:Number($("newPlanDuration").value),
+   device_limit:Number($("newPlanDevices").value),price_minor:Number($("newPlanPrice").value),
+   sort_order:Number($("newPlanSort").value||0)
+  })});
+  $("createPlanForm").reset();$("newPlanQuota").value="10";$("newPlanDuration").value="30";
+  $("newPlanDevices").value="1";$("newPlanSort").value="0";
+  toast("پلن جدید ساخته و در سایت منتشر شد.");await loadPlans();loadOverview().catch(()=>{});
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
 
 $("managerForm").addEventListener("submit",async event=>{
  event.preventDefault();
@@ -777,6 +1293,197 @@ $("managerForm").addEventListener("submit",async event=>{
   button.disabled=false;
  }
 });
+
+let orderOffset=0;
+const ORDER_PAGE_SIZE=25;
+async function loadOrders(offset=orderOffset){
+ orderOffset=Math.max(0,offset);
+ const area=$("ordersArea");
+ area.innerHTML='<div class="empty">در حال دریافت سفارش‌ها...</div>';
+ try{
+  const q=$("orderSearch").value.trim();
+  const status=$("orderStatus").value;
+  const data=await api("/owner/orders?q="+encodeURIComponent(q)+"&status="+encodeURIComponent(status)+"&limit="+ORDER_PAGE_SIZE+"&offset="+orderOffset);
+  const rows=data.orders||[];
+  $("ordersCount").textContent="تعداد سفارش‌های مطابق فیلتر: "+number(data.total);
+  $("ordersPage").textContent="صفحه "+number(Math.floor(orderOffset/ORDER_PAGE_SIZE)+1);
+  $("ordersPrev").disabled=orderOffset===0;
+  $("ordersNext").disabled=orderOffset+ORDER_PAGE_SIZE>=Number(data.total||0);
+  if(!rows.length){area.innerHTML='<div class="empty">سفارشی با این فیلتر پیدا نشد.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>زمان ثبت</th><th>زمان پرداخت</th><th>عملیات</th></tr></thead><tbody>'+
+   rows.map(o=>'<tr><td>'+safe(o.id)+'</td><td>'+safe(o.email||o.customer_id)+'</td><td>'+safe(o.plan_title||o.plan_id)+'</td><td>'+toman(o.amount_minor)+'</td><td>'+safe(o.status)+'</td><td>'+ (o.created_at?new Date(Number(o.created_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.paid_at?new Date(Number(o.paid_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.status==="pending"&&!o.paid_at?'<button class="btn danger" data-cancel-order="'+safe(o.id)+'">لغو سفارش</button>':'—')+'</td></tr>').join("")+
+   '</tbody></table>';
+  area.querySelectorAll("[data-cancel-order]").forEach(b=>b.addEventListener("click",()=>cancelOwnerOrder(b.dataset.cancelOrder)));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت سفارش‌ها: '+safe(error.message)+'</div>';}
+}
+async function cancelOwnerOrder(id){
+ if(!confirm("این سفارش لغو شود؟ اگر متعلق به خرید چندپلنی باشد، تمام اقلام پرداخت‌نشده همان گروه نیز لغو خواهند شد. این عملیات قابل برگشت خودکار نیست."))return;
+ try{
+  const result=await api("/owner/orders/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status:"cancelled"})});
+  toast(result.message||"عملیات لغو سفارش انجام شد.");
+  await loadOrders(orderOffset);
+ }catch(error){toast(error.message,false);}
+}
+$("orderSearchForm").addEventListener("submit",e=>{e.preventDefault();loadOrders(0);});
+$("reloadOrders").addEventListener("click",()=>loadOrders(orderOffset));
+$("ordersPrev").addEventListener("click",()=>loadOrders(orderOffset-ORDER_PAGE_SIZE));
+$("ordersNext").addEventListener("click",()=>loadOrders(orderOffset+ORDER_PAGE_SIZE));
+
+let ticketOffset=0;
+const TICKET_PAGE_SIZE=25;
+let selectedTicketId=null;
+async function loadTickets(offset=ticketOffset){
+ ticketOffset=Math.max(0,offset);
+ const area=$("ticketsArea");
+ area.innerHTML='<div class="empty">در حال دریافت تیکت‌ها...</div>';
+ try{
+  const q=$("ticketSearch").value.trim(),status=$("ticketStatus").value;
+  const data=await api("/owner/tickets?q="+encodeURIComponent(q)+"&status="+encodeURIComponent(status)+"&limit="+TICKET_PAGE_SIZE+"&offset="+ticketOffset);
+  const rows=data.tickets||[];
+  $("ticketsCount").textContent="تعداد تیکت‌های مطابق فیلتر: "+number(data.total);
+  $("ticketsPage").textContent="صفحه "+number(Math.floor(ticketOffset/TICKET_PAGE_SIZE)+1);
+  $("ticketsPrev").disabled=ticketOffset===0;
+  $("ticketsNext").disabled=ticketOffset+TICKET_PAGE_SIZE>=Number(data.total||0);
+  if(!rows.length){area.innerHTML='<div class="empty">تیکتی با این مشخصات پیدا نشد.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>موضوع</th><th>مشتری</th><th>دسته</th><th>وضعیت</th><th>پیام‌ها</th><th>آخرین بروزرسانی</th><th>عملیات</th></tr></thead><tbody>'+
+   rows.map(t=>'<tr><td><b>'+safe(t.subject)+'</b><br><small>'+safe(t.id)+'</small></td><td>'+safe(t.customer_email||t.customer_name||t.customer_id)+'</td><td>'+safe(t.category||"عمومی")+'</td><td>'+(t.status==="open"?'<span class="pill">باز</span>':'<span class="pill off">بسته</span>')+'</td><td>'+number(t.message_count)+'</td><td>'+(t.last_message_at?safe(new Date(Number(t.last_message_at)*1000).toLocaleString("fa-IR")):"—")+'</td><td><button class="btn secondary" data-ticket-open="'+safe(t.id)+'">مشاهده و پاسخ</button></td></tr>').join("")+
+   '</tbody></table>';
+  area.querySelectorAll("[data-ticket-open]").forEach(b=>b.addEventListener("click",()=>openOwnerTicket(b.dataset.ticketOpen)));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت تیکت‌ها: '+safe(error.message)+'</div>';}
+}
+async function openOwnerTicket(id){
+ selectedTicketId=id;
+ $("ticketDetailPanel").hidden=false;
+ $("ticketDetailTitle").textContent="در حال دریافت پرونده...";
+ $("ticketDetailMeta").textContent="در حال دریافت اطلاعات مشتری و تیکت...";
+ $("ticketMessages").innerHTML='<div class="empty">در حال دریافت گفت‌وگو...</div>';
+ $("ticketReply").value="";
+ try{
+  const data=await api("/owner/tickets/"+encodeURIComponent(id));
+  const t=data.ticket;
+  if(!t)throw new Error("اطلاعات تیکت دریافت نشد");
+  $("ticketDetailTitle").textContent=t.subject||"تیکت پشتیبانی";
+  $("ticketDetailMeta").innerHTML="<b>مشتری:</b> "+safe(t.customer_email||t.customer_name||t.customer_id)+"　 <b>دسته:</b> "+safe(t.category||"عمومی")+"　 <b>وضعیت:</b> "+(t.status==="open"?'<span class="pill">باز</span>':'<span class="pill off">بسته</span>')+"<br><small>شناسه: "+safe(t.id)+"</small>";
+  const messages=data.messages||[];
+  $("ticketMessages").innerHTML=messages.length?messages.map(m=>'<div class="panel span-12" style="margin:0;padding:12px"><div class="panel-head"><b>'+(m.sender_type==="customer"?"پیام مشتری":"پاسخ تیم NEX PING")+'</b><small class="muted">'+(m.created_at?safe(new Date(Number(m.created_at)*1000).toLocaleString("fa-IR")):"—")+'</small></div><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:2">'+safe(m.body)+'</div></div>').join(""):'<div class="empty">هنوز پیامی ثبت نشده است.</div>';
+  const open=t.status==="open";
+  $("closeTicket").hidden=!open;$("reopenTicket").hidden=open;
+  $("ticketReply").disabled=!open;$("sendTicketReply").disabled=!open;
+  $("ticketDetailPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){
+  selectedTicketId=null;
+  $("ticketDetailMeta").textContent="خطا در دریافت تیکت: "+error.message;
+  $("ticketMessages").innerHTML='<div class="empty">پرونده تیکت دریافت نشد.</div>';
+ }
+}
+async function changeOwnerTicketStatus(status){
+ if(!selectedTicketId)return;
+ if(!confirm(status==="closed"?"این تیکت بسته شود؟":"این تیکت دوباره باز شود؟"))return;
+ const button=status==="closed"?$("closeTicket"):$("reopenTicket");button.disabled=true;
+ try{
+  const result=await api("/owner/tickets/"+encodeURIComponent(selectedTicketId),{method:"PATCH",body:JSON.stringify({status})});
+  toast(result.message||"وضعیت تیکت تغییر کرد.");
+  await openOwnerTicket(selectedTicketId);await loadTickets(ticketOffset);
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+}
+$("ticketReplyForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(!selectedTicketId)return;
+ const message=$("ticketReply").value.trim();
+ if(!message||message.length>5000){toast("پاسخ باید بین ۱ تا ۵۰۰۰ کاراکتر باشد.",false);return;}
+ const button=$("sendTicketReply");button.disabled=true;
+ try{
+  await api("/owner/tickets/"+encodeURIComponent(selectedTicketId)+"/messages",{method:"POST",body:JSON.stringify({body:message})});
+  $("ticketReply").value="";toast("پاسخ برای مشتری ارسال شد.");
+  await openOwnerTicket(selectedTicketId);await loadTickets(ticketOffset);
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
+$("closeTicket").addEventListener("click",()=>changeOwnerTicketStatus("closed"));
+$("reopenTicket").addEventListener("click",()=>changeOwnerTicketStatus("open"));
+$("closeTicketDetail").addEventListener("click",()=>{$("ticketDetailPanel").hidden=true;selectedTicketId=null;});
+$("ticketSearchForm").addEventListener("submit",event=>{event.preventDefault();loadTickets(0);});
+$("reloadTickets").addEventListener("click",()=>loadTickets(ticketOffset));
+$("ticketsPrev").addEventListener("click",()=>loadTickets(ticketOffset-TICKET_PAGE_SIZE));
+$("ticketsNext").addEventListener("click",()=>loadTickets(ticketOffset+TICKET_PAGE_SIZE));
+
+let customerOffset=0;
+const CUSTOMER_PAGE_SIZE=25;
+let selectedCustomerId=null;
+let cachedManagers=[];
+
+async function loadCustomers(offset=customerOffset){
+ customerOffset=Math.max(0,offset);
+ const area=$("customersArea");
+ area.innerHTML='<div class="empty">در حال دریافت مشتریان...</div>';
+ try{
+  const q=$("customerSearch").value.trim();
+  const data=await api("/owner/customers?q="+encodeURIComponent(q)+"&limit="+CUSTOMER_PAGE_SIZE+"&offset="+customerOffset);
+  const rows=data.customers||[];
+  $("customerCount").textContent="یافت‌شده: "+number(data.total)+" مشتری";
+  $("customersPage").textContent="صفحه "+number(Math.floor(customerOffset/CUSTOMER_PAGE_SIZE)+1);
+  $("customersPrev").disabled=customerOffset===0;
+  $("customersNext").disabled=customerOffset+CUSTOMER_PAGE_SIZE>=Number(data.total||0);
+  if(!rows.length){area.innerHTML='<div class="empty">مشتری‌ای با این مشخصات پیدا نشد.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>ایمیل</th><th>وضعیت</th><th>سفارش</th><th>خرید تأییدشده</th><th>اشتراک</th><th>مدیر مسئول</th><th>عملیات</th></tr></thead><tbody>'+
+   rows.map(c=>'<tr><td>'+safe(c.email)+'<br><small>'+safe(c.id)+'</small></td><td>'+(c.status==="active"?'<span class="pill">فعال</span>':'<span class="pill off">'+safe(c.status)+'</span>')+'</td><td>'+number(c.order_count)+'</td><td>'+toman(c.paid_total_minor)+'</td><td>'+number(c.subscription_count)+'</td><td>'+safe(c.manager_id||"تخصیص‌نیافته")+'</td><td><button class="btn secondary" data-customer-open="'+safe(c.id)+'">مشاهده پرونده</button></td></tr>').join("")+
+   '</tbody></table>';
+  area.querySelectorAll("[data-customer-open]").forEach(b=>b.addEventListener("click",()=>openCustomer(b.dataset.customerOpen)));
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت مشتریان: '+safe(error.message)+'</div>';}
+}
+
+async function loadAssignmentStaff(){
+ const data=await api("/owner/staff");
+ cachedManagers=(data.staff||[]).filter(x=>x.role==="MANAGER"&&x.status==="active");
+ const select=$("assignManager");
+ select.innerHTML='<option value="">انتخاب مدیر...</option>'+cachedManagers.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.email)+'</option>').join("");
+ $("assignAdmin").innerHTML='<option value="">بدون ادمین</option>';
+}
+
+async function updateAdminChoices(managerId,selectedId=""){
+ const admins=(await api("/owner/staff")).staff||[];
+ const list=admins.filter(x=>x.role==="ADMIN"&&x.status==="active"&&x.manager_id===managerId);
+ $("assignAdmin").innerHTML='<option value="">بدون ادمین</option>'+list.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.email)+'</option>').join("");
+ $("assignAdmin").value=selectedId||"";
+}
+
+async function openCustomer(id){
+ selectedCustomerId=id;
+ $("customerDetailPanel").hidden=false;
+ $("customerDetailArea").innerHTML='<div class="empty">در حال دریافت پرونده مشتری...</div>';
+ try{
+  const [data]=await Promise.all([api("/owner/customers/"+encodeURIComponent(id)),loadAssignmentStaff()]);
+  const c=data.customer;
+  $("customerDetailArea").innerHTML=
+   '<p><b>ایمیل:</b> '+safe(c.email)+'<br><b>شناسه:</b> '+safe(c.id)+'<br><b>وضعیت:</b> '+safe(c.status)+'<br><b>عضویت:</b> '+(c.created_at?new Date(Number(c.created_at)*1000).toLocaleString("fa-IR"):"—")+'</p>'+
+   '<h3>سابقه سفارش‌ها</h3>'+historyTable(data.orders||[],["شناسه","مبلغ","وضعیت","ثبت","پرداخت"],o=>[o.id,toman(o.amount_minor),o.status,o.created_at,o.paid_at])+
+   '<h3>سابقه اشتراک‌ها</h3>'+historyTable(data.subscriptions||[],["شناسه","وضعیت","ایجاد"],x=>[x.id,x.status,x.created_at]);
+  const assignment=data.assignment||null;
+  $("assignManager").value=assignment?.manager_id||"";
+  await updateAdminChoices($("assignManager").value,assignment?.admin_id||"");
+ }catch(error){$("customerDetailArea").innerHTML='<div class="empty">خطا در دریافت پرونده: '+safe(error.message)+'</div>';}
+}
+function historyTable(rows,headers,values){
+ if(!rows.length)return '<div class="empty">موردی ثبت نشده است.</div>';
+ return '<div class="table-wrap"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr>'+values(row).map(v=>'<td>'+safe(typeof v==="number"&&v>1000000000?new Date(v*1000).toLocaleString("fa-IR"):v??"—")+'</td>').join("")+'</tr>').join("")+
+ '</tbody></table></div>';
+}
+$("assignManager").addEventListener("change",()=>updateAdminChoices($("assignManager").value));
+$("saveCustomerAssignment").addEventListener("click",async()=>{
+ if(!selectedCustomerId){toast("ابتدا یک مشتری را انتخاب کن.",false);return;}
+ const managerId=$("assignManager").value;
+ if(!managerId){toast("انتخاب مدیر مسئول الزامی است.",false);return;}
+ const button=$("saveCustomerAssignment");button.disabled=true;
+ try{
+  await api("/owner/assignments/"+encodeURIComponent(selectedCustomerId),{method:"PUT",body:JSON.stringify({manager_id:managerId,admin_id:$("assignAdmin").value||null})});
+  toast("مسئول پیگیری مشتری ذخیره شد.");
+  await openCustomer(selectedCustomerId);await loadCustomers(customerOffset);
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
+$("customerSearchForm").addEventListener("submit",e=>{e.preventDefault();loadCustomers(0);});
+$("reloadCustomers").addEventListener("click",()=>loadCustomers(customerOffset));
+$("customersPrev").addEventListener("click",()=>loadCustomers(customerOffset-CUSTOMER_PAGE_SIZE));
+$("customersNext").addEventListener("click",()=>loadCustomers(customerOffset+CUSTOMER_PAGE_SIZE));
+$("closeCustomerDetail").addEventListener("click",()=>{$("customerDetailPanel").hidden=true;selectedCustomerId=null;});
 
 async function loadStaff(){
  const area=$("staffArea");
@@ -810,6 +1517,7 @@ async function loadStaff(){
       <td>${person.status==="active"?'<span class="pill">فعال</span>':'<span class="pill off">مسدود</span>'}</td>
       <td>${person.created_at?safe(new Date(Number(person.created_at)*1000).toLocaleDateString("fa-IR")):"—"}</td>
       <td>
+       <button class="btn secondary" data-permissions-id="${safe(person.id)}">مجوزها</button>
        <button class="btn ${person.status==="active"?"danger":"success"}"
         data-staff-id="${safe(person.id)}"
         data-status="${safe(person.status)}">
@@ -827,10 +1535,49 @@ async function loadStaff(){
     button.dataset.status
    ));
   });
+  area.querySelectorAll("[data-permissions-id]").forEach(button=>{
+   button.addEventListener("click",()=>loadStaffPermissions(button.dataset.permissionsId));
+  });
  }catch(error){
   area.innerHTML='<div class="empty">خطا در دریافت کارکنان: '+safe(error.message)+'</div>';
  }
 }
+
+let selectedPermissionStaffId=null;
+async function loadStaffPermissions(id){
+ selectedPermissionStaffId=id;
+ $("staffPermissionPanel").hidden=false;
+ $("staffPermissionTarget").textContent="در حال دریافت مجوزها...";
+ $("staffPermissionsArea").innerHTML='<div class="empty">در حال دریافت مجوزهای اختصاصی...</div>';
+ $("saveStaffPermissions").disabled=true;
+ try{
+  const data=await api("/owner/staff/"+encodeURIComponent(id)+"/permissions");
+  if(!data.staff)throw new Error("اطلاعات کارمند دریافت نشد");
+  $("staffPermissionTarget").textContent=data.staff.email+" · "+(data.staff.role==="MANAGER"?"مدیر":"ادمین");
+  $("staffPermissionsArea").innerHTML=(data.permissions||[]).map(p=>{
+   const restricted=data.staff.role==="ADMIN"&&p.key==="staff.admins.manage";
+   return '<label class="permission-option"><input type="checkbox" data-permission-key="'+safe(p.key)+'" '+(p.enabled?"checked":"")+' '+(restricted?"disabled":"")+'><span>'+safe(p.label)+(restricted?" · فقط مدیر":"")+'</span></label>';
+  }).join("");
+  if(!Array.isArray(data.permissions)||!data.permissions.length)throw new Error("فهرست مجوزها خالی است");
+  $("saveStaffPermissions").disabled=false;
+  $("staffPermissionPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){
+  selectedPermissionStaffId=null;
+  $("staffPermissionsArea").innerHTML='<div class="empty">خطا در دریافت مجوزها: '+safe(error.message)+'</div>';
+ }finally{
+  if(selectedPermissionStaffId)$("saveStaffPermissions").disabled=false;
+ }
+}
+$("closeStaffPermissions").addEventListener("click",()=>{$("staffPermissionPanel").hidden=true;selectedPermissionStaffId=null;});
+$("saveStaffPermissions").addEventListener("click",async()=>{
+ if(!selectedPermissionStaffId)return;
+ const button=$("saveStaffPermissions");button.disabled=true;
+ try{
+  const permissions=[...$("staffPermissionsArea").querySelectorAll("[data-permission-key]")].map(input=>({key:input.dataset.permissionKey,enabled:input.checked}));
+  await api("/owner/staff/"+encodeURIComponent(selectedPermissionStaffId)+"/permissions",{method:"PUT",body:JSON.stringify({permissions})});
+  toast("مجوزهای اختصاصی ذخیره شد.");
+ }catch(error){toast(error.message,false);}finally{button.disabled=false;}
+});
 
 async function changeStaffStatus(id,status){
  const next=status==="active"?"blocked":"active";
@@ -849,6 +1596,82 @@ async function changeStaffStatus(id,status){
  }catch(error){
   toast(error.message,false);
  }
+}
+
+const expenseCategoryLabels={seller_panel:"پنل فروشنده",server:"سرور",traffic:"ترافیک",gateway_fee:"کارمزد درگاه",marketing:"تبلیغات",other:"سایر"};
+function expenseDateInput(ts){const d=new Date(Number(ts)*1000);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);}
+async function loadExpenses(){
+ const body=$("expenseRows");body.innerHTML='<tr><td colspan="5">در حال بارگذاری…</td></tr>';
+ try{
+  const data=await api("/owner/expenses"),rows=data.expenses||[];
+  if(!rows.length){body.innerHTML='<tr><td colspan="5">هنوز هزینه‌ای ثبت نشده است.</td></tr>';return;}
+  body.innerHTML=rows.map(x=>'<tr><td>'+safe(new Date(Number(x.expense_date)*1000).toLocaleDateString("fa-IR"))+'</td><td>'+safe(expenseCategoryLabels[x.category]||x.category)+'</td><td>'+safe(x.description)+'</td><td>'+safe(toman(x.amount_minor))+'</td><td><button class="btn secondary" data-expense-edit="'+safe(x.id)+'">ویرایش</button> <button class="btn danger" data-expense-delete="'+safe(x.id)+'">بایگانی</button></td></tr>').join("");
+  body.querySelectorAll("[data-expense-edit]").forEach(button=>button.addEventListener("click",()=>{const x=rows.find(v=>v.id===button.dataset.expenseEdit);if(!x)return;$("expenseId").value=x.id;$("expenseCategory").value=x.category;$("expenseAmount").value=x.amount_minor;$("expenseDate").value=expenseDateInput(x.expense_date);$("expenseDescription").value=x.description;$("saveExpense").textContent="ذخیره ویرایش";$("cancelExpenseEdit").hidden=false;}));
+  body.querySelectorAll("[data-expense-delete]").forEach(button=>button.addEventListener("click",async()=>{if(!confirm("این هزینه از دفتر فعال بایگانی شود؟"))return;try{await api("/owner/expenses",{method:"DELETE",body:JSON.stringify({id:button.dataset.expenseDelete})});await loadExpenses();await loadFinancialReport();toast("هزینه بایگانی شد");}catch(e){toast(e.message,false);}}));
+ }catch(error){body.innerHTML='<tr><td colspan="5">خطا: '+safe(error.message)+'</td></tr>';}
+}
+function resetExpenseForm(){$("expenseId").value="";$("expenseCategory").value="seller_panel";$("expenseAmount").value="";$("expenseDate").value="";$("expenseDescription").value="";$("saveExpense").textContent="ثبت هزینه";$("cancelExpenseEdit").hidden=true;}
+async function submitExpense(event){
+ event.preventDefault();
+ const id=$("expenseId").value;
+ const body={id,category:$("expenseCategory").value,amount_minor:Number($("expenseAmount").value),expense_date:$("expenseDate").value,description:$("expenseDescription").value};
+ try{await api("/owner/expenses",{method:id?"PATCH":"POST",body:JSON.stringify(body)});resetExpenseForm();await loadExpenses();await loadFinancialReport();toast("هزینه ذخیره شد");}catch(error){toast(error.message,false);}
+}
+async function loadCostRates(){
+ const area=$("costRateHistory");if(!area)return;
+ area.innerHTML='<div class="empty">در حال دریافت نرخ‌ها…</div>';
+ try{
+  const data=await api("/owner/cost-rates"),rows=data.rates||[];
+  area.innerHTML=rows.length?'<table><thead><tr><th>شروع اعتبار</th><th>هزینه هر GB (تومان)</th><th>ثبت شده در</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+safe(new Date(Number(x.effective_from)*1000).toLocaleDateString("fa-IR"))+'</td><td>'+toman(x.cost_per_gb_minor)+'</td><td>'+safe(new Date(Number(x.created_at)*1000).toLocaleString("fa-IR"))+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">هنوز نرخ هزینه‌ای ثبت نشده است؛ تا ثبت نرخ، حاشیه سود کامل محاسبه نمی‌شود.</div>';
+ }catch(error){area.innerHTML='<div class="empty">خطا: '+safe(error.message)+'</div>';}
+}
+async function submitCostRate(event){
+ event.preventDefault();
+ const amount=Number($("costRateAmount").value),date=$("costRateDate").value;
+ try{
+  await api("/owner/cost-rates",{method:"POST",body:JSON.stringify({cost_per_gb_minor:amount,effective_date:date})});
+  $("costRateAmount").value="";await loadCostRates();await loadFinancialReport();toast("نرخ جدید با تاریخ اعتبار ثبت شد");
+ }catch(error){toast(error.message,false);}
+}
+
+async function loadFinancialReport(){
+ const button=$("reloadFinance");if(button)button.disabled=true;
+ try{
+  const from=$("financeFrom").value,to=$("financeTo").value;
+  if(from&&to&&from>to)throw new Error("تاریخ شروع نباید بعد از تاریخ پایان باشد.");
+  const query=new URLSearchParams();if(from)query.set("from",from);if(to)query.set("to",to);
+  const data=await api("/owner/finance"+(query.size?"?"+query.toString():""));
+  const o=data.orders||{},d=data.discounts||{},r=data.recorded||{};
+  $("financePaid").textContent=toman(o.paid_amount);
+  $("financePaidCount").textContent=number(o.paid_orders)+" سفارش با زمان پرداخت ثبت‌شده";
+  $("financePending").textContent=toman(o.pending_amount);
+  $("financePendingCount").textContent=number(o.pending_orders)+" سفارش در انتظار";
+  $("financeDiscount").textContent=toman(d.discount_amount);
+  $("financeDiscountCount").textContent=number(d.redemption_count)+" بار استفاده از تخفیف";
+  $("financeRefunded").textContent=toman(o.refunded_marked_amount);
+  $("financeRefundedCount").textContent=number(o.refunded_marked_orders)+" سفارش با وضعیت بازپرداخت‌شده";
+  $("financeCancelled").textContent=toman(o.cancelled_amount);
+  $("financeCancelledCount").textContent=number(o.cancelled_orders)+" سفارش لغوشده";
+  $("financeNet").textContent=toman(r.paidOrderAmountExcludingRefundMarkedStatus);
+  $("financeExpenses").textContent=toman(data.expenses?.expense_amount);
+  $("financeExpenseCount").textContent=number(data.expenses?.expense_count)+" هزینه ثبت‌شده";
+  $("financeProfit").textContent=toman(r.operatingProfitBeforeUnrecordedCosts);
+  const planRows=data.salesByPlan||[],customerRows=data.salesByCustomer||[];
+  $("financePlanSales").innerHTML=planRows.length?'<table><thead><tr><th>پلن</th><th>فروش</th><th>حجم فروخته‌شده</th><th>درآمد</th><th>درآمد به‌ازای GB</th><th>هزینه ترافیک برآوردی</th><th>حاشیه پس از ترافیک</th></tr></thead><tbody>'+planRows.map(x=>{const gb=Number(x.quota_bytes_sold||0)/1073741824;const perGb=gb>0?Number(x.revenue_minor||0)/gb:null;const missing=Number(x.orders_without_cost_rate||0);const cost=Number(x.estimated_traffic_cost_minor||0);const margin=Number(x.cost_covered_revenue_minor||0)-cost;return '<tr><td>'+safe(x.plan_title||"پلن حذف‌شده")+'</td><td>'+number(x.units_sold)+' واحد / '+number(x.paid_orders)+' سفارش</td><td>'+(gb>0?gb.toLocaleString("fa-IR",{maximumFractionDigits:2})+" GB":"نامشخص")+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+(perGb===null?"—":toman(Math.round(perGb)))+'</td><td>'+toman(cost)+(missing?" (ناقص)":"")+'</td><td>'+(missing?"ناقص؛ "+number(missing)+" سفارش بدون نرخ":toman(margin))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه فروش پرداخت‌شده‌ای برای پلن‌ها ثبت نشده است.</div>';
+  $("financeCustomerSales").innerHTML=customerRows.length?'<table><thead><tr><th>مشتری</th><th>سفارش پرداخت‌شده</th><th>درآمد</th><th>هزینه ترافیک برآوردی</th><th>حاشیه پس از ترافیک</th></tr></thead><tbody>'+customerRows.map(x=>{const missing=Number(x.orders_without_cost_rate||0);const cost=Number(x.estimated_traffic_cost_minor||0);const margin=Number(x.cost_covered_revenue_minor||0)-cost;return '<tr><td>'+safe(x.display_name||x.email||x.customer_id)+'</td><td>'+number(x.paid_orders)+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+toman(cost)+(missing?" (ناقص)":"")+'</td><td>'+(missing?"ناقص؛ "+number(missing)+" سفارش بدون نرخ":toman(margin))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه درآمد پرداخت‌شده‌ای برای مشتریان ثبت نشده است.</div>';
+  const warning=Number(o.paid_missing_timestamp_orders||0);
+  $("financeNote").textContent=data.note+(warning?" هشدار: "+number(warning)+" سفارش وضعیت paid دارند اما زمان paid_at ندارند و در مبلغ پرداخت‌شده حساب نشده‌اند.":"");
+ }catch(error){$("financeNote").textContent="خطا در دریافت گزارش مالی: "+error.message;toast(error.message,false);}
+ finally{if(button)button.disabled=false;}
+}
+
+async function loadPerformance(){
+ const area=$("performanceArea");area.innerHTML='<div class="empty">در حال دریافت آمار عملکرد...</div>';
+ try{
+  const data=await api("/owner/performance"),rows=data.staff||[];
+  if(!rows.length){area.innerHTML='<div class="empty">هنوز کارمندی ثبت نشده است.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>کارمند</th><th>نقش</th><th>وضعیت</th><th>مشتری تخصیص‌یافته</th><th>کل سفارش‌ها</th><th>پرداخت‌شده</th><th>مبلغ پرداخت‌شده (تومان)</th><th>تیکت مشتریان</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+safe(x.email)+'</td><td>'+(x.role==="MANAGER"?"مدیر":"ادمین")+'</td><td>'+(x.status==="active"?"فعال":"مسدود")+'</td><td>'+Number(x.assigned_customers||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.total_orders||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.paid_orders||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.paid_revenue_minor||0).toLocaleString("fa-IR")+'</td><td>'+Number(x.customer_tickets||0).toLocaleString("fa-IR")+'</td></tr>').join("")+'</tbody></table>';
+ }catch(error){area.innerHTML='<div class="empty">'+safe(error.message)+'</div>';}
 }
 
 async function loadAudit(){
@@ -885,10 +1708,121 @@ async function loadAudit(){
  }
 }
 
+async function loadSecurityCenter(){
+ const data=await api("/owner/security"),staff=data.staff||[],owners=data.ownerSessions||[],events=data.events||[];
+ $("securityStaffArea").innerHTML=staff.length?'<table><thead><tr><th>کارمند</th><th>نقش</th><th>نشست فعال</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody>'+staff.map(x=>'<tr><td>'+safe(x.email)+'</td><td>'+safe(x.role)+'</td><td>'+number(x.active_sessions)+'</td><td>'+(x.latest_login?safe(new Date(Number(x.latest_login)*1000).toLocaleString("fa-IR")):"—")+'</td><td><button class="btn danger" data-revoke-staff="'+safe(x.staff_id)+'">لغو نشست‌ها</button></td></tr>').join("")+'</tbody></table>':'<div class="empty">کارمندی ثبت نشده است.</div>';
+ $("ownerSessionsArea").innerHTML=owners.length?'<table><thead><tr><th>شناسه نشست</th><th>زمان ایجاد</th><th>انقضا</th></tr></thead><tbody>'+owners.map(x=>'<tr><td>'+safe(String(x.id).slice(0,8))+'…</td><td>'+safe(new Date(Number(x.created_at)*1000).toLocaleString("fa-IR"))+'</td><td>'+safe(new Date(Number(x.expires_at)*1000).toLocaleString("fa-IR"))+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">نشست دیگری برای مالک ثبت نشده است.</div>';
+ $("securityEventsArea").innerHTML=events.length?'<table><thead><tr><th>زمان</th><th>نوع رویداد</th><th>عامل</th><th>جزئیات</th></tr></thead><tbody>'+events.map(x=>'<tr><td>'+safe(new Date(Number(x.created_at)*1000).toLocaleString("fa-IR"))+'</td><td>'+safe(x.event_type)+'</td><td>'+safe(x.actor_type)+': '+safe(x.actor_id||"—")+'</td><td>'+safe(x.detail||"—")+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">رویداد امنیتی ثبت نشده است.</div>';
+ document.querySelectorAll("[data-revoke-staff]").forEach(button=>button.addEventListener("click",async()=>{
+  if(!confirm("تمام نشست‌های این کارمند لغو شود؟"))return;
+  button.disabled=true;try{const result=await api("/owner/security",{method:"POST",body:JSON.stringify({action:"revoke_staff_sessions",staffId:button.dataset.revokeStaff})});toast(result.message||"نشست‌ها لغو شد.");await loadSecurityCenter();}catch(e){toast(e.message,false);}finally{button.disabled=false;}
+ }));
+}
+$("reloadSecurity").addEventListener("click",()=>loadSecurityCenter().catch(e=>toast(e.message,false)));
+$("revokeOtherOwnerSessions").addEventListener("click",async()=>{
+ if(!confirm("همه نشست‌های دیگر مالک لغو شوند؟ نشست فعلی فعال می‌ماند."))return;
+ const b=$("revokeOtherOwnerSessions");b.disabled=true;
+ try{const result=await api("/owner/security",{method:"POST",body:JSON.stringify({action:"revoke_other_owner_sessions"})});toast(result.message||"نشست‌ها لغو شد.");await loadSecurityCenter();}
+ catch(e){toast(e.message,false);}finally{b.disabled=false;}
+});
+
+async function downloadSiteBackup(){
+ const button=$("downloadSiteBackup");
+ button.disabled=true;
+ try{
+  const [settingsData,plansData]=await Promise.all([api("/owner/settings"),api("/owner/plans")]);
+  if(!settingsData||!settingsData.settings||!plansData||!Array.isArray(plansData.plans))throw new Error("Backup data incomplete");
+  const backup={format:"NEX-PING-SITE-BACKUP",version:1,created_at:new Date().toISOString(),settings:settingsData.settings,plans:plansData.plans};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="nex-ping-site-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  toast("نسخه پشتیبان تنظیمات و پلن‌ها آماده شد.");
+ }catch(error){toast(error.message||"ساخت نسخه پشتیبان انجام نشد.",false);}
+ finally{button.disabled=false;}
+}
+$("downloadSiteBackup").addEventListener("click",()=>downloadSiteBackup());
+$("restoreSiteBackup").addEventListener("click",()=> $("siteBackupFile").click());
+$("siteBackupFile").addEventListener("change",async event=>{
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  if(file.size>1024*1024)throw new Error("حجم فایل پشتیبان بیشتر از حد مجاز است.");
+  const backup=JSON.parse(await file.text());
+  if(!backup||backup.format!=="NEX-PING-SITE-BACKUP"||backup.version!==1||!backup.settings||typeof backup.settings!=="object"||Array.isArray(backup.settings))throw new Error("ساختار فایل پشتیبان معتبر نیست.");
+  const allowed=["site_title","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","maintenance_mode","maintenance_message","hero_badge","hero_title","hero_subtitle","hero_cta_text","hero_cta_link","hero_secondary_text","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"];
+  const settings={};
+  for(const key of allowed)if(typeof backup.settings[key]==="string"&&backup.settings[key].length<=2000)settings[key]=backup.settings[key];
+  if(!Object.keys(settings).length)throw new Error("هیچ تنظیمات قابل بازیابی در فایل پیدا نشد.");
+  if(!confirm("تنظیمات عمومی سایت با نسخه پشتیبان جایگزین شود؟ قیمت پلن‌ها تغییر نمی‌کند."))return;
+  await api("/owner/settings",{method:"PUT",body:JSON.stringify({settings})});
+  await loadSiteSettings();
+  toast("تنظیمات سایت با موفقیت بازیابی شد.");
+ }catch(error){toast(error.message||"بازیابی پشتیبان انجام نشد.",false);}
+ finally{event.target.value="";}
+});
+
+async function runSiteDiagnostics(){
+ const button=$("runSiteDiagnostics"),output=$("siteDiagnostics");
+ button.disabled=true;output.textContent="در حال بررسی اتصال‌ها…";
+ const checks=[
+  {label:"Worker API",url:"/api/health",verify:data=>data&&data.success===true},
+  {label:"دیتابیس و پلن‌ها",url:"/api/plans",verify:data=>data&&data.success===true&&Array.isArray(data.plans)},
+  {label:"تنظیمات عمومی سایت",url:"/api/site-settings",verify:data=>data&&data.success===true&&data.settings&&typeof data.settings==="object"}
+ ];
+ try{
+  const results=await Promise.all(checks.map(async check=>{
+   try{
+    const response=await fetch(check.url,{headers:{Accept:"application/json"},cache:"no-store",credentials:"same-origin"});
+    const data=await response.json();
+    return {label:check.label,ok:response.ok&&check.verify(data),detail:response.ok?(check.verify(data)?"پاسخ معتبر دریافت شد":"پاسخ سرویس کامل نیست"):"HTTP "+response.status};
+   }catch(error){return {label:check.label,ok:false,detail:"اتصال برقرار نشد"};}
+  }));
+  output.replaceChildren();
+  for(const result of results){
+   const row=document.createElement("div");
+   row.className="diagnostic-row";
+   row.textContent=(result.ok?"✓ ":"✕ ")+result.label+" — "+result.detail;
+   row.style.color=result.ok?"#72ef83":"#ff8b8b";
+   output.appendChild(row);
+  }
+  const passed=results.filter(x=>x.ok).length;
+  const summary=document.createElement("strong");
+  summary.textContent="نتیجه: "+passed+" از "+results.length+" بررسی موفق";
+  output.appendChild(summary);
+ }finally{button.disabled=false;}
+}
+$("runSiteDiagnostics").addEventListener("click",()=>runSiteDiagnostics().catch(()=>toast("بررسی سلامت کامل نشد.",false)));
+
+async function loadSiteSettings(){
+ const data=await api("/owner/settings"),s=data.settings||{};
+ $("siteTitle").value=s.site_title||"NEX PING | فراتر از پینگ";$("heroBadge").value=s.hero_badge||"THE NEXT LEVEL OF GAMING";$("heroTitle").value=s.hero_title||"";$("heroSubtitle").value=s.hero_subtitle||"";$("heroCtaText").value=s.hero_cta_text||"همین حالا پلنت رو انتخاب کن";$("heroCtaLink").value=s.hero_cta_link||"#plans";$("heroSecondaryText").value=s.hero_secondary_text||"ورود به حساب کاربری";
+ $("announcementEnabled").checked=s.announcement_enabled!=="false";$("announcementText").value=s.announcement_text||"";
+ $("promoEnabled").checked=s.promo_enabled==="true";$("promoText").value=s.promo_text||"";$("promoLink").value=s.promo_link||"#plans";
+ $("showFeatures").checked=s.features_enabled!=="false";$("showNetwork").checked=s.network_enabled!=="false";$("showPlans").checked=s.plans_enabled!=="false";$("showGames").checked=s.games_enabled!=="false";$("showFaq").checked=s.faq_enabled!=="false";
+ $("maintenanceMode").checked=s.maintenance_mode==="true";$("maintenanceMessage").value=s.maintenance_message||"سایت موقتاً در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.";
+}
+async function saveSiteSettings(keys){
+ const v={site_title:$("siteTitle").value.trim(),hero_badge:$("heroBadge").value.trim(),hero_title:$("heroTitle").value.trim(),hero_subtitle:$("heroSubtitle").value.trim(),hero_cta_text:$("heroCtaText").value.trim(),hero_cta_link:$("heroCtaLink").value.trim(),hero_secondary_text:$("heroSecondaryText").value.trim(),announcement_enabled:$("announcementEnabled").checked?"true":"false",announcement_text:$("announcementText").value.trim(),promo_enabled:$("promoEnabled").checked?"true":"false",promo_text:$("promoText").value.trim(),promo_link:$("promoLink").value.trim(),features_enabled:$("showFeatures").checked?"true":"false",network_enabled:$("showNetwork").checked?"true":"false",plans_enabled:$("showPlans").checked?"true":"false",games_enabled:$("showGames").checked?"true":"false",faq_enabled:$("showFaq").checked?"true":"false",maintenance_mode:$("maintenanceMode").checked?"true":"false",maintenance_message:$("maintenanceMessage").value.trim()};
+ const settings={};for(const key of keys)settings[key]=v[key];
+ await api("/owner/settings",{method:"PUT",body:JSON.stringify({settings})});toast("تنظیمات سایت ذخیره شد.");
+}
+$("siteSettingsForm").addEventListener("submit",async event=>{event.preventDefault();const b=$("saveSiteSettings");b.disabled=true;try{await saveSiteSettings(["site_title","hero_badge","hero_title","hero_subtitle","hero_cta_text","hero_cta_link","hero_secondary_text","announcement_enabled","announcement_text","promo_enabled","promo_text","promo_link","features_enabled","network_enabled","plans_enabled","games_enabled","faq_enabled"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
+$("saveMaintenance").addEventListener("click",async()=>{const b=$("saveMaintenance");b.disabled=true;try{await saveSiteSettings(["maintenance_mode","maintenance_message"]);}catch(e){toast(e.message,false);}finally{b.disabled=false;}});
+
 $("refreshAll").addEventListener("click",refreshAll);
 $("reloadPlans").addEventListener("click",loadPlans);
 $("reloadStaff").addEventListener("click",loadStaff);
 $("reloadAudit").addEventListener("click",loadAudit);
+$("reloadPerformance").addEventListener("click",loadPerformance);
+$("reloadFinance").addEventListener("click",loadFinancialReport);
+loadCostRates();
+$("reloadExpenses").addEventListener("click",loadExpenses);
+$("expenseForm").addEventListener("submit",submitExpense);
+$("costRateForm").addEventListener("submit",submitCostRate);
+$("reloadCostRates").addEventListener("click",loadCostRates);
+$("cancelExpenseEdit").addEventListener("click",resetExpenseForm);
+$("applyFinanceRange").addEventListener("click",loadFinancialReport);
+$("clearFinanceRange").addEventListener("click",()=>{$("financeFrom").value="";$("financeTo").value="";loadFinancialReport();});
 
 checkOwner();
 </script>

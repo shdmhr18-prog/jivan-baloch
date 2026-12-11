@@ -1,0 +1,197 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const source = fs.readFileSync("src/index.js", "utf8");
+const homepage = fs.readFileSync("index.html", "utf8");
+const ownerPage = fs.readFileSync("owner.html", "utf8");
+const staffPage = fs.readFileSync("staff.html", "utf8");
+const customerPage = fs.readFileSync("customer.html", "utf8");
+
+for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staff:staffPage, customer:customerPage})) {
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)]
+    .map(match => match[1]).filter(id => !id.includes("${"));
+  const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+  assert.deepEqual(duplicates, [], `Duplicate static HTML IDs in ${name}: ${duplicates.join(", ")}`);
+  const idSet = new Set(ids);
+  const missingAnchors = [...new Set([...html.matchAll(/\bhref=["']#([^"']+)["']/g)]
+    .map(match => match[1]).filter(id => id && !idSet.has(id)))];
+  assert.deepEqual(missingAnchors, [], `Broken in-page links in ${name}: ${missingAnchors.join(", ")}`);
+}
+console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
+
+function section(start, end) {
+  const from = source.indexOf(start);
+  assert.notEqual(from, -1, `Missing source marker: ${start}`);
+  const to = source.indexOf(end, from + start.length);
+  assert.notEqual(to, -1, `Missing end marker: ${end}`);
+  return source.slice(from, to);
+}
+
+const securityHeaders = section("const SECURITY_HEADERS = Object.freeze({", "function applySecurityHeaders");
+for (const required of [
+  '"X-Content-Type-Options": "nosniff"',
+  '"X-Frame-Options": "SAMEORIGIN"',
+  '"Referrer-Policy": "strict-origin-when-cross-origin"',
+  '"Permissions-Policy": "camera=(), microphone=(), geolocation=()"',
+  '"Content-Security-Policy":'
+]) {
+  assert.ok(securityHeaders.includes(required), `Missing browser security header: ${required}`);
+}
+assert.match(source, /\.\.\.SECURITY_HEADERS/);
+assert.match(source, /return applySecurityHeaders\(assetResponse\)/);
+console.log("PASS: API and static asset responses include the browser security baseline");
+
+const maintenanceGate = section("// PUBLIC MAINTENANCE GATE:", "// WEBSITE FILES:");
+for (const required of [
+  'path === "/" || path === "/index.html"',
+  "maintenance_mode",
+  "status:503",
+  "SECURITY_HEADERS",
+  "NEX PING",
+  "Owner control room and APIs reachable"
+]) {
+  assert.ok(maintenanceGate.includes(required), `Maintenance mode gate missing: ${required}`);
+}
+const siteSettingsRoute = section('if (path === "/api/owner/settings" && method === "GET")', "// OWNER SECURITY CENTER");
+for (const required of [
+  "features_enabled",
+  "network_enabled",
+  "plans_enabled",
+  "games_enabled",
+  "faq_enabled",
+  'booleanKeys.has(key)',
+  '["true","false"].includes(value)'
+]) {
+  assert.ok(siteSettingsRoute.includes(required), `Owner site setting validation missing: ${required}`);
+}
+for (const required of [
+  '"hero_badge"',
+  '"hero_cta_text"',
+  '"hero_cta_link"',
+  '"hero_secondary_text"',
+  'key === "hero_badge"',
+  'key === "hero_cta_text"',
+  'key === "hero_secondary_text"',
+  'customer\\.html',
+  'https:\\/\\/',
+]) {
+  assert.ok(siteSettingsRoute.includes(required), `Owner hero setting validation missing: ${required}`);
+}
+for (const id of ["heroBadge","heroTitle","heroSubtitle","heroCtaText","heroCtaLink","heroSecondaryText"]) {
+  assert.ok(ownerPage.includes(`id="${id}"`), `Owner homepage control missing: ${id}`);
+}
+for (const id of ["heroBadge","heroTitle","heroSubtitle","heroCtaText","heroCta","heroSecondary"]) {
+  assert.ok(homepage.includes(`id="${id}"`), `Homepage hero target missing: ${id}`);
+}
+assert.match(homepage, /NEX_CUSTOM_ANNOUNCEMENT/);
+assert.match(homepage, /class="seal-lion-art"/);
+assert.match(homepage, /linearGradient id="maneGold"/);
+assert.match(homepage, /aria-label="شیر طلایی با تاج"/);
+
+console.log("PASS: Owner can edit homepage hero copy and safe CTA destinations; custom announcement is preserved");
+console.log("PASS: Owner maintenance mode is enforced at the Worker and section settings are validated");
+
+const publicSiteSettings = section("const publicKeys = new Set([", 'const rows = await env.DB.prepare("SELECT setting_key, setting_value FROM site_settings").all();');
+for (const key of ["hero_badge","hero_cta_text","hero_cta_link","hero_secondary_text"]) {
+  assert.ok(publicSiteSettings.includes(key), `Public homepage settings do not expose ${key}`);
+}
+assert.ok(ownerPage.includes('id="runSiteDiagnostics"'));
+assert.ok(ownerPage.includes('id="downloadSiteBackup"'));
+assert.ok(ownerPage.includes('NEX-PING-SITE-BACKUP'));
+assert.ok(ownerPage.includes('api("/owner/settings")'));
+assert.ok(ownerPage.includes('api("/owner/plans")'));
+assert.ok(ownerPage.includes('link.download="nex-ping-site-backup-"'));
+assert.ok(ownerPage.includes('id="restoreSiteBackup"'));
+assert.ok(ownerPage.includes('id="siteBackupFile"'));
+assert.ok(ownerPage.includes('backup.format!=="NEX-PING-SITE-BACKUP"'));
+assert.ok(ownerPage.includes('api("/owner/settings",{method:"PUT"'));
+assert.ok(ownerPage.includes('قیمت پلن‌ها تغییر نمی‌کند'));
+
+
+assert.ok(ownerPage.includes('"/api/health"'));
+assert.ok(ownerPage.includes('"/api/plans"'));
+assert.ok(ownerPage.includes('"/api/site-settings"'));
+console.log("PASS: public homepage receives Owner hero settings and Owner diagnostics cover Worker, plans and settings");
+
+const sameOrigin = section("function sameOrigin(request)", "async function ownerAuth");
+assert.match(sameOrigin, /headers\.get\("Origin"\)\s*===\s*new URL\(request\.url\)\.origin/);
+
+const ownerGate = section(
+  'const isOwnerRoute = path.startsWith("/api/owner/")',
+  "// OWNER FINANCIAL REPORT"
+);
+assert.match(ownerGate, /path\.startsWith\("\/api\/owner\/"\)/);
+assert.match(ownerGate, /await ownerAuth\(request, env\)/);
+assert.match(ownerGate, /Owner login required/);
+
+const customerProfile = section(
+  'if (path === "/api/customer/me" && method === "PATCH")',
+  "// CUSTOMER SUPPORT TICKETS"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "customerAuth(request, env)",
+  "customer_sessions",
+  "revoked=0",
+  "env.DB.batch",
+  "INSERT INTO audit",
+  "INSERT INTO security_events",
+  "WHERE changes()=1"
+]) {
+  assert.ok(customerProfile.includes(required), `Customer profile guard missing: ${required}`);
+}
+
+const managerRoute = section(
+  "// MANAGER OPERATIONAL DASHBOARD",
+  "// OWNER"
+);
+for (const required of [
+  "staffAuth(request, env)",
+  '["MANAGER","ADMIN"]',
+  'staff.role === "MANAGER" ? "manager_id" : "admin_id"',
+  "staffHasPermission(env, staff.id, requiredPermission, staff.role)"
+]) {
+  assert.ok(managerRoute.includes(required), `Manager authorization guard missing: ${required}`);
+}
+
+const mutationRoutePattern = /if\s*\(path\s*===?\s*["'`]([^"'`]+)["'`]\s*&&\s*method\s*===\s*["'`](POST|PUT|PATCH|DELETE)["'`]\s*\)\s*\{/g;
+const mutationRoutes = [];
+for (const match of source.matchAll(mutationRoutePattern)) {
+  const blockStart = match.index + match[0].length;
+  const openingGuardWindow = source.slice(blockStart, blockStart + 300);
+  mutationRoutes.push({
+    route: match[1],
+    method: match[2],
+    hasImmediateSameOriginGuard: /sameOrigin\(request\)/.test(openingGuardWindow)
+  });
+}
+assert.ok(mutationRoutes.length > 0, "Expected explicit state-changing route handlers");
+const missingOriginGuards = mutationRoutes.filter(route => !route.hasImmediateSameOriginGuard);
+assert.deepEqual(missingOriginGuards, [],
+  `State-changing routes missing an immediate same-origin guard: ${missingOriginGuards.map(x => x.method + " " + x.route).join(", ")}`);
+
+const dynamicMutationPattern = /if\s*\(path\.startsWith\(["']([^"']+)["']\)\s*&&\s*method\s*===\s*["'](POST|PUT|PATCH|DELETE)["']\s*\)\s*\{/g;
+const dynamicMutationRoutes = [];
+for (const match of source.matchAll(dynamicMutationPattern)) {
+  const blockStart = match.index + match[0].length;
+  const openingGuardWindow = source.slice(blockStart, blockStart + 300);
+  dynamicMutationRoutes.push({
+    prefix: match[1],
+    method: match[2],
+    hasImmediateSameOriginGuard: /sameOrigin\(request\)/.test(openingGuardWindow)
+  });
+}
+assert.ok(dynamicMutationRoutes.length > 0, "Expected dynamic state-changing route handlers");
+const missingDynamicOriginGuards = dynamicMutationRoutes.filter(route => !route.hasImmediateSameOriginGuard);
+assert.deepEqual(missingDynamicOriginGuards, [],
+  "Dynamic state-changing routes missing an immediate same-origin guard: " + missingDynamicOriginGuards.map(x => x.method + " " + x.prefix + "*").join(", "));
+
+assert.ok((source.match(/sameOrigin\(request\)/g) || []).length >= 35,
+  "Expected same-origin checks across state-changing/API entry points");
+
+console.log("PASS: same-origin helper enforces exact request origin");
+console.log("PASS: all Owner API paths use the shared Owner session gate");
+console.log("PASS: customer profile mutation checks session and atomically logs changes");
+console.log("PASS: Manager/Admin routes authenticate, scope by role, and enforce permissions");
+console.log("PASS: same-origin guards remain present across the Worker");
+console.log("PASS: explicit and dynamic mutation routes enforce same-origin guards");
