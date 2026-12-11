@@ -75,8 +75,8 @@ For payment, choose the gateway and obtain its official callback/signature docum
 
 ## Safe release sequence
 
-1. Apply migrations `0002_catalog_and_welcome_bonus.sql` through `0005_server_protocol_capabilities.sql` to **staging only**, in order, after reviewing the migration notes.
-2. Deploy the reimagined branch to the isolated staging Worker, never Production.
+1. Reconcile the live staging D1 schema against migrations `0001`–`0007`; do not rerun already-applied migrations. Apply only a separately reviewed migration that is proven absent from staging.
+2. Deploy the reviewed `nex-ping-reimagined` commit to the isolated staging Worker, never Production, and record the deployed version ID.
 3. Test registration, duplicate-email handling, signup throttling, exactly-one welcome grant, plan filtering, Owner plan CRUD, cart, checkout-pending state, and support replies.
 4. Connect the seller-panel adapter in staging and verify create/extend/revoke/usage against a test account.
 5. Connect and test payment callbacks.
