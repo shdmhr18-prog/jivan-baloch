@@ -873,7 +873,7 @@ for (const required of [
   'api("/api/manager/admins")',
   'loadTickets'
 ]) assert.ok(staffPage.includes(required), `Staff page connection missing: ${required}`);
-assert.ok(ownerPage.includes('api("/owner/finance")'));
+assert.ok(ownerPage.includes('api("/owner/finance"+'));
 assert.ok(ownerPage.includes('api("/owner/performance")'));
 assert.ok(ownerPage.includes('api("/owner/audit")'));
 console.log("PASS: customer/staff operations, support, owner finance, performance and audit views have matching API routes");
