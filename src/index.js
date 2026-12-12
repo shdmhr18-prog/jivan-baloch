@@ -2895,8 +2895,9 @@ export default {
         const recordedExpenses = Number(expenses?.expense_amount || 0);
         const nonTrafficExpenses = Number(expenses?.non_traffic_expense_minor || 0);
         const recordedTrafficExpenses = Number(expenses?.recorded_traffic_expense_minor || 0);
-        const trafficCostForAdjusted = recordedTrafficExpenses > 0 ? recordedTrafficExpenses : knownTrafficCost;
-        const trafficCostBasis = recordedTrafficExpenses > 0 ? "recorded" : "estimated";
+        // Keep actual ledger expenses and rate-based traffic estimates as separate scenarios.
+        // Expense entries are not linked to individual orders, so mixing a partial recorded
+        // traffic amount with estimated order costs could double-count or understate costs.
         return json({
           success: true,
           currency: "TOMAN",
@@ -2913,9 +2914,7 @@ export default {
             recordedTrafficExpensesMinor: recordedTrafficExpenses,
             nonTrafficExpensesMinor: nonTrafficExpenses,
             ordersWithoutCostRate: missingCostRateOrders,
-            trafficCostForAdjustedMinor: trafficCostForAdjusted,
-            trafficCostBasis,
-            residualAfterNonTrafficExpensesAndTrafficCost: paidAmount - nonTrafficExpenses - trafficCostForAdjusted
+            residualAfterNonTrafficExpensesAndEstimatedTrafficCost: paidAmount - nonTrafficExpenses - knownTrafficCost
           },
           refundEvidence: "order_status_only",
           paymentProviderSettlementVerified: false,
