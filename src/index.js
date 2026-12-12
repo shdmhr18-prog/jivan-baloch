@@ -3845,16 +3845,55 @@ export default {
 
     // OWNER AUDIT
     if (path === "/api/owner/audit" && method === "GET") {
-      try {
-        const result = await env.DB.prepare(`
-          SELECT id, ts, actor, action, detail
-          FROM audit ORDER BY ts DESC, id DESC LIMIT 100
-        `).all();
-
-        return json({ success: true, logs: result.results || [] });
-      } catch (error) {
-        console.error("Owner audit:", error);
-        return json({ success: false, message: "Could not load audit logs" }, 500);
+      const query=(url.searchParams.get("q")||"").trim().slice(0,120);
+      const source=url.searchParams.get("source")||"all";
+      const fromDate=url.searchParams.get("from")||"";
+      const toDate=url.searchParams.get("to")||"";
+      const rawLimit=Number(url.searchParams.get("limit")||100);
+      const rawOffset=Number(url.searchParams.get("offset")||0);
+      const limit=Number.isSafeInteger(rawLimit)?Math.min(100,Math.max(1,rawLimit)):100;
+      const offset=Number.isSafeInteger(rawOffset)?Math.min(1000000,Math.max(0,rawOffset)):0;
+      const parseDate=value=>{
+        if(!value)return null;
+        if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return NaN;
+        const stamp=Date.parse(value+"T00:00:00.000Z");
+        return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===value?Math.floor(stamp/1000):NaN;
+      };
+      const fromTs=parseDate(fromDate),toStart=parseDate(toDate);
+      if(!["all","audit","security"].includes(source) || Number.isNaN(fromTs) || Number.isNaN(toStart) ||
+        (fromTs!==null&&toStart!==null&&fromTs>toStart) || !Number.isSafeInteger(rawLimit) || rawLimit<1 || rawLimit>100 ||
+        !Number.isSafeInteger(rawOffset) || rawOffset<0 || rawOffset>1000000)
+        return json({success:false,message:"فیلتر یا صفحه‌بندی گزارش معتبر نیست"},400);
+      const toExclusive=toStart===null?null:toStart+86400;
+      try{
+        const cte=`
+          WITH all_logs AS (
+            SELECT 'audit:'||id AS id,ts,actor,action,detail,'audit' AS source
+            FROM audit
+            UNION ALL
+            SELECT 'security:'||id AS id,created_at AS ts,
+              COALESCE(actor_type,'')||CASE WHEN actor_id IS NOT NULL AND actor_id<>'' THEN ':'||actor_id ELSE '' END AS actor,
+              event_type AS action,detail,'security' AS source
+            FROM security_events
+          )
+        `;
+        const where=`
+          FROM all_logs
+          WHERE (?='all' OR source=?)
+            AND (?='' OR instr(lower(COALESCE(actor,'')||' '||COALESCE(action,'')||' '||COALESCE(detail,'')),lower(?))>0)
+            AND (? IS NULL OR ts>=?)
+            AND (? IS NULL OR ts<?)
+        `;
+        const args=[source,source,query,query,fromTs,fromTs,toExclusive,toExclusive];
+        const [count,rows]=await Promise.all([
+          env.DB.prepare(cte+" SELECT COUNT(*) AS total "+where).bind(...args).first(),
+          env.DB.prepare(cte+" SELECT id,ts,actor,action,detail,source "+where+" ORDER BY ts DESC,id DESC LIMIT ? OFFSET ?")
+            .bind(...args,limit,offset).all()
+        ]);
+        return json({success:true,logs:rows.results||[],total:Number(count?.total||0),limit,offset,hasMore:offset+limit<Number(count?.total||0),filters:{q:query,source,from:fromDate||null,to:toDate||null}});
+      }catch(error){
+        console.error("Owner audit:",error);
+        return json({success:false,message:"گزارش رویدادها دریافت نشد"},500);
       }
     }
 
