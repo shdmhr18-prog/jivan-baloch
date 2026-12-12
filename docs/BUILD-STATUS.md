@@ -52,6 +52,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 - Owner and staff logout now write typed security events and audit-ledger records atomically with the matching session revocation. Repeated logout attempts do not create duplicate events because the audit statements require a newly revoked/deleted session. Regression checks cover same-origin enforcement, session scope, cookie clearing, and atomic ordering.
 
+- Removed the obsolete light green/white staff-workspace palette that contradicted the requested dark gaming UI; retained the authoritative dark neon palette and added a regression guard against reintroducing the light override.
+
 ## Latest validation checkpoint
 
 - GitHub Actions validation run **701** for commit `21f3ee62790f4952efeaffc4c437c9a463214013` completed successfully on `nex-ping-reimagined`. It validates Worker and page JavaScript syntax, static authorization/security regression checks, grouped-order migrations `0008`–`0012` against disposable in-memory SQLite fixtures, and inline scripts across all five site pages. It is not a live Cloudflare deployment, a D1 migration run, or an end-to-end VPN/payment test.
