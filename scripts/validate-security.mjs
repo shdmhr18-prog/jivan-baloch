@@ -56,6 +56,22 @@ for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staf
 }
 console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
 
+// Staff search and filter controls must expose accessible names to assistive technology.
+for (const [id, html] of Object.entries({staff:staffPage})) {
+  for (const controlId of ["orderSearch","orderStatus","customerSearch","ticketSearch","ticketStatus"]) {
+    const tag = html.match(new RegExp("<(input|select)\\b[^>]*\\bid=[\\"']"+controlId+"[\\"'][^>]*>","i"))?.[0] || "";
+    assert.ok(tag.includes("aria-label=") || new RegExp("<label\\b[^>]*for=[\\"']"+controlId+"[\\"']","i").test(html),
+      "Staff control "+controlId+" must have an accessible label");
+  }
+}
+for (const controlId of ["announcementText","promoText","siteBackupFile"]) {
+  const tag = ownerPage.match(new RegExp("<input\\b[^>]*\\bid=[\\"']"+controlId+"[\\"'][^>]*>","i"))?.[0] || "";
+  assert.ok(tag.includes("aria-label=") || new RegExp("<label\\b[^>]*for=[\\"']"+controlId+"[\\"']","i").test(ownerPage),
+    "Owner control "+controlId+" must have an accessible label");
+}
+console.log("PASS: Owner and staff search, filter, announcement and backup controls expose accessible labels");
+
+
 const ownerEscape = ownerPage.match(/function safe\(value\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
 
 const ownerOrderDetailUi = ownerPage.slice(ownerPage.indexOf("async function loadOrderDetail"), ownerPage.indexOf("async function cancelOwnerOrder"));
