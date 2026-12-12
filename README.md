@@ -21,7 +21,7 @@ A Persian, RTL gaming-network storefront and unified customer, staff, and Owner 
 - Customer email/password identity and customer-scoped data access.
 - Staff hierarchy and server-side authorization checks.
 - Owner-managed plans, coupons, orders, expenses, support, and finance views.
-- Server inventory with declared V2Ray/Xray and WireGuard capabilities.
+- Server inventory configured for WireGuard only; legacy V2Ray/Xray values are blocked from active catalog and purchase flows.
 - Region/protocol compatibility checks for assigned plans.
 - Active-subscription capacity guard; zero means no configured ceiling.
 - One-time 100 MiB welcome-credit ledger entry per customer.
@@ -36,7 +36,7 @@ The following are **not live** until independently integrated and tested:
 3. Payment initiation, signed callbacks, settlement, refunds, and reconciliation.
 4. Email verification and signup challenge.
 
-A server marked `online` is an Owner-maintained status, not a live health check. Declared protocol capabilities are configuration metadata until verified with the provider. A pending order is not a paid order.
+Servers cannot be manually marked `online` from the Owner panel or API. Online readiness must follow real provider integration and verification. WireGuard-only capability metadata is not proof of live connectivity or provisioning. A pending order is not a paid order.
 
 ## Safe development and release
 
