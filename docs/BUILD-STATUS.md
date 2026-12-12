@@ -215,3 +215,13 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - These runs validate repository source and disposable fixtures only. They do not verify live Cloudflare staging D1 migrations, Worker deployment/runtime, payment settlement, seller-panel provisioning, or Production.
 - Production, `main`, Cloudflare secrets, and live resources were not changed. Keep migrations 0008–0012 unconfirmed on staging until the staging migration preflight is completed.
 
+## December 2026 continuation — staff support, Owner audit, and credential safeguards
+
+- Added per-account staff reply throttling (60 replies per 15 minutes) to the Manager/Admin ticket response route. The customer ticket limits remain 5 new tickets and 20 replies per 15 minutes.
+- Owner site settings now write the setting changes, audit ledger entry, and security event in one D1 batch, preventing a successful settings update from silently missing its corresponding audit trail.
+- Owner plan creation, direct plan edits, and scheduled/special price-rule updates now also write both the audit ledger and security event record in their D1 batches.
+- Added static regression guards for the above Owner audit/security coverage and for the existing password/session baseline: PBKDF2-SHA256 at the currently reviewed 100,000 iterations with a fresh 16-byte salt, constant-time hash comparison, Secure/HttpOnly/SameSite=Strict session cookies, browser security headers, and no-store caching.
+- GitHub Actions run **49032635996** passed on commit `274acb15c016602818a1b604a2d4edeb8b933d94`. Worker syntax, Owner extension syntax, authorization/security assertions, migrations 0008–0012 against disposable SQLite fixtures, and inline scripts across all site pages passed.
+- A new static test initially had a malformed template-literal assertion and then a stale fragment at end-of-file; both test-only defects were corrected. The final run above is green.
+- These are repository-source and disposable-fixture checks, not live Cloudflare Worker/D1 acceptance tests. No Cloudflare deployment, production migration, secret change, payment settlement, or VPN seller-panel provisioning was performed.
+- Keep the final integration scope reserved for the selected payment gateway and the exact VPN seller-panel provider/API contract. The site must not claim successful payment or create VPN credentials until both provider integrations are implemented and verified in isolated staging.
