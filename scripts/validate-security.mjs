@@ -1080,6 +1080,25 @@ const ownerFinanceReport = section(
 );
 assert.ok(ownerFinanceReport.includes("missingCostRateOrders > 0 ? null : paidAmount - nonTrafficExpenses - knownTrafficCost"),
   "Estimated adjusted profit must be unavailable when any paid order lacks a historical traffic cost rate");
+const ownerGate = source.slice(source.indexOf("// OWNER-ONLY ROUTES:"), source.indexOf("// OWNER SERVER REGISTRY"));
+assert.ok(ownerGate.includes('const isOwnerRoute = path.startsWith("/api/owner/")') &&
+  ownerGate.includes("const session = await ownerAuth(request, env)") &&
+  ownerGate.includes('if (!session) return json({ success: false, message: "Owner login required" }, 401)'),
+  "Every Owner endpoint, including finance and audit reads, must pass the shared Owner session gate");
+assert.ok(source.indexOf("// OWNER-ONLY ROUTES:") < source.indexOf("// OWNER FINANCIAL REPORT") &&
+  source.indexOf("// OWNER-ONLY ROUTES:") < source.indexOf('if (path === "/api/owner/audit" && method === "GET")'),
+  "Shared Owner authorization must execute before financial and audit endpoints");
+for (const required of [
+  "o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'",
+  "paymentProviderSettlementVerified: false",
+  'refundEvidence: "order_status_only"',
+  "toExclusive = toStart === null ? null : toStart + 86400",
+  "deleted_at IS NULL AND currency='TOMAN'"
+]) assert.ok(ownerFinanceReport.includes(required),
+  `Owner finance report must preserve verified paid-only accounting and explicit refund/settlement caveats: missing ${required}`);
+assert.ok(!/INSERT\\s+INTO\\s+(?:orders|subscriptions|vpn_credentials|payment_events)/i.test(ownerFinanceReport) &&
+  !/UPDATE\\s+(?:orders|subscriptions|vpn_credentials|payment_events)/i.test(ownerFinanceReport),
+  "Owner financial reporting must remain read-only and cannot settle orders or provision services");
 assert.ok(ownerPage.includes("residualAfterNonTrafficExpensesAndEstimatedTrafficCost===null") &&
   ownerPage.includes("residualAfterNonTrafficExpensesAndEstimatedTrafficCost"),
   "Owner finance UI must read the exact API field and clearly mark incomplete cost coverage instead of displaying a false zero");
