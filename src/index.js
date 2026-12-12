@@ -3379,7 +3379,9 @@ export default {
         ? null : Number(body.per_customer_limit);
       const startsAt = body.starts_at === "" || body.starts_at == null ? null : Number(body.starts_at);
       const expiresAt = body.expires_at === "" || body.expires_at == null ? null : Number(body.expires_at);
-      const appliesToAll = body.applies_to_all === false || body.applies_to_all === 0 ? 0 : 1;
+      if (![true, false, 0, 1].includes(body.applies_to_all))
+        return json({ success: false, message: "محدوده اعمال کد تخفیف معتبر نیست" }, 400);
+      const appliesToAll = body.applies_to_all === true || body.applies_to_all === 1 ? 1 : 0;
       const planIds = Array.isArray(body.plan_ids) ? [...new Set(body.plan_ids.map(x => String(x).trim()).filter(Boolean))] : [];
       const customerIds = Array.isArray(body.customer_ids) ? [...new Set(body.customer_ids.map(x => String(x).trim()).filter(Boolean))] : [];
 
