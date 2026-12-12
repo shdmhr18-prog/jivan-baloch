@@ -166,6 +166,8 @@ assert.ok(source.includes("customer_checkout_idempotency") && source.includes("U
   source.includes("SELECT response_json FROM customer_checkout_idempotency") &&
   source.includes("idempotency_key=? AND group_id=?"),
   "Checkout must atomically persist a customer-scoped idempotency key and replay the original order response");
+assert.ok(customerPage.includes("if(!cartItems.length)sessionStorage.removeItem(\"nexping_checkout_idempotency_key\")"),
+  "A fresh cart must receive a fresh idempotency key after an uncertain prior checkout result");
 assert.ok(customerPage.includes("nexping_checkout_idempotency_key") && customerPage.includes("idempotency_key:checkoutKey"),
   "Customer browser must reuse its checkout idempotency key after uncertain network failures");
 const checkoutIdempotencyMigration = fs.readFileSync("migrations/0008_customer_checkout_idempotency.sql", "utf8");
