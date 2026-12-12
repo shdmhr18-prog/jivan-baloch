@@ -31,7 +31,7 @@ assert.deepEqual({...paginationCase("limit=10&offset=500001")}, {page:50001,limi
 assert.deepEqual({...paginationCase("limit=&page=")}, {page:1,limit:20,offset:0},
   "Empty pagination parameters must use defaults");
 
-const readJsonSource = source.match(/async function readJson\\(request, maxBytes = 131072\\) \\{[\\s\\S]*?\\n\\}/)?.[0];
+const readJsonSource = source.match(/async function readJson\(request, maxBytes = 131072\) \{[\s\S]*?\n\}/)?.[0];
 assert.ok(readJsonSource, "Worker bounded streaming JSON reader must be present");
 const readJsonBounded = vm.runInNewContext("(" + readJsonSource + ")", {
   TextDecoder, Uint8Array, Number, JSON
