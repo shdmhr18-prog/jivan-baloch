@@ -1988,56 +1988,62 @@ export default {
 
         // Overview
         if (path === "/api/manager/overview" && method === "GET") {
+          const permissionKeys = ["orders.view","customers.view","subscriptions.view","tickets.view","staff.admins.manage","reports.view"];
+          const permissionResults = await Promise.all(permissionKeys.map(key =>
+            staffHasPermission(env,staff.id,key,staff.role)
+          ));
+          const canSee = Object.fromEntries(permissionKeys.map((key,index)=>[key,permissionResults[index]]));
           const [orders, customers, subscriptions, tickets, admins, revenue] = await Promise.all([
-            env.DB.prepare(`
+            canSee["orders.view"] ? env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) pending,
                 SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) paid
               FROM orders o
               WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
-            `).bind(staff.id).first(),
-            env.DB.prepare(`
+            `).bind(staff.id).first() : null,
+            canSee["customers.view"] ? env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN c.status='active' THEN 1 ELSE 0 END) active
               FROM customers c
               WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=c.id AND a.${assignmentScope}=?)
-            `).bind(staff.id).first(),
-            env.DB.prepare(`
+            `).bind(staff.id).first() : null,
+            canSee["subscriptions.view"] ? env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN s.status='active' THEN 1 ELSE 0 END) active,
                 SUM(CASE WHEN s.status='pending' THEN 1 ELSE 0 END) pending
               FROM subscriptions s
               WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)
-            `).bind(staff.id).first(),
-            env.DB.prepare(`
+            `).bind(staff.id).first() : null,
+            canSee["tickets.view"] ? env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN t.status='open' THEN 1 ELSE 0 END) open
               FROM support_tickets t
               WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND a.${assignmentScope}=?)
-            `).bind(staff.id).first(),
-            env.DB.prepare(`
+            `).bind(staff.id).first() : null,
+            canSee["staff.admins.manage"] ? env.DB.prepare(`
               SELECT COUNT(*) total,
                 SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) active
               FROM staff_accounts
               WHERE role='ADMIN' AND manager_id=? AND ?='MANAGER'
-            `).bind(staff.id,staff.role).first(),
-            env.DB.prepare(`
+            `).bind(staff.id,staff.role).first() : null,
+            canSee["reports.view"] ? env.DB.prepare(`
               SELECT COALESCE(SUM(o.amount_minor),0) total
               FROM orders o
               WHERE o.status='paid' AND o.paid_at IS NOT NULL
                 AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=o.customer_id AND a.${assignmentScope}=?)
-            `).bind(staff.id).first()
+            `).bind(staff.id).first() : null
           ]);
 
           return json({
             success: true,
             currency: "TOMAN",
-            orders: orders || {},
-            customers: customers || {},
-            subscriptions: subscriptions || {},
-            tickets: tickets || {},
-            admins: admins || {},
-            paidRevenue: revenue?.total || 0
+            permissions: canSee,
+            orders: orders || null,
+            customers: customers || null,
+            subscriptions: subscriptions || null,
+            tickets: tickets || null,
+            admins: admins || null,
+            paidRevenue: revenue ? revenue.total : null
           });
         }
 
