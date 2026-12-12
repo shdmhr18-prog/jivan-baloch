@@ -856,6 +856,30 @@ assert.ok(ownerPage.includes('event.data?.type!=="support"') && ownerPage.includ
 const managerTicketRoutes = source.slice(source.indexOf("// MANAGER OPERATIONAL DASHBOARD"), source.indexOf("// OWNER SUPPORT TICKET COMMAND CENTER"));
 assert.equal((managerTicketRoutes.match(/catch \{ return json\(\{ success: false, message: "شناسه تیکت نامعتبر است" \}, 400\); \}/g) || []).length, 3,
   "All manager ticket detail/reply/status routes must reject malformed encoded IDs with HTTP 400");
+
+const managerTicketDetail = section(
+  'if (path.startsWith("/api/manager/tickets/") &&\n            !path.endsWith("/messages") && method === "GET")',
+  '// Manager replies to ticket'
+);
+assert.ok(managerTicketDetail.includes('WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments'),
+  "Manager ticket detail must be restricted to customers assigned to that manager/admin");
+const managerTicketReply = section(
+  '// Manager replies to ticket',
+  '// Close or reopen ticket'
+);
+assert.ok(managerTicketReply.includes('t.id=? AND t.status=\'open\''),
+  "Manager replies must only be inserted while the ticket is open");
+assert.ok(managerTicketReply.includes('a.customer_id=t.customer_id AND a.${assignmentScope}=?'),
+  "Manager replies must re-check assignment ownership inside the write query");
+const managerTicketStatus = section(
+  '// Close or reopen ticket',
+  '// Reports'
+);
+assert.ok(managerTicketStatus.includes('a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?'),
+  "Manager ticket status changes must be scoped to assigned customers");
+assert.ok(managerTicketStatus.includes("TICKET_STATUS_CHANGED"),
+  "Manager ticket status changes must be audited");
+console.log("PASS: Manager/Admin ticket detail, reply and status changes are scoped to assigned customers and audited");
 assert.ok(staffPage.includes('event.data?.type!=="support"') && staffPage.includes('openTicket(ticketSelected.id)'),
   "Staff support console must refresh open conversations when support changes arrive");
 console.log("PASS: customer, Owner, and staff support threads refresh after changes; customer sees ticket status and cannot reply to closed tickets");
