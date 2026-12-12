@@ -861,6 +861,15 @@ export default {
         if (!ticket) return json({ success: false, message: "تیکت پیدا نشد" }, 404);
         if (ticket.status !== "open")
           return json({ success: false, message: "این تیکت بسته شده است" }, 409);
+
+        // Bound customer replies to prevent message flooding while preserving normal support use.
+        await ensureLoginTable(env);
+        const replyRateKey = await loginLimitAccountKey(customer.id, "CUSTOMER_TICKET_REPLY");
+        const replyReservation = await reserveLoginAttempt(env, replyRateKey, now(), 20);
+        if (!replyReservation) {
+          return json({ success: false, message: "تعداد پیام‌های شما در این بازه زیاد است؛ ۱۵ دقیقه دیگر دوباره تلاش کنید" }, 429);
+        }
+
         const timestamp = now(), messageId = crypto.randomUUID();
         const replyDetail = JSON.stringify({ ticketId, messageId });
         const replyResults = await env.DB.batch([
