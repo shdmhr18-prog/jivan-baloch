@@ -145,3 +145,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Active/recent throttle keys remain intact; the existing account/IP limits and atomic 15-minute reservation logic are unchanged.
 - Worker commit: `bec9a4de0198f94c42194cdef0eddbdbdc12716c`; regression test commit: `3e7cddfc702623c3cb9f3d70a1f2b7151cb00f8d`.
 - GitHub Actions validation run **670** (`49029170583`) passed. This is source-level CI validation only; it does not confirm live Cloudflare D1 behavior or deployment.
+
+
+## Login throttle cleanup query index
+
+- Added `idx_owner_login_limits_updated_at` on `owner_login_limits(updated_at)` so the 24-hour stale-key cleanup can use an indexed timestamp lookup instead of repeatedly scanning the entire throttle table.
+- The index is created idempotently by the existing login-table ensure routine; no separate migration is required.
+- Worker commit: `b92343b54984dd7c77d3a072a6997c45df67dd3f`; regression test commit: `785fb628d3686a21785627dfa4e9758d651a102d`.
+- GitHub Actions run **673** (`49029309856`) passed for the Worker change. The test-file-only commit did not return a separate workflow run in the connector; do not treat that as an independently confirmed test execution. No live Cloudflare D1 deployment or runtime check was performed.
