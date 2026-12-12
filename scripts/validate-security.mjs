@@ -1752,3 +1752,27 @@ assert.ok(previewSeo.includes('rel="canonical" href="'),
   "Public custom domains must receive a host-matched canonical URL");
 console.log("PASS: preview hosts are excluded from indexing; public custom domains receive dynamic robots, sitemap and canonical URLs");
 
+
+
+// Parent-side grouped-order guards: existing children must not be orphaned or silently
+// rebound by changing/deleting a customer, order, or order-group parent row.
+const groupedOrderParentMigration = fs.readFileSync("migrations/0010_grouped_order_parent_integrity.sql", "utf8");
+for (const required of [
+  "customer_order_groups_customer_integrity_update",
+  "orders_group_integrity_update",
+  "customer_order_groups_restrict_delete",
+  "orders_restrict_group_delete",
+  "customers_restrict_group_delete",
+  "BEFORE UPDATE OF customer_id ON customer_order_groups",
+  "BEFORE UPDATE OF customer_id, plan_id ON orders",
+  "BEFORE DELETE ON customer_order_groups",
+  "BEFORE DELETE ON orders",
+  "BEFORE DELETE ON customers",
+  "customer_order_group_items",
+  "customer_checkout_idempotency",
+  "SELECT RAISE(ABORT"
+]) assert.ok(groupedOrderParentMigration.includes(required),
+  `Grouped-order parent integrity migration is missing a mutation/deletion guard: ${required}`);
+assert.ok(!/DELETE\\s+FROM\\s+(?:orders|customer_order_groups|customers)/i.test(groupedOrderParentMigration),
+  "Grouped-order parent integrity migration must block unsafe deletion, not erase historical records");
+console.log("PASS: grouped-order parent rows cannot be rebound or deleted while historical child/idempotency references exist");
