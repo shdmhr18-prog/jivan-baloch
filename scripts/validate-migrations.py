@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
 
-# Minimal disposable schema matching the columns used by migrations 0008–0011.
+# Minimal disposable schema matching the columns used by migrations 0008–0012.
 db.executescript("""
 CREATE TABLE customers (id TEXT PRIMARY KEY);
 CREATE TABLE orders (
@@ -145,6 +145,11 @@ must_reject(
 must_reject(
     "migration 0012 blocks deleting a checkout idempotency replay record",
     "DELETE FROM customer_checkout_idempotency WHERE id='x1'",
+)
+must_allow(
+    "migration 0012 still permits inserting a new checkout idempotency replay record",
+    "INSERT INTO customer_checkout_idempotency VALUES (?,?,?,?,?,?)",
+    ("x3","c2","key-3","g1",'{"success":true}',104),
 )
 
 print("PASS: migrations 0008–0012 executed successfully against disposable in-memory SQLite fixtures")
