@@ -673,6 +673,14 @@ for (const required of [
   "ADMIN_STATUS_CHANGED"
 ]) assert.ok(managerAdminStatusRoute.includes(required),
   `Manager Admin status authorization/ownership/revocation missing: ${required}`);
+assert.ok(managerAdminStatusRoute.includes("owner_block.actor='OWNER'"),
+  "Managers must not override an Admin blocked by the Owner");
+assert.ok(managerAdminStatusRoute.includes("json_extract(owner_block.detail,'$.newStatus')='blocked'"),
+  "Manager reactivation must check the Owner's latest explicit block decision");
+assert.ok(managerAdminStatusRoute.includes("owner_unblock.id > owner_block.id"),
+  "Only a later Owner activation may release the Owner-level block");
+console.log("PASS: Managers cannot reactivate an Admin after an Owner block unless the Owner later reactivates that account");
+
 console.log("PASS: Manager Admin list/create/block routes each enforce Manager role, explicit permission, own-team scope and session revocation");
 
 
