@@ -1796,3 +1796,38 @@ assert.ok(migrationRunbook.indexOf("## 2. Apply migration 0008") < migrationRunb
   migrationRunbook.indexOf("## 4. Apply migration 0009") < migrationRunbook.indexOf("## 5. Apply migration 0010"),
   "Staging migration runbook must enforce 0008 → 0009 preflight/application → 0010 order");
 console.log("PASS: staging migration runbook enforces database isolation, preflight and forward-only migration order");
+
+
+// Owner bootstrap/recovery must preserve the single-owner boundary and require
+// the out-of-band setup secret before any password or account mutation.
+const ownerSetupStart = source.indexOf('if (path === "/api/owner/setup" && method === "POST")');
+const ownerRecoveryStart = source.indexOf('if (path === "/api/owner/recover" && method === "POST")');
+const ownerLoginStart = source.indexOf('if (path === "/api/owner/login" && method === "POST")');
+assert.ok(ownerSetupStart >= 0 && ownerRecoveryStart > ownerSetupStart && ownerLoginStart > ownerRecoveryStart,
+  "Owner setup, recovery and login routes must remain in the expected order");
+const ownerSetupSecurity = source.slice(ownerSetupStart, ownerRecoveryStart);
+for (const required of [
+  "sameOrigin(request)",
+  "env.OWNER_SETUP_SECRET",
+  "constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())",
+  "SELECT singleton_id FROM owner_account WHERE singleton_id = 1",
+  "Owner already exists; setup locked",
+  "INSERT INTO owner_account",
+  "singleton_id, email, password_hash"
+]) assert.ok(ownerSetupSecurity.includes(required),
+  `Single-owner setup security requirement missing: ${required}`);
+const ownerRecoverySecurity = source.slice(ownerRecoveryStart, ownerLoginStart);
+for (const required of [
+  "sameOrigin(request)",
+  "env.OWNER_SETUP_SECRET",
+  "constantTimeEqual(secret, env.OWNER_SETUP_SECRET.trim())",
+  "SELECT email FROM owner_account WHERE singleton_id = 1",
+  "account.email !== email",
+  "UPDATE owner_account SET password_hash = ?, updated_at = ?",
+  "WHERE singleton_id = 1 AND email = ?",
+  "DELETE FROM owner_sessions",
+  "OWNER_PASSWORD_RECOVERED",
+  "results?.[0]?.meta?.changes"
+]) assert.ok(ownerRecoverySecurity.includes(required),
+  `Owner recovery must require the recovery secret, match the singleton account and revoke sessions: missing ${required}`);
+console.log("PASS: Owner setup is single-account only; recovery requires the out-of-band secret, matches the existing Owner email, and revokes prior sessions");
