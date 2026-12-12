@@ -2376,6 +2376,37 @@ assert.ok(checkoutMigrationRunbook.indexOf("## 6. Apply migration 0011") < check
   "Staging runbook must apply migration 0012 after 0011");
 console.log("PASS: checkout idempotency replay records are append-only and staging runbook sequences migration 0012 safely");
 
+const orderPaymentStateMigration = fs.readFileSync("migrations/0013_order_payment_state_integrity.sql", "utf8");
+for (const required of [
+  "orders_payment_state_insert",
+  "orders_payment_state_update",
+  "orders_status_transition_guard",
+  "orders_paid_at_immutable",
+  "NEW.status IN ('paid','refunded') AND NEW.paid_at IS NULL",
+  "NEW.status IN ('pending','cancelled','failed') AND NEW.paid_at IS NOT NULL",
+  "OLD.status='pending' AND NEW.status IN ('paid','cancelled','failed')",
+  "OLD.status='paid' AND NEW.status='refunded'",
+  "OLD.paid_at IS NOT NULL AND NEW.paid_at IS NOT OLD.paid_at",
+  "RAISE(ABORT"
+]) assert.ok(orderPaymentStateMigration.includes(required),
+  `Order payment-state migration is missing integrity guard: ${required}`);
+const orderPaymentRunbook = fs.readFileSync("docs/STAGING-MIGRATION-0008-0010.md", "utf8");
+for (const required of [
+  "migrations/0013_order_payment_state_integrity.sql",
+  "orders_payment_state_insert",
+  "orders_payment_state_update",
+  "orders_status_transition_guard",
+  "orders_paid_at_immutable",
+  "paid_at IS NULL",
+  "exactly four rows"
+]) assert.ok(orderPaymentRunbook.includes(required),
+  `Staging runbook is missing migration 0013 payment-state guard: ${required}`);
+assert.ok(orderPaymentRunbook.indexOf("## 7. Apply migration 0012") < orderPaymentRunbook.indexOf("## 8. Apply migration 0013") &&
+  orderPaymentRunbook.indexOf("## 8. Apply migration 0013") < orderPaymentRunbook.indexOf("## 9. Record and verify"),
+  "Staging runbook must apply payment-state migration 0013 after 0012");
+console.log("PASS: order payment-state consistency, legal transitions, immutable settlement time, and staging runbook are guarded");
+
+
 
 // Customer support creation and replies must be recorded in both audit streams atomically.
 const customerTicketCreateRoute = source.slice(
