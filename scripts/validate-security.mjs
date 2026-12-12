@@ -140,6 +140,23 @@ assert.ok(ownerSubscriptionRoute.includes("status='active' AND expires_at IS NOT
 assert.ok(ownerSubscriptions.includes("statusLabel(r.effective_status)"),
   "Owner UI must display the effective time-derived status, not stale stored status");
 
+const customerSubscriptionRoute = section(
+  'if (path === "/api/customer/subscriptions" && method === "GET")',
+  "// CUSTOMER ORDER DETAIL"
+);
+const managerSubscriptionRoute = section(
+  'if (path === "/api/manager/subscriptions" && method === "GET")',
+  "// Support ticket list"
+);
+assert.ok(customerSubscriptionRoute.includes("AS effective_status") &&
+  customerSubscriptionRoute.includes("bind(now(), customer.id)"),
+  "Customer subscription view must derive expiry from current time and remain customer-scoped");
+assert.ok(managerSubscriptionRoute.includes("AS effective_status") &&
+  managerSubscriptionRoute.includes("bind(now(), staff.id, limit, offset)"),
+  "Manager subscription view must derive expiry while retaining assigned-customer scope");
+assert.ok(customerPage.includes("statusName(s.effective_status||s.status)"),
+  "Customer portal must display time-derived subscription expiry status");
+
 assert.ok(!/UPDATE\\s+subscriptions/i.test(ownerSubscriptionRoute) &&
   !/INSERT\\s+INTO\\s+vpn_credentials/i.test(ownerSubscriptionRoute),
   "Owner subscription inventory must remain read-only and cannot provision or alter subscriptions");
