@@ -518,7 +518,7 @@ for (const required of [
 
 const ownerDiscountToggle = section(
   'if (path.startsWith("/api/owner/discounts/") && method === "PATCH")',
-  "// OWNER FINANCIAL REPORT:"
+  'if (path === "/api/owner/finance" && method === "GET")'
 );
 for (const required of [
   "sameOrigin(request)",
