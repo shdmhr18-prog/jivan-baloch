@@ -99,6 +99,13 @@ For payment, choose the gateway and obtain its official callback/signature docum
 The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but that workflow only runs checks; it does not deploy Cloudflare Workers. The isolated Cloudflare Worker must be configured to build from this branch with deploy command `npx wrangler deploy --config wrangler.staging.toml`. A new push to this branch is required to trigger a fresh Git-integrated build after changing the branch setting. This documentation-only commit is intended to trigger that staging build; it does not change application code, database schema, or Production.
 
 
+## Integer-only pagination guard
+
+- Hardened the shared Worker pagination parser so fractional, infinite, and unsafe `limit`/`page` values fall back to safe defaults before reaching SQLite/D1. Integer limits remain capped at 50, page numbers at 10,000, and explicit offsets at 500,000.
+- Added executable regression cases for fractional values, empty values, upper bounds, and offset clamping in `scripts/validate-security.mjs`.
+- Worker commit: `128eb6114637b83f5bdc942691a503078080c08c`; test commit: `a68704319565217abbbb79f819466c74288783e8`.
+- This protects API pagination from malformed numeric inputs; it does not replace live D1/API testing.
+
 ## Owner server UI regression checks
 
 - Added static regression assertions for the Owner server-management extension: it offers only unconfigured/offline/maintenance states, does not expose a manual online option, warns against entering provider API credentials, displays the active-subscription/capacity context, and escapes server-controlled inventory text before inserting it into the table.
