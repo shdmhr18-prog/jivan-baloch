@@ -1292,6 +1292,8 @@ const ownerFinanceRouteGate = section(
 );
 assert.ok(ownerFinanceRouteGate.includes('path.startsWith("/api/owner/")'));
 assert.ok(ownerFinanceRouteGate.includes("ownerAuth(request, env)"));
+const financeDiscountQuery = source.slice(source.indexOf('SELECT COUNT(*) AS reserved_redemption_count'), source.indexOf('FROM owner_expenses'));
+assert.ok(financeDiscountQuery.includes('reserved_discount_amount'), "Finance discount totals must be explicitly identified as checkout reservations, not confirmed paid discounts");
 const financeRoute = section(
   "// OWNER FINANCIAL REPORT:",
   "// OWNER COST-RATE HISTORY:"
