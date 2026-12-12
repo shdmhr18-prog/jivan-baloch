@@ -57,16 +57,16 @@ for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staf
 console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
 
 // Staff search and filter controls must expose accessible names to assistive technology.
-for (const [id, html] of Object.entries({staff:staffPage})) {
-  for (const controlId of ["orderSearch","orderStatus","customerSearch","ticketSearch","ticketStatus"]) {
-    const tag = html.match(new RegExp("<(input|select)\\b[^>]*\\bid=[\\"']"+controlId+"[\\"'][^>]*>","i"))?.[0] || "";
-    assert.ok(tag.includes("aria-label=") || new RegExp("<label\\b[^>]*for=[\\"']"+controlId+"[\\"']","i").test(html),
-      "Staff control "+controlId+" must have an accessible label");
-  }
+for (const controlId of ["orderSearch","orderStatus","customerSearch","ticketSearch","ticketStatus"]) {
+  const tag = [...staffPage.matchAll(/<(input|select)\\b[^>]*>/gi)]
+    .map(match => match[0]).find(value => value.includes('id="'+controlId+'"')) || "";
+  assert.ok(tag.includes("aria-label=") || staffPage.includes('for="'+controlId+'"'),
+    "Staff control "+controlId+" must have an accessible label");
 }
 for (const controlId of ["announcementText","promoText","siteBackupFile"]) {
-  const tag = ownerPage.match(new RegExp("<input\\b[^>]*\\bid=[\\"']"+controlId+"[\\"'][^>]*>","i"))?.[0] || "";
-  assert.ok(tag.includes("aria-label=") || new RegExp("<label\\b[^>]*for=[\\"']"+controlId+"[\\"']","i").test(ownerPage),
+  const tag = [...ownerPage.matchAll(/<input\\b[^>]*>/gi)]
+    .map(match => match[0]).find(value => value.includes('id="'+controlId+'"')) || "";
+  assert.ok(tag.includes("aria-label=") || ownerPage.includes('for="'+controlId+'"'),
     "Owner control "+controlId+" must have an accessible label");
 }
 console.log("PASS: Owner and staff search, filter, announcement and backup controls expose accessible labels");
