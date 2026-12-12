@@ -1131,7 +1131,9 @@ export default {
         `).run();
 
         const cart = await env.DB.prepare(`
-          SELECT p.id AS plan_id, p.title, p.quota_bytes,
+          SELECT ci.id AS cart_item_id, ci.quantity AS cart_item_quantity,
+            ci.updated_at AS cart_item_updated_at,
+            p.id AS plan_id, p.title, p.quota_bytes,
             CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
               AND (r.ends_at IS NULL OR r.ends_at>?)
               THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
@@ -1370,13 +1372,20 @@ export default {
           }
         }
 
-        // The cart is cleared only if this checkout transaction actually created its group.
-        statements.push(
-          env.DB.prepare(`
+        // Remove only the exact cart rows used for this checkout. If the customer
+        // adds another plan or changes a quantity while checkout is in flight, keep
+        // that newer cart state instead of silently deleting it.
+        for (const item of items) {
+          statements.push(env.DB.prepare(`
             DELETE FROM customer_cart_items
-            WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
-          `).bind(customer.id, groupId)
-        );
+            WHERE id=? AND customer_id=? AND plan_id=?
+              AND quantity=? AND updated_at=?
+              AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)
+          `).bind(
+            item.cart_item_id, customer.id, item.plan_id,
+            item.cart_item_quantity, item.cart_item_updated_at, groupId
+          ));
+        }
         const checkoutResults = await env.DB.batch(statements);
         const reservationOffset = expectedRedemptionId ? 2 : 0;
         if (expectedRedemptionId &&
