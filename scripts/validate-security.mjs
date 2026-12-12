@@ -1864,6 +1864,10 @@ for (const required of [
   "wallet_transactions",
   "status='posted'",
   "append-only",
+  "wallet_transactions_amount_sign",
+  "NEW.transaction_type IN ('credit','refund') AND NEW.amount_minor < 0",
+  "NEW.transaction_type='debit' AND NEW.amount_minor > 0",
+  "wallet transaction amount sign does not match type",
   "درگاه یا ثبت اعتبار مجاز"
 ]) assert.ok(walletRoute.includes(required), `Wallet must show only recorded ledger funds and disclose unavailable top-ups: missing ${required}`);
 assert.ok(customerPage.includes('request("/api/customer/wallet")'));
