@@ -99,6 +99,11 @@ For payment, choose the gateway and obtain its official callback/signature docum
 The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but that workflow only runs checks; it does not deploy Cloudflare Workers. The isolated Cloudflare Worker must be configured to build from this branch with deploy command `npx wrangler deploy --config wrangler.staging.toml`. A new push to this branch is required to trigger a fresh Git-integrated build after changing the branch setting. This documentation-only commit is intended to trigger that staging build; it does not change application code, database schema, or Production.
 
 
+## Owner server UI regression checks
+
+- Added static regression assertions for the Owner server-management extension: it offers only unconfigured/offline/maintenance states, does not expose a manual online option, warns against entering provider API credentials, displays the active-subscription/capacity context, and escapes server-controlled inventory text before inserting it into the table.
+- Test commit: `10fb0041209f3237a96b8022773243e6c4a07d74`. This is a repository-level regression check, not a browser interaction test or live provider test.
+
 ## Latest Owner server capacity concurrency guard
 
 - Owner server capacity changes are checked against the current active-subscription count before update and re-checked inside the SQL `UPDATE` predicate. This prevents a concurrent subscription activation from making a previously accepted lower capacity stale before the write.
