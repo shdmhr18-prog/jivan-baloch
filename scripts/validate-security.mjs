@@ -1997,8 +1997,9 @@ for (const required of [
 ]) assert.ok(updatedMigrationRunbook.includes(required),
   `Staging migration runbook is missing the 0011 safety step: ${required}`);
 assert.ok(updatedMigrationRunbook.indexOf("## 5. Apply migration 0010") < updatedMigrationRunbook.indexOf("## 6. Apply migration 0011") &&
-  updatedMigrationRunbook.indexOf("## 6. Apply migration 0011") < updatedMigrationRunbook.indexOf("## 7. Record and verify"),
-  "Staging migration runbook must apply 0011 only after 0010");
+  updatedMigrationRunbook.indexOf("## 6. Apply migration 0011") < updatedMigrationRunbook.indexOf("## 7. Apply migration 0012") &&
+  updatedMigrationRunbook.indexOf("## 7. Apply migration 0012") < updatedMigrationRunbook.indexOf("## 8. Record and verify"),
+  "Staging migration runbook must apply 0011 after 0010 and 0012 after 0011");
 console.log("PASS: staging runbook sequences migration 0011 after 0010 and preserves lifecycle updates");
  
 // Owner server UI must not offer unverified online activation or collect provider secrets.
