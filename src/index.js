@@ -3369,10 +3369,15 @@ export default {
       )) return json({ success: false, message: "یکی از تنظیمات نامعتبر است" }, 400);
       try {
         const timestamp = now();
+        const updatedKeys = entries.map(([key]) => key);
+        const detail = JSON.stringify({ keys: updatedKeys });
         const statements = entries.map(([key,value]) => env.DB.prepare("INSERT INTO site_settings (setting_key, setting_value, updated_by, updated_at) VALUES (?, ?, 'OWNER', ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value, updated_by=excluded.updated_by, updated_at=excluded.updated_at").bind(key,value,timestamp));
+        statements.push(
+          env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) VALUES (?, 'OWNER', 'SITE_SETTINGS_UPDATED', ?)").bind(timestamp, detail),
+          env.DB.prepare("INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at) VALUES (?, 'OWNER', 'OWNER', 'SITE_SETTINGS_UPDATED', ?, ?)").bind(crypto.randomUUID(), detail, timestamp)
+        );
         await env.DB.batch(statements);
-        await writeAudit(env, "OWNER", "SITE_SETTINGS_UPDATED", { keys: entries.map(([key]) => key) });
-        return json({ success: true, updated: entries.map(([key]) => key) });
+        return json({ success: true, updated: updatedKeys });
       } catch (error) { console.error("Owner settings save:", error); return json({ success: false, message: "ذخیره تنظیمات انجام نشد" }, 500); }
     }
 
