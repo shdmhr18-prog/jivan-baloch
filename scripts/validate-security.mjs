@@ -20,6 +20,24 @@ for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staf
 }
 console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
 
+const ownerEscape = ownerPage.match(/function safe\(value\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+assert.ok(ownerEscape.includes(".replace(/[&<>"), "Owner dynamic HTML values must be HTML-escaped before interpolation");
+assert.ok(ownerEscape.includes('"&":"&amp;"') && ownerEscape.includes('"<":"&lt;"') &&
+  ownerEscape.includes('">":"&gt;"') && ownerEscape.includes('"\'":"&#39;"'),
+  "Owner HTML escaping must cover ampersand, angle brackets, and quotes");
+assert.ok(!staffPage.includes(".innerHTML") && !staffPage.includes("insertAdjacentHTML"),
+  "Staff dynamic data must not be inserted as HTML");
+assert.ok(staffPage.includes("td.textContent=safe(v)"),
+  "Staff data cells must render untrusted values through textContent");
+assert.ok(!customerPage.includes(".innerHTML") && !customerPage.includes("insertAdjacentHTML"),
+  "Customer dynamic data must not be inserted as HTML");
+assert.ok(homepage.includes("function escapeHTML(value)") &&
+  homepage.includes("${escapeHTML(title)}") && homepage.includes("${escapeHTML(quota)}"),
+  "Public plan cards must HTML-escape API-supplied plan titles and quota labels");
+assert.ok(homepage.includes("encodeURIComponent(String(id))"),
+  "Public plan links must URL-encode API-supplied plan identifiers");
+console.log("PASS: Owner, staff, customer, and public plan views safely render untrusted API values without HTML injection");
+
 const ownerServers = fs.readFileSync("owner-servers.js", "utf8");
 const logo = fs.readFileSync("nex-ping-mark.svg", "utf8");
 for (const required of [
