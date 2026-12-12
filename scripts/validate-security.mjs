@@ -710,10 +710,12 @@ for (const required of [
   assert.ok(finance.includes(required), `Financial report must distinguish recorded paid sales, pending/refunded orders, estimated traffic costs, and unverified settlement: missing ${required}`);
 }
 assert.ok(finance.includes("ORDER BY r.effective_from DESC LIMIT 1"), "Historical cost lookup must use the latest rate effective at payment time");
-assert.ok(finance.includes("const trafficCostForAdjusted = recordedTrafficExpenses > 0 ? recordedTrafficExpenses : knownTrafficCost;"),
-  "Adjusted finance balance must prefer recorded traffic expenses and use the per-GB estimate only when none were recorded");
-assert.ok(finance.includes("residualAfterNonTrafficExpensesAndTrafficCost: paidAmount - nonTrafficExpenses - trafficCostForAdjusted"),
-  "Adjusted finance balance must subtract non-traffic expenses and exactly one traffic-cost basis");
+assert.ok(finance.includes("residualAfterNonTrafficExpensesAndEstimatedTrafficCost: paidAmount - nonTrafficExpenses - knownTrafficCost"),
+  "Estimated finance scenario must subtract non-traffic ledger expenses and the historical-rate traffic estimate independently of recorded traffic expenses");
+assert.ok(finance.includes("Expense entries are not linked to individual orders"),
+  "Finance report must explain why recorded and estimated traffic costs are separate scenarios");
+assert.ok(!finance.includes("trafficCostForAdjusted") && !finance.includes("trafficCostBasis"),
+  "Finance report must not imply that recorded traffic expenses fully replace estimates");
 
 
 assert.ok(finance.includes("COUNT(DISTINCT CASE WHEN cost_per_gb_minor IS NULL THEN order_id END) AS orders_without_cost_rate"),
