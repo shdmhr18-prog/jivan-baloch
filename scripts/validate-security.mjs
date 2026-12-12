@@ -2372,7 +2372,7 @@ for (const required of [
 ]) assert.ok(checkoutMigrationRunbook.includes(required),
   `Staging runbook is missing the 0012 idempotency guard step: ${required}`);
 assert.ok(checkoutMigrationRunbook.indexOf("## 6. Apply migration 0011") < checkoutMigrationRunbook.indexOf("## 7. Apply migration 0012") &&
-  checkoutMigrationRunbook.indexOf("## 7. Apply migration 0012") < checkoutMigrationRunbook.indexOf("## 8. Record and verify"),
+  checkoutMigrationRunbook.indexOf("## 7. Apply migration 0012") < checkoutMigrationRunbook.indexOf("## 8. Apply migration 0013"),
   "Staging runbook must apply migration 0012 after 0011");
 console.log("PASS: checkout idempotency replay records are append-only and staging runbook sequences migration 0012 safely");
 
