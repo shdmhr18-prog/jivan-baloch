@@ -305,3 +305,5 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Checkout now validates persisted coupon configuration again at redemption time (type, percent/fixed bounds, integer-safe value, minimum order, usage counters/limits, and optional maximum discount). Invalid legacy or manually altered discount rows fail closed with a conflict before discount arithmetic or coupon reservation. Regression assertions cover these guards; normal Owner discount creation already applies matching input bounds.
 
 - Coupon checkout validation also rejects malformed activation/expiry timestamps and inverted validity windows before comparing them with the current time.
+
+- Historical traffic cost-rate records now have SQLite triggers that reject UPDATE and DELETE operations. Rates remain append-only so a later correction must be recorded with a new effective date rather than silently rewriting historical cost assumptions. Regression checks cover both database guards; the Owner-only route gate remains shared across financial endpoints.
