@@ -129,3 +129,11 @@ The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but t
 ## Password hashing compatibility note
 
 The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a compatibility-sensitive setting: `verifyPassword` currently accepts only hashes encoded with the active iteration count. Do not raise the constant alone, because existing accounts would be unable to log in. A future hardening change must accept the existing format, rehash only after successful authentication, and be evaluated against Cloudflare Worker CPU limits before rollout. No password hashes or accounts were modified by this audit.
+
+
+## Email input boundary hardening
+
+- Shared email validation now rejects values longer than 254 characters before authentication throttling keys, password work, or account writes are derived from them.
+- Added regression cases for a conventional address, malformed input, the exact 254-character boundary, and a 255-character rejection.
+- Worker commit: `daded3184fd3e42310ce26b8ee07f7e9ec44adfe`; test commits: `2bc2fc65623bd502e2283d778588e0c9bceb8e7f` and boundary correction `88e1e6aa048b0cb4ad9f757e0d2f01b1ae6a3d12`.
+- GitHub Actions validation run **668** (`49029003805`) completed successfully. This is source-level CI validation only; no Cloudflare deployment or live account test was performed.
