@@ -2891,6 +2891,8 @@ export default {
         const recordedExpenses = Number(expenses?.expense_amount || 0);
         const nonTrafficExpenses = Number(expenses?.non_traffic_expense_minor || 0);
         const recordedTrafficExpenses = Number(expenses?.recorded_traffic_expense_minor || 0);
+        const trafficCostForAdjusted = recordedTrafficExpenses > 0 ? recordedTrafficExpenses : knownTrafficCost;
+        const trafficCostBasis = recordedTrafficExpenses > 0 ? "recorded" : "estimated";
         return json({
           success: true,
           currency: "TOMAN",
@@ -2907,7 +2909,9 @@ export default {
             recordedTrafficExpensesMinor: recordedTrafficExpenses,
             nonTrafficExpensesMinor: nonTrafficExpenses,
             ordersWithoutCostRate: missingCostRateOrders,
-            residualAfterNonTrafficExpensesAndKnownTrafficCost: paidAmount - nonTrafficExpenses - knownTrafficCost
+            trafficCostForAdjustedMinor: trafficCostForAdjusted,
+            trafficCostBasis,
+            residualAfterNonTrafficExpensesAndTrafficCost: paidAmount - nonTrafficExpenses - trafficCostForAdjusted
           },
           refundEvidence: "order_status_only",
           paymentProviderSettlementVerified: false,
