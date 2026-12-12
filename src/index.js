@@ -771,6 +771,16 @@ export default {
           return json({ success: false, message: "دسته‌بندی تیکت معتبر نیست" }, 400);
         if (!message || message.length > 5000)
           return json({ success: false, message: "متن پیام باید بین ۱ تا ۵۰۰۰ کاراکتر باشد" }, 400);
+
+        // Limit ticket creation per authenticated customer to reduce support spam.
+        // The shared atomic counter uses the existing 15-minute login-throttle table.
+        await ensureLoginTable(env);
+        const ticketRateKey = await loginLimitAccountKey(customer.id, "CUSTOMER_TICKET_CREATE");
+        const ticketReservation = await reserveLoginAttempt(env, ticketRateKey, now(), 5);
+        if (!ticketReservation) {
+          return json({ success: false, message: "در ۱۵ دقیقه اخیر تعداد زیادی تیکت ثبت کرده‌اید؛ کمی بعد دوباره تلاش کنید" }, 429);
+        }
+
         const timestamp = now(), ticketId = crypto.randomUUID(), messageId = crypto.randomUUID();
         const ticketDetail = JSON.stringify({ ticketId, subject, category });
         const createResults = await env.DB.batch([
