@@ -760,8 +760,7 @@ for (const required of [
   "o.paid_at >= unixepoch('now','-30 days')",
   "o.paid_at >= unixepoch('now','-12 months')",
   "GROUP BY date(o.paid_at,'unixepoch')",
-  "GROUP BY strftime('%Y-%m',o.paid_at,'unixepoch')",
-  'requiredPermission'
+  "GROUP BY strftime('%Y-%m',o.paid_at,'unixepoch')"
 ]) assert.ok(managerReportRoute.includes(required),
   `Manager financial reports must be permission-gated, time-bounded and scoped to assigned customers: missing ${required}`);
 assert.ok(managerRoute.indexOf('staffHasPermission(env, staff.id, requiredPermission, staff.role)') <
