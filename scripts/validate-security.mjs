@@ -1884,3 +1884,32 @@ assert.ok(passwordHashing.includes("hash: \"SHA-256\""),
 assert.ok(passwordHashing.includes("! /^[0-9a-f]{32}$/i.test(parts[2])") || passwordHashing.includes("!/^[0-9a-f]{32}$/i.test(parts[2])"),
   "Stored password salt must remain strictly validated");
 console.log("PASS: password hash format and iteration compatibility policy are explicit");
+
+
+// Migration 0011 trigger targets must exist in the staging schema history.
+const baseSchema = fs.readFileSync("migrations/0001_staging_schema.sql", "utf8");
+const quotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
+const idempotencyMigration = fs.readFileSync("migrations/0008_customer_checkout_idempotency.sql", "utf8");
+function tableDefinition(sql, table) {
+  const match = sql.match(new RegExp("CREATE TABLE(?: IF NOT EXISTS)? " + table + " \\(([\\s\\S]*?)\\);", "i"));
+  assert.ok(match, `Schema history is missing CREATE TABLE for ${table}`);
+  return match[1];
+}
+function assertColumns(definition, table, columns) {
+  for (const column of columns) {
+    assert.match(definition, new RegExp("\\b" + column + "\\b", "i"),
+      `Schema for ${table} is missing trigger-target column ${column}`);
+  }
+}
+assertColumns(tableDefinition(baseSchema, "orders"), "orders",
+  ["id", "customer_id", "plan_id", "amount_minor", "currency", "created_at"]);
+assertColumns(tableDefinition(baseSchema, "customer_order_groups"), "customer_order_groups",
+  ["id", "customer_id", "total_amount", "currency", "created_at"]);
+assertColumns(tableDefinition(baseSchema, "customer_order_group_items"), "customer_order_group_items",
+  ["id", "group_id", "order_id", "plan_id", "plan_title", "quantity", "unit_price", "line_total"]);
+assert.match(quotaMigration, /ALTER TABLE customer_order_group_items\\s+ADD COLUMN quota_bytes\\s+INTEGER/i,
+  "Grouped-order quota snapshot must be added by migration 0004");
+assertColumns(tableDefinition(idempotencyMigration, "customer_checkout_idempotency"),
+  "customer_checkout_idempotency",
+  ["id", "customer_id", "idempotency_key", "group_id", "response_json", "created_at"]);
+console.log("PASS: migration 0011 trigger columns match the actual schema and forward migrations");
