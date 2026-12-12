@@ -510,7 +510,8 @@ const managerRoute = section(
 for (const required of [
   "staffAuth(request, env)",
   '["MANAGER","ADMIN"]',
-  'staff.role === "MANAGER" ? "manager_id" : "admin_id"',
+  "const assignmentPredicate = staff.role === \"MANAGER\"",
+  "a.admin_id=? AND a.manager_id=(SELECT manager_id FROM staff_accounts WHERE id=a.admin_id AND role='ADMIN')",
   "staffHasPermission(env, staff.id, requiredPermission, staff.role)"
 ]) {
   assert.ok(managerRoute.includes(required), `Manager authorization guard missing: ${required}`);
