@@ -638,7 +638,7 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
       <span class="muted" id="ordersPage">صفحه ۱</span>
       <button class="btn secondary" id="ordersNext">صفحه بعد</button>
      </div>
-     <p class="muted">لغو فقط برای سفارش «در انتظار پرداخت» و بدون زمان پرداخت مجاز است. سفارش پرداخت‌شده از اینجا لغو یا بازپرداخت نمی‌شود؛ بازپرداخت واقعی باید از درگاه پرداخت متصل و ثبت شود.</p>
+     <p class="muted">مدت انتظار برای سفارش‌های پرداخت‌نشده در جدول محاسبه می‌شود؛ برچسب قرمز یعنی بیش از ۲۴ ساعت در انتظار بوده است. این هشدار به معنی لغو خودکار نیست. لغو فقط برای سفارش «در انتظار پرداخت» و بدون زمان پرداخت مجاز است. سفارش پرداخت‌شده از اینجا لغو یا بازپرداخت نمی‌شود؛ بازپرداخت واقعی باید از درگاه پرداخت متصل و ثبت شود.</p>
     </div>
    </section>
 
@@ -1487,8 +1487,16 @@ async function loadOrders(offset=orderOffset){
   $("ordersPrev").disabled=orderOffset===0;
   $("ordersNext").disabled=orderOffset+ORDER_PAGE_SIZE>=Number(data.total||0);
   if(!rows.length){area.innerHTML='<div class="empty">سفارشی با این فیلتر پیدا نشد.</div>';return;}
-  area.innerHTML='<table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>زمان ثبت</th><th>زمان پرداخت</th><th>عملیات</th></tr></thead><tbody>'+
-   rows.map(o=>'<tr><td>'+safe(o.id)+'</td><td>'+safe(o.email||o.customer_id)+'</td><td>'+safe(o.plan_title||o.plan_id)+'</td><td>'+toman(o.amount_minor)+'</td><td>'+safe(o.status)+'</td><td>'+ (o.created_at?new Date(Number(o.created_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.paid_at?new Date(Number(o.paid_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+('<button class="btn secondary" data-order-detail="'+safe(o.id)+'">جزئیات</button> ')+(o.status==="pending"&&!o.paid_at?'<button class="btn danger" data-cancel-order="'+safe(o.id)+'">لغو سفارش</button>':'')+'</td></tr>').join("")+
+  const waitLabel=o=>{
+   if(o.status!=="pending"||o.paid_at)return "—";
+   const seconds=Math.max(0,Math.floor(Date.now()/1000-Number(o.created_at||0)));
+   const hours=Math.floor(seconds/3600);
+   const days=Math.floor(hours/24);
+   const age=days>0?number(days)+" روز و "+number(hours%24)+" ساعت":number(hours)+" ساعت";
+   return (hours>=24?'<span class="tag danger">':'<span class="tag">')+age+'</span>';
+  };
+  area.innerHTML='<table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>زمان ثبت</th><th>مدت انتظار</th><th>زمان پرداخت</th><th>عملیات</th></tr></thead><tbody>'+
+   rows.map(o=>'<tr><td>'+safe(o.id)+'</td><td>'+safe(o.email||o.customer_id)+'</td><td>'+safe(o.plan_title||o.plan_id)+'</td><td>'+toman(o.amount_minor)+'</td><td>'+safe(o.status)+'</td><td>'+ (o.created_at?new Date(Number(o.created_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+waitLabel(o)+'</td><td>'+(o.paid_at?new Date(Number(o.paid_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+('<button class="btn secondary" data-order-detail="'+safe(o.id)+'">جزئیات</button> ')+(o.status==="pending"&&!o.paid_at?'<button class="btn danger" data-cancel-order="'+safe(o.id)+'">لغو سفارش</button>':'')+'</td></tr>').join("")+
    '</tbody></table>';
   area.querySelectorAll("[data-cancel-order]").forEach(b=>b.addEventListener("click",()=>cancelOwnerOrder(b.dataset.cancelOrder)));
   area.querySelectorAll("[data-order-detail]").forEach(b=>b.addEventListener("click",()=>loadOrderDetail(b.dataset.orderDetail)));
