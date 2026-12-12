@@ -130,6 +130,16 @@ assert.ok(ownerSubscriptionRoute.includes("ORDER BY CASE s.status") &&
 assert.ok(ownerSubscriptionRoute.includes("SUM(CASE WHEN status='active'") &&
   ownerSubscriptionRoute.includes("expiring_7d"),
   "Owner subscription inventory must report stored lifecycle totals and upcoming expiries");
+assert.ok(ownerSubscriptionRoute.includes("s.expires_at<=? THEN 'expired' ELSE s.status END)=?)"),
+  "Owner status filter must derive expiry from the timestamp even if the stored status is stale");
+assert.ok(ownerSubscriptionRoute.includes("AS effective_status") &&
+  ownerSubscriptionRoute.includes("AS stored_status"),
+  "Owner inventory must distinguish stored status from time-derived effective status");
+assert.ok(ownerSubscriptionRoute.includes("status='active' AND expires_at IS NOT NULL AND expires_at<=?"),
+  "Summary must count active rows past expiry as expired without mutating the subscription record");
+assert.ok(ownerSubscriptions.includes("statusLabel(r.effective_status)"),
+  "Owner UI must display the effective time-derived status, not stale stored status");
+
 assert.ok(!/UPDATE\\s+subscriptions/i.test(ownerSubscriptionRoute) &&
   !/INSERT\\s+INTO\\s+vpn_credentials/i.test(ownerSubscriptionRoute),
   "Owner subscription inventory must remain read-only and cannot provision or alter subscriptions");
