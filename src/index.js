@@ -319,6 +319,10 @@ async function ensureLoginTable(env) {
       updated_at INTEGER NOT NULL
     )
   `).run();
+  await env.DB.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_owner_login_limits_updated_at
+    ON owner_login_limits(updated_at)
+  `).run();
   // Retain only recent throttle keys; inactive 24-hour-old keys cannot
   // affect the 15-minute window and otherwise allow unbounded table growth.
   await env.DB.prepare(
