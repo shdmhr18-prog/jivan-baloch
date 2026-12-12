@@ -1942,12 +1942,15 @@ export default {
       try {
         const staff = await staffAuth(request, env);
         if (!staff) return json({ success: false, staff: false }, 401);
-        const saved=await env.DB.prepare("SELECT permission_key,enabled FROM staff_permissions WHERE staff_id=?").bind(staff.id).all();
-        const savedMap=new Map((saved.results||[]).map(x=>[x.permission_key,Number(x.enabled)===1]));
-        const permissions=Object.fromEntries(STAFF_PERMISSION_CATALOG.map(p=>[
-          p.key,savedMap.has(p.key)?savedMap.get(p.key):staff.role==="MANAGER"
+        // Return effective permissions, not only the Admin's own saved toggles.
+        // This keeps the UI aligned with the server-side Manager permission ceiling.
+        const effectivePermissions = await Promise.all(STAFF_PERMISSION_CATALOG.map(async permission => [
+          permission.key,
+          permission.key === "staff.admins.manage" && staff.role === "ADMIN"
+            ? false
+            : await staffHasPermission(env, staff.id, permission.key, staff.role)
         ]));
-        if(staff.role==="ADMIN")permissions["staff.admins.manage"]=false;
+        const permissions = Object.fromEntries(effectivePermissions);
         return json({
           success: true,
           staff: {
