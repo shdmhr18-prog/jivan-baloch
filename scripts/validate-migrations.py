@@ -149,7 +149,7 @@ must_reject(
 must_allow(
     "migration 0012 still permits inserting a new checkout idempotency replay record",
     "INSERT INTO customer_checkout_idempotency VALUES (?,?,?,?,?,?)",
-    ("x3","c2","key-3","g1",'{"success":true}',104),
+    ("x3","c1","key-3","g1",'{"success":true}',104),
 )
 
 print("PASS: migrations 0008–0012 executed successfully against disposable in-memory SQLite fixtures")
