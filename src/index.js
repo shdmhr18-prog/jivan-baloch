@@ -1975,8 +1975,20 @@ export default {
 
       const token = getCookie(request, "jb_owner");
       if (token) {
-        await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash = ?")
-          .bind(await tokenHash(token)).run();
+        const sessionHash = await tokenHash(token);
+        const timestamp = now();
+        const detail = JSON.stringify({ sessionRevoked: true });
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(sessionHash),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'OWNER', 'OWNER_LOGGED_OUT', ? WHERE changes()=1
+          `).bind(timestamp, detail),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'OWNER_LOGGED_OUT', ?, ? WHERE changes()=1
+          `).bind(crypto.randomUUID(), detail, timestamp)
+        ]);
       }
 
       return json({ success: true }, 200, { "Set-Cookie": clearOwnerCookie() });
@@ -2135,8 +2147,22 @@ export default {
 
       const token = getCookie(request, "jb_staff");
       if (token) {
-        await env.DB.prepare("UPDATE staff_sessions SET revoked = 1 WHERE token_hash = ?")
-          .bind(await tokenHash(token)).run();
+        const sessionHash = await tokenHash(token);
+        const timestamp = now();
+        const detail = JSON.stringify({ sessionRevoked: true });
+        await env.DB.batch([
+          env.DB.prepare("UPDATE staff_sessions SET revoked = 1 WHERE token_hash = ? AND revoked = 0").bind(sessionHash),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, 'STAFF:' || staff_id, 'STAFF_LOGGED_OUT', ?
+            FROM staff_sessions WHERE token_hash = ? AND revoked = 1 AND changes()=1
+          `).bind(timestamp, detail, sessionHash),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'STAFF', staff_id, 'STAFF_LOGGED_OUT', ?, ?
+            FROM staff_sessions WHERE token_hash = ? AND revoked = 1 AND changes()=1
+          `).bind(crypto.randomUUID(), detail, timestamp, sessionHash)
+        ]);
       }
 
       return json({ success: true }, 200, { "Set-Cookie": clearStaffCookie() });
