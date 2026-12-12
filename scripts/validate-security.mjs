@@ -1021,6 +1021,18 @@ for (const forbidden of [
   /INSERT\\s+INTO\\s+payment_events/i,
   /UPDATE\\s+payment_events/i
 ]) assert.ok(!forbidden.test(source), "No subscription, credential, or payment-event mutation may be enabled before provider integration");
+
+for (const forbidden of [
+  /INSERT\\s+INTO\\s+wallet_transactions/i,
+  /UPDATE\\s+wallet_transactions/i,
+  /DELETE\\s+FROM\\s+wallet_transactions/i,
+  /UPDATE\\s+orders\\s+SET\\s+status\\s*=\\s*['"]paid['"]/i,
+  /UPDATE\\s+orders\\s+SET[^;]*paid_at\\s*=/i
+]) assert.ok(!forbidden.test(source),
+  "No customer wallet credit/debit, ledger rewrite, or manual order settlement may exist before verified provider integration");
+assert.ok(source.includes('if (path === "/api/customer/wallet" && method === "GET")'),
+  "Customer wallet must remain read-only until verified funding and withdrawal flows are implemented");
+
 console.log("PASS: no unverified payment settlement or VPN provisioning can activate subscriptions or create credentials");
 
 const customerOrders = section(
