@@ -60,6 +60,13 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 - Customer-facing catalog, cart addition and checkout require each purchasable plan to be assigned to an Owner-marked online WireGuard server. Existing stale cart lines remain visible for removal; checkout rejects them with a clear readiness message. This is a metadata readiness gate, not a live health check or provisioning integration.
 
+## Mobile and accessibility hardening
+
+- Shared portal CSS enforces 44px minimum touch targets and 16px form-control text on mobile.
+- Staff order/customer/ticket search fields and status filters expose accessible names; Owner announcement and backup controls expose accessible names.
+- Automated regression checks cover these mobile sizing rules and accessible names for the identified Owner/staff controls.
+- GitHub Actions validates source and regression checks; these do not replace real-device/browser testing, which has not yet been completed.
+
 ## Not represented as live yet
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
