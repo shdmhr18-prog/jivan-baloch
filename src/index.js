@@ -398,12 +398,11 @@ export default {
             p.price_minor AS original_price_minor, p.currency, p.sort_order
           FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE p.is_active = 1
-            AND (
-              p.server_id IS NULL OR EXISTS (
-                SELECT 1 FROM vpn_servers v
-                WHERE v.id = p.server_id AND v.status = 'online'
-                  AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
-              )
+            AND p.server_id IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM vpn_servers v
+              WHERE v.id = p.server_id AND v.status = 'online'
+                AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
             )
           ORDER BY p.sort_order ASC, price_minor ASC
         `).bind(now(), now()).all();
@@ -1094,7 +1093,15 @@ export default {
           ORDER BY ci.created_at ASC
         `).bind(now(), now(), customer.id).all();
         const items = cart.results || [];
-        if (!items.length) return json({ success: false, message: "سبد خرید شما خالی است" }, 400);
+        if (!items.length) {
+          const cartCount = await env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM customer_cart_items WHERE customer_id=?"
+          ).bind(customer.id).first();
+          if (Number(cartCount?.total || 0) > 0) {
+            return json({ success: false, message: "یکی از پلن‌های سبد خرید هنوز به سرور آنلاین WireGuard متصل نیست؛ تا آماده‌شدن سرور امکان ثبت سفارش وجود ندارد" }, 409);
+          }
+          return json({ success: false, message: "سبد خرید شما خالی است" }, 400);
+        }
         if (items.some(x => x.currency !== "TOMAN" || !Number.isSafeInteger(Number(x.price_minor)) || Number(x.price_minor) < 0)) {
           return json({ success: false, message: "اطلاعات قیمت یکی از پلن‌ها معتبر نیست" }, 409);
         }
