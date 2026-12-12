@@ -50,6 +50,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Staff authorization regression coverage also verifies that login sessions are created only for active staff under an active Manager, Managers can change only their own Admins, blocking an Admin revokes that Admin's sessions, blocking a Manager revokes the Manager and subordinate Admin sessions, and Admins cannot receive staff-management permission. GitHub Actions run `48618961156` passed all validation steps for this coverage.
 - Static security regression validation now inventories all mutating API routes (POST/PUT/PATCH/DELETE) and verifies each enforces same-origin requests; it also checks the Origin comparison helper. GitHub Actions run `48619563905` passed Worker syntax, Owner extension syntax, authorization/session checks, and inline scripts for all site pages.
 
+- Owner and staff logout now write typed security events and audit-ledger records atomically with the matching session revocation. Repeated logout attempts do not create duplicate events because the audit statements require a newly revoked/deleted session. Regression checks cover same-origin enforcement, session scope, cookie clearing, and atomic ordering.
+
 ## Latest validation checkpoint
 
 - GitHub Actions validation run **701** for commit `21f3ee62790f4952efeaffc4c437c9a463214013` completed successfully on `nex-ping-reimagined`. It validates Worker and page JavaScript syntax, static authorization/security regression checks, grouped-order migrations `0008`–`0012` against disposable in-memory SQLite fixtures, and inline scripts across all five site pages. It is not a live Cloudflare deployment, a D1 migration run, or an end-to-end VPN/payment test.
