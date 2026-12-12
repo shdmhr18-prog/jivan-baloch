@@ -47,6 +47,8 @@ This document is a release gate for the feature branch. It is intentionally a te
 - Verify public plans show the existing configured Toman values; do not alter production prices.
 - In staging only, create a test plan and verify create/edit/disable behavior.
 - Create percentage and fixed-amount coupons; test minimum order, maximum discount, date window, global limit, per-customer limit, plan restriction and customer restriction.
+- Assign each test plan to a staging WireGuard server marked online; verify unassigned, offline, or protocol-incompatible plans are not purchasable.
+- Keep an unavailable plan already in a customer's cart; verify the cart line remains visible for removal and checkout rejects it with a readiness message.
 - Submit a valid cart checkout and verify exactly one pending order group is created and the cart is cleared.
 - Retry checkout with an empty cart and send two near-simultaneous checkout requests; verify no duplicate order group or duplicate coupon redemption is created.
 - Confirm the interface clearly states that order creation is not payment.
