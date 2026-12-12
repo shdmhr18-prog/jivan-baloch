@@ -235,3 +235,13 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - GitHub Actions run **49032861822** passed on commit `93614b242420bff9d7b0221dd5c08f7c866bfe91`. Worker/Owner syntax, security assertions, disposable SQLite migration fixtures, and inline scripts passed.
 - One initial assertion expected the wrong selector spelling for the menu close handler; the implementation was correct, the assertion was corrected, and the final CI run is green.
 - This is source and automated regression validation, not a visual browser test or live Cloudflare acceptance test.
+
+## Homepage accessibility and stylesheet delivery — December 2026
+
+- The public homepage now has a keyboard skip link targeting the main content and an explicitly named primary navigation landmark.
+- The mobile menu button exposes its controlled navigation and synchronizes `aria-expanded` and its accessible label when toggled. The navigation does not use a global `aria-hidden` attribute, so desktop navigation remains exposed to assistive technology.
+- A follow-up review found the homepage loads `nex-ping-redesign.css`, not the shared portal stylesheet. The skip-link and mobile-menu styles were moved to the actual public stylesheet and use its defined theme tokens.
+- The homepage stylesheet URL was version-bumped from `v=5` to `v=6` so browsers fetch the new accessibility styles instead of retaining a cached copy.
+- Regression tests now verify the actual loaded public stylesheet, the cache-busting version, keyboard skip target, mobile menu state, and minimum touch target.
+- GitHub Actions run **49033118361** passed on commit `949145e4d31891f69befdfd4911b1f30c01cea8e`: Worker syntax, Owner extension syntax, security assertions, disposable SQLite migration fixtures, and inline scripts across all site pages.
+- These are source-level and automated checks; they do not replace visual browser testing or live Cloudflare acceptance testing.
