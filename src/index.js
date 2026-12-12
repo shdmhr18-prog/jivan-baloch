@@ -2990,6 +2990,12 @@ export default {
           created_at INTEGER NOT NULL
         )`).run();
         await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_cost_rates_effective ON owner_cost_rates(effective_from DESC)`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS owner_cost_rates_no_update
+          BEFORE UPDATE ON owner_cost_rates
+          BEGIN SELECT RAISE(ABORT, 'cost rate history is append-only'); END`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS owner_cost_rates_no_delete
+          BEFORE DELETE ON owner_cost_rates
+          BEGIN SELECT RAISE(ABORT, 'cost rate history is append-only'); END`).run();
         const [orders, discounts, expenses, planSales, customerSales, costCoverage] = await Promise.all([
           env.DB.prepare(`
             SELECT
@@ -3156,6 +3162,12 @@ export default {
           created_at INTEGER NOT NULL
         )`).run();
         await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_cost_rates_effective ON owner_cost_rates(effective_from DESC)`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS owner_cost_rates_no_update
+          BEFORE UPDATE ON owner_cost_rates
+          BEGIN SELECT RAISE(ABORT, 'cost rate history is append-only'); END`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS owner_cost_rates_no_delete
+          BEFORE DELETE ON owner_cost_rates
+          BEGIN SELECT RAISE(ABORT, 'cost rate history is append-only'); END`).run();
         const result = await env.DB.prepare(`
           SELECT id,cost_per_gb_minor,effective_from,created_at
           FROM owner_cost_rates ORDER BY effective_from DESC LIMIT 100
@@ -3186,6 +3198,12 @@ export default {
           created_by TEXT NOT NULL,
           created_at INTEGER NOT NULL
         )`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS owner_cost_rates_no_update
+          BEFORE UPDATE ON owner_cost_rates
+          BEGIN SELECT RAISE(ABORT, 'cost rate history is append-only'); END`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS owner_cost_rates_no_delete
+          BEFORE DELETE ON owner_cost_rates
+          BEGIN SELECT RAISE(ABORT, 'cost rate history is append-only'); END`).run();
         const result=await env.DB.batch([
           env.DB.prepare(`INSERT INTO owner_cost_rates(id,cost_per_gb_minor,effective_from,created_by,created_at) VALUES(?,?,?,'OWNER',?)`).bind(id,amount,effectiveFrom,timestamp),
           env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)").bind(timestamp,"OWNER","COST_RATE_CREATED",JSON.stringify({id,cost_per_gb_minor:amount,effective_from:effectiveFrom})),
