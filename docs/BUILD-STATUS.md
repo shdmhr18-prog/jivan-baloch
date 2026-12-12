@@ -303,3 +303,5 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Successful customer login now records CUSTOMER_LOGGED_IN in both audit streams in the same D1 batch as creation of the customer-owned active session. Logout revocation and cookie clearing are likewise audited; tests guard same-origin checks, customer/session scoping, atomic ordering, and HttpOnly cookie clearing.
 
 - Checkout now validates persisted coupon configuration again at redemption time (type, percent/fixed bounds, integer-safe value, minimum order, usage counters/limits, and optional maximum discount). Invalid legacy or manually altered discount rows fail closed with a conflict before discount arithmetic or coupon reservation. Regression assertions cover these guards; normal Owner discount creation already applies matching input bounds.
+
+- Coupon checkout validation also rejects malformed activation/expiry timestamps and inverted validity windows before comparing them with the current time.
