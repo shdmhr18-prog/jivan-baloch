@@ -1905,7 +1905,7 @@ assertColumns(tableDefinition(groupedSnapshotBaseSchema, "orders"), "orders",
   ["id", "customer_id", "plan_id", "amount_minor", "currency", "created_at"]);
 assertColumns(tableDefinition(groupedSnapshotBaseSchema, "customer_order_groups"), "customer_order_groups",
   ["id", "customer_id", "total_amount", "currency", "created_at"]);
-assertColumns(tableDefinition(baseSchema, "customer_order_group_items"), "customer_order_group_items",
+assertColumns(tableDefinition(groupedSnapshotBaseSchema, "customer_order_group_items"), "customer_order_group_items",
   ["id", "group_id", "order_id", "plan_id", "plan_title", "quantity", "unit_price", "line_total"]);
 assert.match(schemaGuardQuotaMigration, /ALTER TABLE customer_order_group_items\\s+ADD COLUMN quota_bytes\\s+INTEGER/i,
   "Grouped-order quota snapshot must be added by migration 0004");
