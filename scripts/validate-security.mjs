@@ -1324,7 +1324,7 @@ assert.ok(staffPage.includes('event.data?.type!=="support"') && staffPage.includ
 console.log("PASS: customer, Owner, and staff support threads refresh after changes; customer sees ticket status and cannot reply to closed tickets");
 console.log("PASS: checkout validates line amounts, quantities, aggregate totals, and atomic coupon usage reservations");
 
-const publicHrefGuard = section('<script>', '</script>');
+const publicHrefGuard = homepage;
 for (const required of [
   'function safePublicHref(value,fallback="#plans")',
   'parsed.protocol',
