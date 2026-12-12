@@ -245,3 +245,13 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Regression tests now verify the actual loaded public stylesheet, the cache-busting version, keyboard skip target, mobile menu state, and minimum touch target.
 - GitHub Actions run **49033118361** passed on commit `949145e4d31891f69befdfd4911b1f30c01cea8e`: Worker syntax, Owner extension syntax, security assertions, disposable SQLite migration fixtures, and inline scripts across all site pages.
 - These are source-level and automated checks; they do not replace visual browser testing or live Cloudflare acceptance testing.
+
+## Owner discount audit integrity and plan-editor accessibility — December 2026
+
+- Owner discount creation now writes the business audit record and a corresponding `security_events` record in the same D1 batch as the discount and its plan/customer rules. A failure rolls the complete operation back.
+- Owner discount activation/deactivation now writes both audit ledgers in the same D1 batch as the status change.
+- Regression assertions require both security-event writes and unique event IDs for these two discount mutation paths.
+- Dynamically generated plan editor fields now expose descriptive accessible names for duration, quota, device limit, region, base price, special price, automatic discount, and special-price start/end timestamps.
+- Regression tests verify the generated Owner plan controls carry the expected accessible names.
+- CI run **49033276794** passed for the discount dual-audit change; CI run **49033338870** passed for the dynamic plan-editor accessibility change. Both runs include Worker and Owner JavaScript syntax checks, security/authorization assertions, disposable SQLite migration fixtures, and inline-script validation.
+- These remain automated source/fixture checks, not live Cloudflare runtime or real-browser acceptance tests.
