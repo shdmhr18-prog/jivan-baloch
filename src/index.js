@@ -3805,12 +3805,13 @@ export default {
                 AND (SELECT COUNT(*) FROM customer_order_group_items WHERE group_id=?)
                     = (SELECT COUNT(*) FROM orders WHERE id IN
                         (SELECT order_id FROM customer_order_group_items WHERE group_id=?))
+                AND (SELECT COUNT(*) FROM customer_order_group_items WHERE group_id=?) = ?
                 AND NOT EXISTS (
                   SELECT 1 FROM customer_order_group_items gi
                   JOIN orders other ON other.id=gi.order_id
                   WHERE gi.group_id=? AND (other.status!='pending' OR other.paid_at IS NOT NULL)
                 )
-            `).bind(groupId,groupId,groupId,groupId,groupId),
+            `).bind(groupId,groupId,groupId,groupId,groupId,groupId,itemCount),
             env.DB.prepare(`
               UPDATE customer_order_groups SET status='cancelled'
               WHERE id=? AND status='pending' AND changes()=?
