@@ -3653,22 +3653,40 @@ export default {
         }
         const timestamp=now();
         const assignmentDetail = JSON.stringify({customerId,managerId,adminId});
-        await env.DB.batch([
+        const results = await env.DB.batch([
           env.DB.prepare(`
             INSERT INTO staff_customer_assignments
               (customer_id,manager_id,admin_id,assigned_by,created_at,updated_at)
-            VALUES(?,?,?,'OWNER',?,?)
+            SELECT ?,?,?, 'OWNER',?,?
+            WHERE EXISTS (
+              SELECT 1 FROM staff_accounts
+              WHERE id=? AND role='MANAGER' AND status='active'
+            )
+              AND (? IS NULL OR EXISTS (
+                SELECT 1 FROM staff_accounts
+                WHERE id=? AND role='ADMIN' AND status='active' AND manager_id=?
+              ))
+              AND EXISTS (SELECT 1 FROM customers WHERE id=?)
             ON CONFLICT(customer_id) DO UPDATE SET
               manager_id=excluded.manager_id,admin_id=excluded.admin_id,
               assigned_by='OWNER',updated_at=excluded.updated_at
-          `).bind(customerId,managerId,adminId,timestamp,timestamp),
-          env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) VALUES(?,?,?,?)")
-            .bind(timestamp,"OWNER","CUSTOMER_ASSIGNED",assignmentDetail),
+          `).bind(customerId,managerId,adminId,timestamp,timestamp,
+            managerId,adminId,adminId,managerId,customerId),
+          env.DB.prepare(`
+            INSERT INTO audit(ts,actor,action,detail)
+            SELECT ?,?,'CUSTOMER_ASSIGNED',? WHERE changes()=1
+          `).bind(timestamp,"OWNER",assignmentDetail),
           env.DB.prepare(`
             INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at)
-            VALUES(?,?,?,?,?,?)
-          `).bind(crypto.randomUUID(),"OWNER","OWNER","CUSTOMER_ASSIGNED",assignmentDetail,timestamp)
+            SELECT ?,'OWNER','OWNER','CUSTOMER_ASSIGNED',?,?
+            WHERE EXISTS (
+              SELECT 1 FROM audit
+              WHERE ts=? AND actor='OWNER' AND action='CUSTOMER_ASSIGNED' AND detail=?
+            )
+          `).bind(crypto.randomUUID(),assignmentDetail,timestamp,timestamp,assignmentDetail)
         ]);
+        if(Number(results?.[0]?.meta?.changes||0)!==1)
+          return json({success:false,message:"وضعیت مدیر یا ادمین هم‌زمان تغییر کرده؛ دوباره اطلاعات را بررسی کن"},409);
         return json({success:true,assignment:{customer_id:customerId,manager_id:managerId,admin_id:adminId}});
       }catch(error){
         console.error("Owner customer assignment:",error);
