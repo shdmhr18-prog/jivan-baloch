@@ -22,6 +22,12 @@ function applySecurityHeaders(response) {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     headers.set(name, value);
   }
+  // Never let browsers or shared caches retain the owner, staff, customer,
+  // or public HTML application shell after access/session state changes.
+  if ((headers.get("Content-Type") || "").toLowerCase().includes("text/html")) {
+    headers.set("Cache-Control", "no-store");
+    headers.set("Pragma", "no-cache");
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
