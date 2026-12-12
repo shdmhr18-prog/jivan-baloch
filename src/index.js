@@ -4089,6 +4089,25 @@ export default {
       }
     }
 
+    // ROBOTS + SITEMAP: staging hosts stay out of search indexes; custom domains are crawlable.
+    const host = url.hostname.toLowerCase();
+    const isPreviewHost = host.endsWith(".workers.dev") || host.endsWith(".pages.dev");
+    if (path === "/robots.txt" && (method === "GET" || method === "HEAD")) {
+      const body = isPreviewHost
+        ? "User-agent: *\\nDisallow: /\\n"
+        : "User-agent: *\\nAllow: /\\nDisallow: /owner.html\\nDisallow: /staff.html\\nDisallow: /customer.html\\nDisallow: /access.html\\nSitemap: " + url.origin + "/sitemap.xml\\n";
+      return new Response(method === "HEAD" ? null : body, {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...SECURITY_HEADERS }
+      });
+    }
+    if (path === "/sitemap.xml" && (method === "GET" || method === "HEAD")) {
+      const body = isPreviewHost ? '<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
+        : '<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + url.origin + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>';
+      return new Response(method === "HEAD" ? null : body, {
+        headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600", ...SECURITY_HEADERS }
+      });
+    }
+
     // UNKNOWN API
     if (path.startsWith("/api/")) {
       return json({ success: false, message: "API endpoint not found" }, 404);
@@ -4124,6 +4143,20 @@ export default {
 
     // WEBSITE FILES: apply the same browser security baseline as API responses.
     const assetResponse = await env.ASSETS.fetch(request);
+    if ((path === "/" || path === "/index.html") && assetResponse.ok) {
+      const escapedOrigin = url.origin;
+      return new HTMLRewriter().on("head", {
+        element(element) {
+          element.append('<meta name="description" content="NEX PING؛ سرویس گیمینگ مبتنی بر WireGuard با پلن‌های شفاف، مدیریت حساب و پشتیبانی اختصاصی.">', { html: true });
+          element.append('<meta name="theme-color" content="#05080d"><meta property="og:type" content="website"><meta property="og:site_name" content="NEX PING"><meta property="og:title" content="NEX PING | سرویس WireGuard گیمینگ"><meta property="og:description" content="سرویس گیمینگ مبتنی بر WireGuard با پلن‌های شفاف و مدیریت حساب اختصاصی."><meta property="og:url" content="' + escapedOrigin + '/">', { html: true });
+          if (isPreviewHost) {
+            element.append('<meta name="robots" content="noindex,nofollow">', { html: true });
+          } else {
+            element.append('<link rel="canonical" href="' + escapedOrigin + '/"><meta name="robots" content="index,follow,max-image-preview:large">', { html: true });
+          }
+        }
+      }).transform(applySecurityHeaders(assetResponse));
+    }
     return applySecurityHeaders(assetResponse);
   }
 };
