@@ -58,7 +58,7 @@ This document is a release gate for the feature branch. It is intentionally a te
 - Verify `vpn_servers.supported_protocols` exists and that server rows remain unconfigured until the Owner records verified WireGuard support.
 - WireGuard is the only supported protocol. Create a staging server with `WIREGUARD`, assign a WireGuard plan, and verify unsupported protocol values are rejected by both the Worker and database triggers.
 - Change the server region or supported protocol list; verify the API rejects changes that would invalidate an assigned plan.
-- Verify a server cannot be marked `online` without declared WireGuard capability.
+- Verify the Owner editor does not offer a manual `online` option and the API rejects attempts to set `status: online` (HTTP 409). Only provider integration may establish verified online readiness; do not create fake online servers.
 - The current schema has no live provisioning/usage integration; do not fabricate active subscriptions merely to simulate provider capacity. Test capacity guards only with clearly marked disposable staging fixtures and remove them afterward.
 - Verify the Owner UI displays active-subscription count versus configured limit and that the WireGuard capability control works on a phone.
 - Remember: `online` and supported protocols are Owner-maintained metadata, not live provider health or verified provisioning.
