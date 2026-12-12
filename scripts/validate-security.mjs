@@ -852,6 +852,42 @@ for (const required of [
   "ORDER_GROUP_CANCELLED",
   "بازپرداخت واقعی باید از درگاه پرداخت انجام شود"
 ]) assert.ok(ownerOrderCancel.includes(required), `Owner order management must only cancel unpaid orders and must not fake refunds: missing ${required}`);
+
+const groupCancelStart = ownerOrderCancel.indexOf("if(groupItem?.group_id){");
+const groupCancelEnd = ownerOrderCancel.indexOf("const auditDetail=JSON.stringify({orderId});", groupCancelStart);
+assert.ok(groupCancelStart >= 0 && groupCancelEnd > groupCancelStart,
+  "Group cancellation branch must be isolated from individual-order cancellation");
+const groupCancel = ownerOrderCancel.slice(groupCancelStart, groupCancelEnd);
+for (const required of [
+  "UPDATE orders SET status='cancelled'",
+  "AND status='pending' AND paid_at IS NULL",
+  "EXISTS (SELECT 1 FROM customer_order_groups WHERE id=? AND status='pending')",
+  "SELECT COUNT(*) FROM customer_order_group_items WHERE group_id=?",
+  "other.status!='pending' OR other.paid_at IS NOT NULL",
+  "UPDATE customer_order_groups SET status='cancelled'",
+  "changes()=?",
+  "child.status!='cancelled'",
+  "INSERT INTO audit(ts,actor,action,detail)",
+  "WHERE changes()=1",
+  "INSERT INTO security_events",
+  "UPDATE discount_codes",
+  "usage_count>0 THEN usage_count-1 ELSE 0",
+  "DELETE FROM discount_redemptions",
+  "Number(results[0]?.meta?.changes||0)!==itemCount",
+  "Number(results[1]?.meta?.changes||0)!==1",
+  "Number(results[2]?.meta?.changes||0)!==1",
+  "Number(results[3]?.meta?.changes||0)!==1"
+]) assert.ok(groupCancel.includes(required),
+  `Grouped cancellation must be atomic, unpaid-only, audited and release its coupon reservation: missing ${required}`);
+const orderSchema = fs.readFileSync("migrations/0001_staging_schema.sql", "utf8");
+assert.ok(orderSchema.includes("CREATE TABLE customer_order_groups"));
+assert.ok(orderSchema.includes("CREATE TABLE customer_order_group_items"));
+assert.ok(orderSchema.includes("CREATE TABLE discount_codes"));
+assert.ok(orderSchema.includes("CREATE TABLE discount_redemptions"));
+assert.ok(orderSchema.includes("discount_id TEXT NOT NULL REFERENCES discount_codes(id)"),
+  "Coupon reservations must reference an existing discount code");
+console.log("PASS: grouped cancellation checks every child order, changes the group only after all children, records audit/security events, and releases coupon reservations");
+
 console.log("PASS: checkout remains pending until a real gateway confirms payment; Owner can only cancel unpaid orders");
 const ownerCustomerDirectory = section(
   'if (path === "/api/owner/customers" && method === "GET")',
