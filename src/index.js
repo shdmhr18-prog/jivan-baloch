@@ -1,4 +1,8 @@
 const encoder = new TextEncoder();
+// Keep this value aligned with verifyPassword's accepted stored-hash format.
+// Raising it requires backward-compatible verification plus successful-login rehashing;
+// changing only this constant would lock out every account with an older hash.
+// Review Worker CPU limits before increasing the iteration count.
 const PBKDF2_ITERATIONS = 100000;
 
 const SECURITY_HEADERS = Object.freeze({
