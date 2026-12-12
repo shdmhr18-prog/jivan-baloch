@@ -1119,6 +1119,28 @@ console.log("PASS: customer wallet balance and history are sourced from the immu
 // Owner financial reporting must distinguish actual paid orders from pending/failed/cancelled
 // records, keep refund status explicitly unverified, and calculate historical costs using
 // the rate effective on each payment date.
+const ownerAuditRoute = section(
+  'if (path === "/api/owner/audit" && method === "GET")',
+  "// OWNER PLANS"
+);
+for (const required of [
+  "FROM audit",
+  "FROM security_events",
+  "UNION ALL",
+  "instr(lower(COALESCE(actor,'')||' '||COALESCE(action,'')||' '||COALESCE(detail,'')),lower(?))>0",
+  "COUNT(*) AS total",
+  "ORDER BY ts DESC,id DESC LIMIT ? OFFSET ?",
+  '["all","audit","security"]',
+  "rawOffset>1000000"
+]) assert.ok(ownerAuditRoute.includes(required), `Owner audit must unify, filter and paginate admin/security history safely: missing ${required}`);
+assert.ok(ownerAuditRoute.includes("ownerAuth(request, env)")===false, "Audit access is protected by the prefix-wide Owner route gate, not a weaker local bypass");
+const auditUiSection=ownerPage.slice(ownerPage.indexOf("let auditOffset="),ownerPage.indexOf("async function loadSecurityCenter()"));
+for (const required of ['id="auditSearch"','id="auditSource"','id="auditFrom"','id="auditTo"','id="auditPrev"','id="auditNext"','safe(log.detail||"—")']) {
+  assert.ok(ownerPage.includes(required)||auditUiSection.includes(required), `Owner audit UI must expose safe filter/pagination controls: missing ${required}`);
+}
+assert.ok(auditUiSection.includes('source:')===false && auditUiSection.includes('params.set("source",source)'), "Owner audit UI must send source filters");
+console.log("PASS: Owner audit combines administrative and security events with bounded filtering, pagination and safe rendering");
+
 const ownerFinanceRouteGate = section(
   "// OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.",
   "// OWNER SERVER REGISTRY"
