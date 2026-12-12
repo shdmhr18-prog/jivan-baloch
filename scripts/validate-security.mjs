@@ -1251,6 +1251,15 @@ console.log("PASS: checkout validates line amounts, quantities, aggregate totals
 console.log("PASS: same-origin guards remain present across the Worker");
 console.log("PASS: explicit and dynamic mutation routes enforce same-origin guards");
 
+const ownerAuditDateValidation = section(
+  'if (path === "/api/owner/audit" && method === "GET")',
+  "// OWNER PLANS"
+);
+assert.ok(ownerAuditDateValidation.includes("if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return NaN;"),
+  "Owner audit date filters must accept valid YYYY-MM-DD dates using digit classes");
+assert.ok(ownerAuditDateValidation.includes("toExclusive=toStart===null?null:toStart+86400"),
+  "Owner audit end-date filter must include the full selected UTC day");
+
 const ownerStaffPermissionRoutes = source.slice(source.indexOf('if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET")'), source.indexOf("// OWNER PLAN PRICING RULES"));
 assert.equal((ownerStaffPermissionRoutes.split('catch { return json({success:false,message:"شناسه کارمند نامعتبر است"},400); }').length - 1), 2,
   "Owner staff permission GET and PUT routes must reject malformed encoded IDs with HTTP 400");
@@ -1491,17 +1500,7 @@ console.log("PASS: customer wallet balance and history are sourced from the immu
 // the rate effective on each payment date.
 const ownerAuditRoute = section(
   'if (path === "/api/owner/audit" && method === "GET")',
-  "
-const ownerAuditRoute = section(
-  'if (path === "/api/owner/audit" && method === "GET")',
   "// OWNER PLANS"
-);
-assert.ok(ownerAuditRoute.includes(String.raw\`if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return NaN;\`),
-  "Owner audit date filters must accept valid YYYY-MM-DD dates using digit classes");
-assert.ok(ownerAuditRoute.includes("toExclusive=toStart===null?null:toStart+86400"),
-  "Owner audit end-date filter must include the full selected UTC day");
-
-// OWNER PLANS"
 );
 for (const required of [
   "FROM audit",
