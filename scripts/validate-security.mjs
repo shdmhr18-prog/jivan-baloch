@@ -80,6 +80,16 @@ assert.ok(logo.includes("<svg") && logo.includes("NEX PING"));
 for (const page of [homepage,ownerPage,staffPage,customerPage]) {
   assert.ok(page.includes("/nex-ping-mark.svg"), "A product surface is missing the unified NEX PING logo");
 }
+
+assert.ok(source.includes('if(!["unconfigured","offline","maintenance"].includes(status))'),
+  "Owner server creation must reject an unverified online status");
+assert.ok(source.includes('if(v==="online")return json({success:false,message:"وضعیت آنلاین فقط پس از اتصال و تأیید واقعی پنل تأمین‌کننده فعال می‌شود"},409)'),
+  "Owner server updates must reject manual online status until provider verification");
+assert.ok(source.includes("// OWNER SERVER REGISTRY — inventory only; provider connectivity is not implied."),
+  "Provider reference must remain inventory metadata, not proof of a live provider connection");
+assert.ok(!/INSERT\\s+INTO\\s+subscriptions/i.test(source) && !/INSERT\\s+INTO\\s+vpn_credentials/i.test(source),
+  "No live subscription provisioning or WireGuard credential creation may be exposed before a provider adapter is integrated");
+
 console.log("PASS: Owner server inventory API is session-gated, same-origin protected, audited, and supports create/update");
 console.log("PASS: Owner server control tab and shared NEX PING logo are present");
 
