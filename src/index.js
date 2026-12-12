@@ -2693,22 +2693,24 @@ export default {
             ORDER BY revenue_minor DESC LIMIT 100
           `).bind(fromTs, fromTs, toExclusive, toExclusive).all(),
           env.DB.prepare(`
-            SELECT COUNT(DISTINCT o.id) AS orders_without_cost_rate
+            SELECT COUNT(DISTINCT o.id) AS orders_without_cost_rate,
+              COALESCE(SUM(CASE WHEN cr.cost_per_gb_minor IS NOT NULL
+                THEN CAST(ROUND(COALESCE(gi.quantity,1)*COALESCE(gi.quota_bytes,p.quota_bytes,0)/1073741824.0*cr.cost_per_gb_minor) AS INTEGER)
+                ELSE 0 END),0) AS known_traffic_cost_minor
             FROM orders o
             LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
             LEFT JOIN plans p ON p.id=COALESCE(gi.plan_id,o.plan_id)
+            LEFT JOIN owner_cost_rates cr ON cr.id=(
+              SELECT r.id FROM owner_cost_rates r
+              WHERE r.effective_from<=o.paid_at
+              ORDER BY r.effective_from DESC LIMIT 1
+            )
             WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
               AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
-              AND NOT EXISTS (
-                SELECT 1 FROM owner_cost_rates r
-                WHERE r.effective_from<=o.paid_at
-              )
           `).bind(fromTs, fromTs, toExclusive, toExclusive).first()
         ]);
         const paidAmount = Number(orders?.paid_amount || 0);
-        const knownTrafficCost = (planSales.results || []).reduce(
-          (sum, row) => sum + Number(row.estimated_traffic_cost_minor || 0), 0
-        );
+        const knownTrafficCost = Number(costCoverage?.known_traffic_cost_minor || 0);
         const missingCostRateOrders = Number(costCoverage?.orders_without_cost_rate || 0);
         const recordedExpenses = Number(expenses?.expense_amount || 0);
         return json({
