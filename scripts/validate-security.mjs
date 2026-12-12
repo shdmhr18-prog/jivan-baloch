@@ -1355,6 +1355,14 @@ for (const required of [
   "sameOrigin(request)",
   "support_messages WHERE ticket_id=?"
 ]) assert.ok(ownerTicketRoutes.includes(required), `Owner support command-center safeguard missing: ${required}`);
+const ownerSettingsWrite = section('if (path === "/api/owner/settings" && method === "PUT") {', '// OWNER SECURITY CENTER');
+assert.ok(ownerSettingsWrite.includes("await env.DB.batch(statements)") &&
+  ownerSettingsWrite.includes("INSERT INTO audit") &&
+  ownerSettingsWrite.includes("INSERT INTO security_events") &&
+  !ownerSettingsWrite.includes("await writeAudit("),
+  "Owner site settings and both audit trails must commit atomically in one D1 batch");
+console.log("PASS: Owner site settings writes and audit/security events are atomic");
+
 const ownerAssignmentStart = source.indexOf('// OWNER CUSTOMER ASSIGNMENT:');
 const ownerAssignmentEnd = source.indexOf('if (path.startsWith("/api/owner/assignments/")', ownerAssignmentStart);
 const ownerAssignmentRoute = source.slice(ownerAssignmentStart, ownerAssignmentEnd + 5000);
