@@ -1324,6 +1324,16 @@ assert.ok(staffPage.includes('event.data?.type!=="support"') && staffPage.includ
 console.log("PASS: customer, Owner, and staff support threads refresh after changes; customer sees ticket status and cannot reply to closed tickets");
 console.log("PASS: checkout validates line amounts, quantities, aggregate totals, and atomic coupon usage reservations");
 
+const publicHrefGuard = section('<script>', '</script>');
+for (const required of [
+  'function safePublicHref(value,fallback="#plans")',
+  'parsed.protocol',
+  'parsed.username||parsed.password',
+  'safePublicHref(settings.promo_link,"#plans")',
+  'safePublicHref(settings.hero_cta_link,cta.getAttribute("href")||"#plans")'
+]) assert.ok(publicHrefGuard.includes(required), `Public owner-managed links must reject unsafe URL schemes and credentials: missing ${required}`);
+console.log("PASS: public announcement and hero links reject unsafe URL schemes and embedded credentials");
+
 console.log("PASS: same-origin guards remain present across the Worker");
 console.log("PASS: explicit and dynamic mutation routes enforce same-origin guards");
 
