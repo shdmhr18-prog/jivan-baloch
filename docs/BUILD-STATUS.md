@@ -293,3 +293,5 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Each security event is conditional on the corresponding audit entry, and the support mutation remains conditional on the authenticated customer's ticket ownership and open status.
 - Regression assertions verify both customer support paths retain the audit entry and include the typed security event in the same atomic batch.
 - This is source-level and CI verification only; no live Cloudflare D1 or browser runtime test is claimed.
+
+- Customer registration now also emits a typed CUSTOMER_REGISTERED security event in the same atomic batch as account, session, and welcome-credit creation; regression coverage checks this transaction boundary.
