@@ -711,6 +711,12 @@ const checkout = section(
 assert.ok(checkout.includes("Number.isSafeInteger(item.lineTotal)"), "Checkout must validate each calculated line total");
 assert.ok(checkout.includes("Number.isSafeInteger(item.quantity)"), "Checkout must validate each cart quantity server-side");
 assert.ok(checkout.includes("Number.isSafeInteger(baseTotal)"), "Checkout must validate the aggregate order total");
+assert.ok(checkout.includes("SELECT COUNT(*) AS total FROM customer_cart_items WHERE customer_id=?"),
+  "Checkout must compare eligible plans with every cart row before creating an order");
+assert.ok(checkout.includes("if (totalCartItems > items.length)"),
+  "Checkout must reject mixed carts instead of silently ordering only eligible items");
+assert.ok(checkout.includes("سبد خرید شما حفظ شد"),
+  "Checkout must tell customers their cart is preserved when any item is unavailable");
 
 // Checkout is priced from the server-owned cart and current active catalog, never from browser-supplied amounts.
 for (const required of [
