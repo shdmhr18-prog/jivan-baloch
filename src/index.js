@@ -2363,8 +2363,18 @@ export default {
 
         return json({ success: false, message: "Manager endpoint not found" }, 404);
       } catch (error) {
-        console.error("Manager API error:", error);
-        return json({ success: false, message: "Manager operation failed" }, 500);
+        const requestId = crypto.randomUUID();
+        console.error("Manager API error:", {
+          requestId,
+          method,
+          path,
+          message: error?.message || String(error)
+        });
+        return json({
+          success: false,
+          message: "عملیات پنل مدیر انجام نشد؛ شناسه خطا را برای بررسی نگه دارید",
+          requestId
+        }, 500);
       }
     }
 
