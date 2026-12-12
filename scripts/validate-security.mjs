@@ -1093,11 +1093,11 @@ assert.ok(ownerPlanPricingAudit.includes("PLAN_PRICE_RULE_UPDATED") &&
   "Owner plan price and scheduled discount rule changes must be audited in both ledgers");
 for (const required of [
   "Object.prototype.hasOwnProperty.call(body, \"special_price_minor\")",
-  "Number.isSafeInteger(special) || special < 0 || special > 1000000000",
-  "Number.isInteger(percent) || percent < 1 || percent > 90",
+  "!Number.isSafeInteger(special) || special < 0 || special > 1000000000",
+  "!Number.isInteger(percent) || percent < 1 || percent > 90",
   "special !== null && percent !== null",
-  "Number.isSafeInteger(starts) || starts <= 0",
-  "Number.isSafeInteger(ends) || ends <= 0",
+  "!Number.isSafeInteger(starts) || starts <= 0",
+  "!Number.isSafeInteger(ends) || ends <= 0",
   "ends <= starts",
   "![0,1,true,false].includes(body.is_active)",
   "nextSpecial !== null && nextPercent !== null",
