@@ -81,7 +81,7 @@ footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted)}footer
 <article class="network-card"><b>تحویل خودکار WireGuard</b><span class="network-state pending">در انتظار اتصال</span><span>پس از اتصال API پنل فروشنده و تست صدور کانفیگ فعال می‌شود.</span></article>
 </div><p class="network-foot">این بررسی فقط دسترسی API و اتصال دیتابیس سایت را می‌سنجد؛ وضعیت آنلاین سرور VPN یا کیفیت پینگ را تأیید نمی‌کند.</p>
 </div></div></section>
-<section class="section" id="plans"><div class="container"><h2>پلن‌ها</h2><div class="tabs" role="tablist"><button type="button" class="btn tab active" role="tab" aria-selected="true" data-days="30">۳۰ روزه</button><button type="button" class="btn tab" role="tab" aria-selected="false" data-days="60">۶۰ روزه</button><button type="button" class="btn tab" role="tab" aria-selected="false" data-days="90">۹۰ روزه</button></div><div id="planGrid"></div></div></section>
+<section class="section" id="plans"><div class="container"><h2>پلن‌ها</h2><div class="tabs" id="planDurationTabs" role="tablist" aria-label="فیلتر مدت پلن"><button type="button" class="btn tab active" role="tab" aria-selected="true" data-days="30">۳۰ روزه</button></div><div id="planGrid"></div></div></section>
 <section class="old section" id="guide">
       <div class="container">
         <div class="section-head"><div class="eyebrow">YOUR FIRST CONNECTION</div><h2>شروع ساده؛ از انتخاب تا اتصال.</h2><p>مسیر استفاده از NEX PING شفاف طراحی شده تا بدانی در هر مرحله چه اتفاقی می‌افتد.</p></div>
@@ -184,16 +184,27 @@ function money(value){const n=Number(value);return Number.isFinite(n)?numberForm
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function firstValue(obj,keys){for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&value!=='')return value}return null}
 function planDays(p){const raw=firstValue(p,['duration_days','days','duration','period_days','validity_days']);const n=Number(raw);return Number.isFinite(n)&&n>0?n:30}
-function planVolume(p){const title=firstValue(p,['title','plan_name','name']);if(title)return String(title);const gb=firstValue(p,['volume_gb','data_gb','traffic_gb','volume']);if(gb!==null&&Number.isFinite(Number(gb)))return `${Number(gb)} گیگابایت`;const bytes=Number(firstValue(p,['quota_bytes','traffic_bytes'])||0);if(bytes>0)return `${Math.round(bytes/1073741824)} گیگابایت`;return 'پلن گیمینگ'}
+function planQuota(p){const raw=firstValue(p,['quota_bytes','traffic_bytes']);const bytes=Number(raw||0);if(bytes>0)return `${money(Math.round(bytes/1073741824*10)/10)} گیگابایت`;const gb=firstValue(p,['volume_gb','data_gb','traffic_gb','volume']);return gb!==null&&Number.isFinite(Number(gb))?`${money(Number(gb))} گیگابایت`:'حجم نامشخص'}
 function planPrice(p){return firstValue(p,['price_toman','price','amount','price_minor'])}
+function renderDurationTabs(){
+ const tabs=$('#planDurationTabs');
+ const durations=[...new Set(allPlans.map(planDays))].sort((a,b)=>a-b);
+ if(!durations.length){tabs.innerHTML='';return}
+ if(!durations.includes(activeDays))activeDays=durations[0];
+ tabs.innerHTML=durations.map(days=>`<button type="button" class="btn tab ${days===activeDays?'active':''}" role="tab" aria-selected="${days===activeDays?'true':'false'}" data-days="${days}">${money(days)} روزه</button>`).join('');
+ tabs.querySelectorAll('[data-days]').forEach(button=>button.addEventListener('click',()=>{
+  activeDays=Number(button.dataset.days);
+  tabs.querySelectorAll('[data-days]').forEach(item=>{const selected=item===button;item.classList.toggle('active',selected);item.setAttribute('aria-selected',String(selected))});
+  renderPlans();
+ }));
+}
 function renderPlans(){
  const grid=$('#planGrid'),filtered=allPlans.filter(p=>planDays(p)===activeDays);
  if(!filtered.length){grid.innerHTML='<div class="plan-empty">برای این بازه زمانی پلن فعالی ثبت نشده است.</div>';return}
  grid.innerHTML=filtered.map((p,i)=>{
-  const id=firstValue(p,['id','plan_id','slug']);const price=planPrice(p);const volume=planVolume(p);
-  const title=String(volume);const priceText=price===null?'قیمت نامشخص':money(price);
+  const id=firstValue(p,['id','plan_id','slug']);const price=planPrice(p);const title=firstValue(p,['title','plan_name','name'])||'پلن گیمینگ';const quota=planQuota(p);const priceText=price===null?'قیمت نامشخص':money(price);
   const href=id!==null?`customer.html?plan=${encodeURIComponent(String(id))}`:'customer.html';
-  return `<article class="plan ${i===1?'popular':''}">${i===1?'<span class="plan-tag">پیشنهاد ویژه</span>':''}<h3>${escapeHTML(title)}</h3><div class="plan-meta">اعتبار ${money(activeDays)} روزه</div><div class="price">${priceText} <small>تومان</small></div><ul><li>حجم اختصاصی ${escapeHTML(title)}</li><li>مدت اعتبار ${money(activeDays)} روز</li><li>تونل امن WireGuard</li><li>قابل پیگیری از پنل مشتری</li></ul><a class="btn ${i===1?'btn-primary':'btn-ghost'}" href="${href}">انتخاب این پلن</a></article>`;
+  return `<article class="plan ${i===1?'popular':''}">${i===1?'<span class="plan-tag">پیشنهاد ویژه</span>':''}<h3>${escapeHTML(title)}</h3><div class="plan-meta">${escapeHTML(quota)} · اعتبار ${money(planDays(p))} روزه</div><div class="price">${priceText} <small>تومان</small></div><ul><li>حجم اختصاصی ${escapeHTML(quota)}</li><li>مدت اعتبار ${money(planDays(p))} روز</li><li>تونل امن WireGuard</li><li>قابل پیگیری از پنل مشتری</li></ul><a class="btn ${i===1?'btn-primary':'btn-ghost'}" href="${href}">انتخاب این پلن</a></article>`;
  }).join('');
 }
 async function loadPlans(){
@@ -205,6 +216,7 @@ async function loadPlans(){
   if(data.success===false)throw new Error(data.message||'دریافت پلن‌ها ناموفق بود');
   const list=Array.isArray(data.plans)?data.plans:Array.isArray(data.data)?data.data:[];
   allPlans=list.filter(p=>p&&p.active!==false&&p.is_active!==false&&String(p.protocol||"WIREGUARD").toUpperCase()==="WIREGUARD");
+  renderDurationTabs();
   renderPlans();
   const activeCount=allPlans.length;
   $('#announcementText').textContent=activeCount?`${numberFormat.format(activeCount)} پلن در سامانه ثبت شده`:'در انتظار ثبت پلن‌های فعال';
@@ -215,10 +227,6 @@ async function loadPlans(){
   $('#announcementText').textContent='سامانه پلن‌ها موقتاً در دسترس نیست';
  }
 }
-document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click',()=>{
- document.querySelectorAll('.tab').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false')});
- button.classList.add('active');button.setAttribute('aria-selected','true');activeDays=Number(button.dataset.days);renderPlans();
-}));
 $('#menuBtn').addEventListener('click',()=>{const nav=$('#mainNav'),open=nav.classList.toggle('open');$('#menuBtn').setAttribute('aria-expanded',String(open));$('#menuBtn').textContent=open?'×':'☰'});
 document.querySelectorAll('#mainNav a').forEach(a=>a.addEventListener('click',()=>{$('#mainNav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');$('#menuBtn').textContent='☰'}));
 syncCustomerAccess();
