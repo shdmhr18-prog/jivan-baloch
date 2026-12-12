@@ -1079,6 +1079,27 @@ assert.ok(staffPage.includes('JSON.stringify({currentPassword,newPassword,confir
   "Staff password form must send the exact fields required by the Worker endpoint");
 console.log("PASS: Manager/Admin password form matches its Worker endpoint; current session is preserved, other sessions are revoked, and changes are audited");
 
+const effectiveStaffPermission = section(
+  'async function staffHasPermission(env, staffId, permissionKey, role)',
+  'async function readJson'
+);
+for (const required of [
+  'a.role AS account_role',
+  'own.enabled AS own_enabled',
+  'manager_permission.enabled AS manager_enabled',
+  'm.status AS manager_status',
+  'manager_permission.staff_id=m.id',
+  'if (row.account_role === "MANAGER")',
+  'if (row.account_role !== "ADMIN") return false',
+  'row.manager_role === "MANAGER"',
+  'row.manager_status === "active"',
+  'Number(row.manager_enabled) === 1',
+  'Number(row.own_enabled) === 1',
+  'return Boolean(managerAllows)'
+]) assert.ok(effectiveStaffPermission.includes(required),
+  `Admin effective permissions must be capped by the active Manager: missing ${required}`);
+console.log("PASS: Admin permissions are intersected with the active Manager's permissions, so child accounts cannot exceed their Manager");
+
 const managerOverviewRoute = section(
   'if (path === "/api/manager/overview" && method === "GET")',
   '// Orders list'
