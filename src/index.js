@@ -3921,7 +3921,7 @@ export default {
         ).all();
         let highestSequence = 0;
         for (const row of existingGeneratedTitles.results || []) {
-          const match = String(row.title || "").match(/^NEX PING PRO (\\d+)$/i);
+          const match = String(row.title || "").match(/^NEX PING PRO (\d+)$/i);
           if (match) highestSequence = Math.max(highestSequence, Number(match[1]) || 0);
         }
         const title = "NEX PING PRO " + String(highestSequence + 1).padStart(2, "0");
