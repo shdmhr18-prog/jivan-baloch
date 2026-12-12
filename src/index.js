@@ -979,9 +979,29 @@ export default {
       try {
         const token = getCookie(request, "jb_customer");
         if (token) {
-          await env.DB.prepare(`
-            UPDATE customer_sessions SET revoked = 1 WHERE token_hash = ?
-          `).bind(await tokenHash(token)).run();
+          const sessionHash = await tokenHash(token);
+          const session = await env.DB.prepare(`
+            SELECT customer_id FROM customer_sessions
+            WHERE token_hash=? AND revoked=0
+          `).bind(sessionHash).first();
+          if (session?.customer_id) {
+            const timestamp = now();
+            const detail = JSON.stringify({ sessionRevoked: true });
+            await env.DB.batch([
+              env.DB.prepare(`
+                UPDATE customer_sessions SET revoked=1
+                WHERE token_hash=? AND customer_id=? AND revoked=0
+              `).bind(sessionHash, session.customer_id),
+              env.DB.prepare(`
+                INSERT INTO audit (ts,actor,action,detail)
+                SELECT ?,?,?,? WHERE changes()=1
+              `).bind(timestamp, "CUSTOMER:"+session.customer_id, "CUSTOMER_LOGGED_OUT", detail),
+              env.DB.prepare(`
+                INSERT INTO security_events (id,actor_type,actor_id,event_type,detail,created_at)
+                SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_LOGGED_OUT', ?, ? WHERE changes()=1
+              `).bind(crypto.randomUUID(), session.customer_id, detail, timestamp)
+            ]);
+          }
         }
         return json({ success: true, message: "از حساب خارج شدید" }, 200, {
           "Set-Cookie": clearCustomerCookie()
