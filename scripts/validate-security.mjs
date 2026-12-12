@@ -1411,6 +1411,8 @@ assert.ok(ownerPage.includes('tickets:"مدیریت تیکت‌های پشتیب
 assert.ok(ownerPage.includes('if(tab==="tickets")loadTickets(0);'));
 assert.ok(ownerPage.includes('api("/owner/tickets?q="'));
 assert.ok(ownerPage.includes('api("/owner/orders?q="'));
+assert.ok(ownerPage.includes("مدت انتظار") && ownerPage.includes("Math.floor(seconds/3600)") && ownerPage.includes("hours>=24"),
+  "Owner orders table must show pending age and highlight waits over 24 hours without auto-cancelling");
 assert.ok(ownerPage.includes('api("/owner/customers?q="'));
 assert.ok(source.includes('if (path === "/api/owner/tickets" && method === "GET")'));
 assert.ok(source.includes('if (path === "/api/owner/orders" && method === "GET")'));
