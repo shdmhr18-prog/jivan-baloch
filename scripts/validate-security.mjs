@@ -8,6 +8,29 @@ const ownerPage = fs.readFileSync("owner.html", "utf8");
 const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
 
+const pageParamsSource = source.match(/function pageParams\\(url\\) \\{[\\s\\S]*?\\n\\}/)?.[0];
+assert.ok(pageParamsSource, "Worker pagination parser must be present");
+const parsePageParams = vm.runInNewContext("(" + pageParamsSource + ")", {
+  URLSearchParams, Math, Number
+});
+const paginationCase = query => parsePageParams({
+  searchParams: new URLSearchParams(query)
+});
+assert.deepEqual({...paginationCase("limit=2.5&page=1")}, {page:1,limit:20,offset:0},
+  "Fractional page sizes must fall back to a safe integer default");
+assert.deepEqual({...paginationCase("limit=Infinity&page=1.5")}, {page:1,limit:20,offset:0},
+  "Infinite limits and fractional page numbers must not reach D1");
+assert.deepEqual({...paginationCase("limit=100&page=99999")}, {page:10000,limit:50,offset:499950},
+  "Integer pagination must retain documented upper bounds");
+assert.deepEqual({...paginationCase("limit=10&offset=2.5")}, {page:1,limit:10,offset:0},
+  "Fractional offsets must safely reset to zero");
+assert.deepEqual({...paginationCase("limit=10&offset=500001")}, {page:50001,limit:10,offset:500000},
+  "Large integer offsets must remain capped");
+assert.deepEqual({...paginationCase("limit=&page=")}, {page:1,limit:20,offset:0},
+  "Empty pagination parameters must use defaults");
+console.log("PASS: pagination rejects fractional/unsafe values and bounds integer LIMIT/OFFSET before D1");
+
+
 for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staff:staffPage, customer:customerPage})) {
   const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)]
     .map(match => match[1]).filter(id => !id.includes("${"));
