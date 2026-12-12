@@ -2711,3 +2711,13 @@ assert.ok(customerLoginRoute.includes("WHERE token_hash=? AND customer_id=? AND 
   customerLoginRoute.indexOf("INSERT INTO audit") < customerLoginRoute.indexOf("INSERT INTO security_events"),
   "Customer login audit events must be conditional on the newly created customer-owned active session and share its atomic batch");
 console.log("PASS: successful customer login creates and audits a customer-scoped active session atomically");
+
+// Customer portal must not retain the retired light palette over the NEX PING dark UI.
+const customerPortalHtml = fs.readFileSync("customer.html", "utf8");
+assert.ok(!customerPortalHtml.includes("NEX PING — consistent warm minimal green & gold customer workspace") &&
+  !/color-scheme\s*:\s*light/i.test(customerPortalHtml),
+  "Customer portal must not reintroduce the retired light-and-green theme");
+assert.ok(customerPortalHtml.includes("nex-ping-dark-portal-final") &&
+  customerPortalHtml.includes("color-scheme:dark"),
+  "Customer portal must keep its final dark gaming theme override");
+console.log("PASS: customer portal keeps the unified dark gaming theme and excludes the retired light palette");
