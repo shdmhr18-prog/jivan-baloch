@@ -160,6 +160,8 @@ assert.ok(managerSubscriptionRoute.includes("AS effective_status") &&
   "Manager subscription view must derive expiry while retaining assigned-customer scope");
 assert.ok(customerPage.includes("statusName(s.effective_status||s.status)"),
   "Customer portal must display time-derived subscription expiry status");
+assert.ok(customerPage.includes("همگام‌سازی خودکار مصرف از پنل فروشنده هنوز فعال نیست"),
+  "Customer portal must disclose that usage is not live-synced from the provider");
 
 assert.ok(!/UPDATE\\s+subscriptions/i.test(ownerSubscriptionRoute) &&
   !/INSERT\\s+INTO\\s+vpn_credentials/i.test(ownerSubscriptionRoute),
