@@ -2621,6 +2621,54 @@ assert.ok(customerCheckoutRoute.includes("payment_configured: false") &&
   "Checkout must remain pending and must not imply that payment has been configured or confirmed");
 console.log("PASS: customer checkout emits atomic audit and security events and cannot claim payment completion");
 
+// Checkout pricing, replay protection, and cart snapshot invariants.
+for (const required of [
+  'idempotencyKey = String(checkoutBody.idempotency_key || "").trim()',
+  'UNIQUE(customer_id, idempotency_key)',
+  'WHERE customer_id=? AND idempotency_key=?',
+  'if (priorCheckout?.response_json)',
+  '!Number.isSafeInteger(item.unitPrice)',
+  '!Number.isSafeInteger(item.quantity)',
+  '!Number.isSafeInteger(item.lineTotal)',
+  '!Number.isSafeInteger(baseTotal)',
+  'BigInt(discountAmount) * BigInt(item.lineTotal)',
+  'INSERT INTO customer_checkout_idempotency',
+  'WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)',
+  'AND quantity=? AND updated_at=?',
+  'await env.DB.batch(statements)',
+  'checkoutResults[idempotencyInsertIndex]?.meta?.changes',
+  'checkoutResults[groupInsertIndex]?.meta?.changes',
+  'payment_configured: false'
+]) assert.ok(customerCheckoutRoute.includes(required),
+  `Checkout must enforce price integrity, customer-scoped replay protection, atomic writes, and exact cart snapshots: missing ${required}`);
+
+const customerCartRoute = section(
+  'if (path === "/api/customer/cart")',
+  "// CUSTOMER CHECKOUT"
+);
+assert.ok(customerCartRoute.includes('customerAuth(request, env)') &&
+  customerCartRoute.includes('WHERE ci.customer_id = ?') &&
+  customerCartRoute.includes('ON CONFLICT(customer_id, plan_id)') &&
+  customerCartRoute.includes('quantity BETWEEN 1 AND 20') &&
+  customerCartRoute.includes('sameOrigin(request)'),
+  "Cart reads and mutations must be customer-scoped, quantity-bounded, and same-origin");
+
+const checkoutCouponReserve = customerCheckoutRoute.slice(
+  customerCheckoutRoute.indexOf('pendingReservationStatements = ['),
+  customerCheckoutRoute.indexOf('const total = baseTotal - discountAmount')
+);
+assert.ok(checkoutCouponReserve.includes('UPDATE discount_codes SET usage_count=usage_count+1') &&
+  checkoutCouponReserve.includes('INSERT INTO discount_redemptions') &&
+  checkoutCouponReserve.includes('WHERE changes()=1'),
+  "Coupon usage and redemption must reserve together conditionally before checkout commits");
+assert.ok(customerCheckoutRoute.indexOf('INSERT INTO customer_checkout_idempotency') <
+  customerCheckoutRoute.indexOf('INSERT INTO customer_order_groups') &&
+  customerCheckoutRoute.indexOf('INSERT INTO customer_order_groups') <
+  customerCheckoutRoute.indexOf('INSERT INTO orders'),
+  "Checkout must reserve the idempotency record before creating the group and child orders");
+console.log("PASS: checkout pricing, idempotency, coupon reservation, and cart snapshot invariants");
+
+
 
 // Customer logout must revoke the cookie-backed session and audit the revocation atomically.
 const customerLogoutRoute = section(
