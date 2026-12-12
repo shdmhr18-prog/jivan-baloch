@@ -174,6 +174,21 @@ const checkoutIdempotencyMigration = fs.readFileSync("migrations/0008_customer_c
 assert.ok(checkoutIdempotencyMigration.includes("UNIQUE(customer_id, idempotency_key)") &&
   checkoutIdempotencyMigration.includes("customer_checkout_idempotency"),
   "Checkout idempotency migration must enforce a unique customer/key pair");
+
+const groupedOrderIntegrityMigration = fs.readFileSync("migrations/0009_grouped_order_integrity.sql", "utf8");
+for (const required of [
+  "customer_order_group_items_integrity_insert",
+  "customer_order_group_items_integrity_update",
+  "customer_checkout_idempotency_integrity_insert",
+  "customer_checkout_idempotency_integrity_update",
+  "g.customer_id=o.customer_id",
+  "o.plan_id=NEW.plan_id",
+  "g.id=NEW.group_id",
+  "SELECT RAISE(ABORT",
+  "Preflight:"
+]) assert.ok(groupedOrderIntegrityMigration.includes(required),
+  `Grouped order integrity migration is missing a referential guard: ${required}`);
+
 assert.ok(customerPage.includes("let checkoutInProgress=false") && customerPage.includes("if(checkoutInProgress)return") && customerPage.includes("await loadCart()}finally{checkoutInProgress=false"),
   "Customer checkout must guard re-entrant submits and refresh the cart after uncertain failures to prevent accidental duplicate orders");
 assert.ok(customerPage.includes("درخواست تمدید پس از اتصال درگاه پرداخت و پنل تأمین‌کننده فعال می‌شود"),
