@@ -1080,10 +1080,10 @@ const ownerFinanceReport = section(
 );
 assert.ok(ownerFinanceReport.includes("missingCostRateOrders > 0 ? null : paidAmount - nonTrafficExpenses - knownTrafficCost"),
   "Estimated adjusted profit must be unavailable when any paid order lacks a historical traffic cost rate");
-const ownerGate = source.slice(source.indexOf("// OWNER-ONLY ROUTES:"), source.indexOf("// OWNER SERVER REGISTRY"));
-assert.ok(ownerGate.includes('const isOwnerRoute = path.startsWith("/api/owner/")') &&
-  ownerGate.includes("const session = await ownerAuth(request, env)") &&
-  ownerGate.includes('if (!session) return json({ success: false, message: "Owner login required" }, 401)'),
+const ownerFinancePrefixGate = source.slice(source.indexOf("// OWNER-ONLY ROUTES:"), source.indexOf("// OWNER SERVER REGISTRY"));
+assert.ok(ownerFinancePrefixGate.includes('const isOwnerRoute = path.startsWith("/api/owner/")') &&
+  ownerFinancePrefixGate.includes("const session = await ownerAuth(request, env)") &&
+  ownerFinancePrefixGate.includes('if (!session) return json({ success: false, message: "Owner login required" }, 401)'),
   "Every Owner endpoint, including finance and audit reads, must pass the shared Owner session gate");
 assert.ok(source.indexOf("// OWNER-ONLY ROUTES:") < source.indexOf("// OWNER FINANCIAL REPORT") &&
   source.indexOf("// OWNER-ONLY ROUTES:") < source.indexOf('if (path === "/api/owner/audit" && method === "GET")'),
