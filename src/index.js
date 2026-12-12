@@ -319,6 +319,11 @@ async function ensureLoginTable(env) {
       updated_at INTEGER NOT NULL
     )
   `).run();
+  // Retain only recent throttle keys; inactive 24-hour-old keys cannot
+  // affect the 15-minute window and otherwise allow unbounded table growth.
+  await env.DB.prepare(
+    "DELETE FROM owner_login_limits WHERE updated_at < ?"
+  ).bind(now() - 86400).run();
 }
 
 async function loginLimitKey(request, email, type = "OWNER") {
