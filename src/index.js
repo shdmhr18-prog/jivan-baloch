@@ -1088,13 +1088,16 @@ export default {
           ORDER BY ci.created_at ASC
         `).bind(now(), now(), customer.id).all();
         const items = cart.results || [];
+        const cartCount = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM customer_cart_items WHERE customer_id=?"
+        ).bind(customer.id).first();
+        const totalCartItems = Number(cartCount?.total || 0);
+        // Never silently drop inactive, unassigned, offline, incompatible, or orphaned
+        // cart entries while creating an order for only the remaining eligible plans.
+        if (totalCartItems > items.length) {
+          return json({ success: false, message: "حداقل یکی از پلن‌های سبد خرید هنوز به سرور آنلاین و تأییدشده WireGuard متصل نیست یا دیگر فعال نیست؛ هیچ سفارشی ثبت نشد و سبد خرید شما حفظ شد" }, 409);
+        }
         if (!items.length) {
-          const cartCount = await env.DB.prepare(
-            "SELECT COUNT(*) AS total FROM customer_cart_items WHERE customer_id=?"
-          ).bind(customer.id).first();
-          if (Number(cartCount?.total || 0) > 0) {
-            return json({ success: false, message: "یکی از پلن‌های سبد خرید هنوز به سرور آنلاین WireGuard متصل نیست؛ تا آماده‌شدن سرور امکان ثبت سفارش وجود ندارد" }, 409);
-          }
           return json({ success: false, message: "سبد خرید شما خالی است" }, 400);
         }
         if (items.some(x => x.currency !== "TOMAN" || !Number.isSafeInteger(Number(x.price_minor)) || Number(x.price_minor) < 0)) {
