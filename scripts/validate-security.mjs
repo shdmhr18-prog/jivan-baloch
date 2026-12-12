@@ -749,6 +749,22 @@ for (const required of [
 ]) assert.ok(ownerOrderList.includes(required), `Owner order search must validate status and pagination inputs: missing ${required}`);
 assert.ok(ownerOrderList.split("OR p.title LIKE").length - 1 >= 2, "Both order rows and total count must search plan titles to keep pagination accurate");
 assert.ok(ownerOrderList.includes("LEFT JOIN plans p ON p.id=o.plan_id"), "Owner order count must join plans for consistent pagination");
+const ownerOrderDetail = section(
+  'if (path.startsWith("/api/owner/orders/") && method === "GET")',
+  'if (path.startsWith("/api/owner/orders/") && method === "PATCH")'
+);
+for (const required of [
+  'FROM payment_events WHERE order_id=?',
+  'FROM customer_order_group_items WHERE group_id=?',
+  "action IN ('ORDER_CANCELLED','ORDER_GROUP_CANCELLED')",
+  'payment_events:payments.results||[]',
+  'history:audit.results||[]'
+]) assert.ok(ownerOrderDetail.includes(required), `Owner order detail must return read-only order, payment and cancellation history: missing ${required}`);
+assert.ok(ownerOrderDetail.includes('if(!order)return json({success:false,message:"سفارش پیدا نشد"},404)'), "Owner order detail must return 404 for unknown orders");
+assert.ok(ownerOrderDetail.includes('LIMIT 25') && ownerOrderDetail.includes('LIMIT 50'), "Owner order detail history must be bounded");
+assert.ok(ownerOrderDetail.includes('path.length')===false, "Order detail route must not rely on untrusted path fragments");
+console.log("PASS: Owner order detail is read-only, owner-gated, bounded and includes group/payment/cancellation history");
+
 const ownerOrderCancel = section(
   'if (path.startsWith("/api/owner/orders/") && method === "PATCH")',
   'if (path === "/api/owner/staff" && method === "GET")'
