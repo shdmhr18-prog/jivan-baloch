@@ -1415,6 +1415,20 @@ assert.ok(staffPage.includes('JSON.stringify({currentPassword,newPassword,confir
   "Staff password form must send the exact fields required by the Worker endpoint");
 console.log("PASS: Manager/Admin password form matches its Worker endpoint; current session is preserved, other sessions are revoked, and changes are audited");
 
+const staffMeRoute = section(
+  'if (path === "/api/staff/me" && method === "GET")',
+  'if (path === "/api/staff/logout" && method === "POST")'
+);
+for (const required of [
+  "const effectivePermissions = await Promise.all(STAFF_PERMISSION_CATALOG.map(async permission => [",
+  "await staffHasPermission(env, staff.id, permission.key, staff.role)",
+  "const permissions = Object.fromEntries(effectivePermissions)"
+]) assert.ok(staffMeRoute.includes(required),
+  `Staff session must expose effective permissions capped by the active Manager: missing ${required}`);
+assert.ok(!staffMeRoute.includes("savedMap"),
+  "Staff session must not expose an Admin's own permission toggles as effective permissions");
+console.log("PASS: Staff session UI receives effective Admin permissions after Manager restrictions are applied");
+
 const effectiveStaffPermission = section(
   'async function staffHasPermission(env, staffId, permissionKey, role)',
   'async function readJson'
