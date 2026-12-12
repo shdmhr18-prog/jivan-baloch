@@ -529,8 +529,8 @@ for (const required of [
   "await env.DB.batch"
 ]) assert.ok(ownerDiscountToggle.includes(required), `Owner discount activation/deactivation contract missing: ${required}`);
 
-const ownerGate = source.indexOf('const isOwnerRoute = path.startsWith("/api/owner/")');
-assert.ok(ownerGate >= 0 && ownerGate < source.indexOf('if (path === "/api/owner/discounts"'),
+const ownerDiscountGatePosition = source.indexOf('const isOwnerRoute = path.startsWith("/api/owner/")');
+assert.ok(ownerDiscountGatePosition >= 0 && ownerDiscountGatePosition < source.indexOf('if (path === "/api/owner/discounts"'),
   "All discount management endpoints must remain behind the shared Owner session gate");
 console.log("PASS: Owner discount listing, eligibility rules, validation, audit, activation and Owner-only authorization");
 
