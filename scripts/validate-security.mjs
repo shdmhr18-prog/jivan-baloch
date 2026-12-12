@@ -1491,7 +1491,17 @@ console.log("PASS: customer wallet balance and history are sourced from the immu
 // the rate effective on each payment date.
 const ownerAuditRoute = section(
   'if (path === "/api/owner/audit" && method === "GET")',
+  "
+const ownerAuditRoute = section(
+  'if (path === "/api/owner/audit" && method === "GET")',
   "// OWNER PLANS"
+);
+assert.ok(ownerAuditRoute.includes(String.raw\`if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return NaN;\`),
+  "Owner audit date filters must accept valid YYYY-MM-DD dates using digit classes");
+assert.ok(ownerAuditRoute.includes("toExclusive=toStart===null?null:toStart+86400"),
+  "Owner audit end-date filter must include the full selected UTC day");
+
+// OWNER PLANS"
 );
 for (const required of [
   "FROM audit",
