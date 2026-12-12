@@ -34,6 +34,9 @@ jobs:
       - name: Validate critical authorization and session boundaries
         run: node scripts/validate-security.mjs
 
+      - name: Execute grouped-order migrations against disposable SQLite fixtures
+        run: python3 scripts/validate-migrations.py
+
       - name: Validate inline scripts in all site pages
         run: |
           node <<'NODE'
