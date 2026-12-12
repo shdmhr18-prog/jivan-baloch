@@ -1847,7 +1847,7 @@ for (const required of [
   "SELECT RAISE(ABORT"
 ]) assert.ok(groupedOrderSnapshotMigration.includes(required),
   `Grouped-order snapshot migration is missing an immutability guard: ${required}`);
-assert.ok(!/DELETE\\s+FROM\\s+(?:orders|customer_order_groups|customer_order_group_items)/i.test(groupedOrderSnapshotMigration),
+assert.ok(!/DELETE\s+FROM\s+(?:orders|customer_order_groups|customer_order_group_items)/i.test(groupedOrderSnapshotMigration),
   "Snapshot immutability migration must block destructive changes rather than erase history");
 assert.ok(!/UPDATE\s+customer_order_group_items\s+SET/i.test(source) &&
   !/DELETE\s+FROM\s+customer_order_group_items/i.test(source),
