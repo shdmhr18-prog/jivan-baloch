@@ -1655,7 +1655,7 @@ export default {
           WHERE s.customer_id = ?
           ORDER BY s.created_at DESC
           LIMIT 100
-        `).bind(now(), now(), customer.id).all();
+        `).bind(now(), now(), now(), customer.id).all();
         return json({ success: true, subscriptions: result.results || [] }, 200, {
           "Cache-Control": "no-store"
         });
