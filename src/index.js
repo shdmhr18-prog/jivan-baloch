@@ -3471,7 +3471,7 @@ export default {
           SELECT COUNT(*) AS total FROM orders o
           LEFT JOIN customers c ON c.id=o.customer_id
           LEFT JOIN plans p ON p.id=o.plan_id
-          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\')
+          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\' OR p.title LIKE ? ESCAPE '\\')
             AND (?='' OR o.status=?)
         `).bind(q,pattern,pattern,pattern,status,status).first();
         return json({success:true,orders:result.results||[],total:count?.total||0,limit,offset});
