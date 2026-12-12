@@ -3577,15 +3577,16 @@ export default {
         const auditDetail = JSON.stringify({
           discountId, code: existing.code, oldStatus: existing.is_active, newStatus: active
         });
-        await env.DB.batch([
-          env.DB.prepare("UPDATE discount_codes SET is_active=?, updated_at=? WHERE id=?")
-            .bind(active, timestamp, discountId),
-          env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)")
+        const results = await env.DB.batch([
+          env.DB.prepare("UPDATE discount_codes SET is_active=?, updated_at=? WHERE id=? AND is_active<>?")
+            .bind(active, timestamp, discountId, active),
+          env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) SELECT ?, ?, ?, ? WHERE changes()=1")
             .bind(timestamp, "OWNER", "DISCOUNT_STATUS_CHANGED", auditDetail),
-          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','DISCOUNT_STATUS_CHANGED',?,?)")
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','DISCOUNT_STATUS_CHANGED',?,? WHERE changes()=1")
             .bind(crypto.randomUUID(), auditDetail, timestamp)
         ]);
-        return json({ success: true, discount: { id: discountId, code: existing.code, is_active: active } });
+        const changed = Number(results?.[0]?.meta?.changes || 0) === 1;
+        return json({ success: true, changed, discount: { id: discountId, code: existing.code, is_active: active } });
       } catch (error) {
         console.error("Discount status:", error);
         return json({ success: false, message: "تغییر وضعیت تخفیف انجام نشد" }, 500);
