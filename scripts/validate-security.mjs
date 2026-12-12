@@ -1055,6 +1055,20 @@ for (const required of [
 }
 console.log("PASS: Owner expense CRUD and historical traffic-cost rates validate amounts, preserve history, and record audit/security events");
 
+const ownerFinanceReport = section(
+  "// OWNER FINANCIAL REPORT",
+  "// OWNER COST-RATE HISTORY"
+);
+assert.ok(ownerFinanceReport.includes("missingCostRateOrders > 0 ? null : paidAmount - nonTrafficExpenses - knownTrafficCost"),
+  "Estimated adjusted profit must be unavailable when any paid order lacks a historical traffic cost rate");
+assert.ok(ownerPage.includes("residualAfterNonTrafficExpensesAndEstimatedTrafficCost===null") &&
+  ownerPage.includes("residualAfterNonTrafficExpensesAndEstimatedTrafficCost"),
+  "Owner finance UI must read the exact API field and clearly mark incomplete cost coverage instead of displaying a false zero");
+assert.ok(!ownerPage.includes("r.residualAfterNonTrafficExpensesAndTrafficCost"),
+  "Owner finance UI must not read the obsolete misspelled adjusted-profit field");
+console.log("PASS: finance dashboard suppresses adjusted-profit estimates when historical traffic cost coverage is incomplete and reads the correct API field");
+
+
 const expenseWriteRoutes = section(
   'if (path === "/api/owner/expenses" && (method === "POST" || method === "PATCH"))',
   'if (path === "/api/owner/expenses" && method === "DELETE")'
