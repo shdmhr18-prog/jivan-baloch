@@ -114,6 +114,24 @@ for (const controlId of ["announcementText","promoText","siteBackupFile"]) {
 }
 console.log("PASS: Owner and staff search, filter, announcement and backup controls expose accessible labels");
 
+const dynamicPlanEditor = ownerPage.slice(ownerPage.indexOf('area.innerHTML=`'), ownerPage.indexOf('area.innerHTML=`') + 9000);
+for (const [id, label] of [
+  ["duration-${safe(p.id)}", "مدت پلن به روز"],
+  ["quota-${safe(p.id)}", "حجم پلن به گیگابایت"],
+  ["devices-${safe(p.id)}", "محدودیت دستگاه همزمان پلن"],
+  ["region-${safe(p.id)}", "منطقه سرور پلن"],
+  ["price-${safe(p.id)}", "قیمت اصلی پلن به تومان"],
+  ["special-${safe(p.id)}", "قیمت ویژه پلن به تومان"],
+  ["autopercent-${safe(p.id)}", "درصد تخفیف خودکار پلن"],
+  ["pricestart-${safe(p.id)}", "زمان شروع قیمت ویژه پلن"],
+  ["priceend-${safe(p.id)}", "زمان پایان قیمت ویژه پلن"]
+]) {
+  assert.ok(dynamicPlanEditor.includes('id="' + id + '" aria-label="' + label + '"'),
+    "Owner dynamic plan editor control " + id + " must have an accessible name");
+}
+console.log("PASS: dynamically generated Owner plan editor fields expose accessible names");
+
+
 
 const ownerEscape = ownerPage.match(/function safe\(value\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
 
