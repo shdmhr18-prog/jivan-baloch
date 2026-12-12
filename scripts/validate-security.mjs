@@ -329,6 +329,12 @@ const managerSubscriptionRoute = section(
 assert.ok(customerSubscriptionRoute.includes("AS effective_status") &&
   customerSubscriptionRoute.includes("bind(now(), now(), now(), now(), customer.id)"),
   "Customer subscription view must derive expiry from current time and remain customer-scoped");
+assert.ok(customerSubscriptionRoute.includes("(s.starts_at IS NULL OR s.starts_at<=?)") &&
+  customerSubscriptionRoute.includes("(s.expires_at IS NULL OR s.expires_at>?)") &&
+  customerSubscriptionRoute.includes("v.status='online'") &&
+  customerSubscriptionRoute.includes("vc.id IS NOT NULL AND vc.revoked_at IS NULL") &&
+  customerSubscriptionRoute.includes("THEN 'ready'"),
+  "Customer VPN readiness must require a started, unexpired subscription, online server and non-revoked credential");
 assert.ok(managerSubscriptionRoute.includes("AS effective_status") &&
   managerSubscriptionRoute.includes("bind(now(), staff.id, limit, offset)"),
   "Manager subscription view must derive expiry while retaining assigned-customer scope");
