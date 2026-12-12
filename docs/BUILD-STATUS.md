@@ -225,3 +225,13 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - A new static test initially had a malformed template-literal assertion and then a stale fragment at end-of-file; both test-only defects were corrected. The final run above is green.
 - These are repository-source and disposable-fixture checks, not live Cloudflare Worker/D1 acceptance tests. No Cloudflare deployment, production migration, secret change, payment settlement, or VPN seller-panel provisioning was performed.
 - Keep the final integration scope reserved for the selected payment gateway and the exact VPN seller-panel provider/API contract. The site must not claim successful payment or create VPN credentials until both provider integrations are implemented and verified in isolated staging.
+
+## Public homepage accessibility checkpoint — December 2026
+
+- Added a keyboard-visible skip link to the main content on the public homepage.
+- Added an accessible navigation label and explicit control relationship for the mobile menu; its expanded state, accessible label, and navigation region `aria-hidden` now update together when opening and closing the menu.
+- Added visible focus styling for the skip link and ensured the mobile menu control and links meet 44px minimum touch targets.
+- Regression assertions cover the skip link, main landmark target, mobile menu state synchronization, and responsive styling.
+- GitHub Actions run **49032861822** passed on commit `93614b242420bff9d7b0221dd5c08f7c866bfe91`. Worker/Owner syntax, security assertions, disposable SQLite migration fixtures, and inline scripts passed.
+- One initial assertion expected the wrong selector spelling for the menu close handler; the implementation was correct, the assertion was corrected, and the final CI run is green.
+- This is source and automated regression validation, not a visual browser test or live Cloudflare acceptance test.
