@@ -205,3 +205,13 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - The integration intake document is planning material only; no provider adapter, gateway, Cloudflare secret, D1 migration, or Worker deployment was created by this change.
 - Remaining external blockers are the exact seller-panel product and official API documentation, plus the selected payment gateway and its official callback/signature contract. The application intentionally keeps checkout pending and does not provision VPN credentials until these contracts can be implemented and verified in isolated staging.
 - Keep Production, `main`, and live credentials unchanged. A green GitHub Actions run is not a live staging or production acceptance test.
+
+## December 2026 source-validation checkpoint
+
+- Mobile accessibility hardening added 44px minimum touch targets and readable mobile form controls; accessible labels were added to Owner/Staff search and filter controls. The final regression test correction passed GitHub Actions run **701** (`49031052632`).
+- The build-status and order/payment lifecycle audit updates passed runs **702** (`49031182925`) and **703** (`49031276291`). The order lifecycle review confirms checkout creates pending orders only; no live payment settlement or VPN provisioning is represented as complete.
+- An attempted duplicate copy of existing customer/staff session assertions caused run **704** (`49031430470`) to fail at test-module parsing. The duplicate block was removed in commit `49bd313fcfe1fc2d0b960057bbfa8eda67a2bb9c`.
+- GitHub Actions run **705** (`49031499277`) passed on that correction commit. All workflow steps passed: Worker and Owner extension syntax, security/authorization assertions, migrations 0008–0012 on disposable in-memory SQLite, and inline scripts across all site pages.
+- These runs validate repository source and disposable fixtures only. They do not verify live Cloudflare staging D1 migrations, Worker deployment/runtime, payment settlement, seller-panel provisioning, or Production.
+- Production, `main`, Cloudflare secrets, and live resources were not changed. Keep migrations 0008–0012 unconfirmed on staging until the staging migration preflight is completed.
+
