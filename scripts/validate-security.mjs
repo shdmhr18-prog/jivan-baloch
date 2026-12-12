@@ -1333,7 +1333,7 @@ for (const required of [
   'safePublicHref(settings.hero_cta_link,cta.getAttribute("href")||"#plans")'
 ]) assert.ok(publicHrefGuard.includes(required), `Public owner-managed links must reject unsafe URL schemes and credentials: missing ${required}`);
 const publicHrefStart = homepage.indexOf("function safePublicHref(");
-const publicHrefEnd = homepage.indexOf("\\n}", publicHrefStart);
+const publicHrefEnd = homepage.indexOf("\\n}\\nconst NEX_CUSTOM_ANNOUNCEMENT", publicHrefStart);
 assert.ok(publicHrefStart >= 0 && publicHrefEnd > publicHrefStart, "Public homepage must define its URL validation helper");
 const publicHrefFunction = homepage.slice(publicHrefStart, publicHrefEnd + 2);
 const checkPublicHref = vm.runInNewContext(
