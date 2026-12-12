@@ -139,6 +139,10 @@ assert.ok(ownerSubscriptionRoute.includes("status='active' AND expires_at IS NOT
   "Summary must count active rows past expiry as expired without mutating the subscription record");
 assert.ok(ownerSubscriptions.includes("statusLabel(r.effective_status)"),
   "Owner UI must display the effective time-derived status, not stale stored status");
+assert.ok(ownerSubscriptions.includes('const u=["B","KB","MB","GB","TB"]'),
+  "Owner subscription usage formatter must include megabytes in the binary unit sequence");
+assert.ok(ownerSubscriptions.includes('r.effective_status==="expired"?" · گذشته"'),
+  "Owner subscription expiry label must use effective status rather than stale stored status");
 
 const customerSubscriptionRoute = section(
   'if (path === "/api/customer/subscriptions" && method === "GET")',
