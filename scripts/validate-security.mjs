@@ -1090,12 +1090,12 @@ console.log("PASS: customer wallet balance and history are sourced from the immu
 // Owner financial reporting must distinguish actual paid orders from pending/failed/cancelled
 // records, keep refund status explicitly unverified, and calculate historical costs using
 // the rate effective on each payment date.
-const ownerRouteGate = section(
+const ownerFinanceRouteGate = section(
   "// OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.",
   "// OWNER SERVER REGISTRY"
 );
-assert.ok(ownerRouteGate.includes('path.startsWith("/api/owner/")'));
-assert.ok(ownerRouteGate.includes("ownerAuth(request, env)"));
+assert.ok(ownerFinanceRouteGate.includes('path.startsWith("/api/owner/")'));
+assert.ok(ownerFinanceRouteGate.includes("ownerAuth(request, env)"));
 const financeRoute = section(
   "// OWNER FINANCIAL REPORT:",
   "// OWNER COST-RATE HISTORY:"
