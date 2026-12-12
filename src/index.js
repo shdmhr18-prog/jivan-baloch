@@ -3481,6 +3481,55 @@ export default {
       }
     }
 
+    if (path.startsWith("/api/owner/orders/") && method === "GET") {
+      let orderId;
+      try { orderId=decodeURIComponent(path.slice("/api/owner/orders/".length)); }
+      catch { return json({success:false,message:"شناسه سفارش نامعتبر است"},400); }
+      if(!orderId || orderId.includes("/") || orderId.length>128)
+        return json({success:false,message:"شناسه سفارش نامعتبر است"},400);
+      try {
+        const order=await env.DB.prepare(`
+          SELECT o.id,o.customer_id,c.email,o.plan_id,p.title AS plan_title,
+            o.amount_minor,o.currency,o.status,o.created_at,o.paid_at
+          FROM orders o
+          LEFT JOIN customers c ON c.id=o.customer_id
+          LEFT JOIN plans p ON p.id=o.plan_id
+          WHERE o.id=?
+        `).bind(orderId).first();
+        if(!order)return json({success:false,message:"سفارش پیدا نشد"},404);
+        const groupItem=await env.DB.prepare(
+          "SELECT group_id FROM customer_order_group_items WHERE order_id=?"
+        ).bind(orderId).first();
+        const groupId=groupItem?.group_id||"";
+        const [group,items,payments,audit]=await Promise.all([
+          groupId ? env.DB.prepare(
+            "SELECT id,total_amount,currency,status,created_at FROM customer_order_groups WHERE id=?"
+          ).bind(groupId).first() : Promise.resolve(null),
+          groupId ? env.DB.prepare(`
+            SELECT order_id,plan_id,plan_title,quantity,unit_price,line_total
+            FROM customer_order_group_items WHERE group_id=? ORDER BY rowid ASC
+          `).bind(groupId).all() : Promise.resolve({results:[]}),
+          env.DB.prepare(`
+            SELECT provider,status,amount_minor,currency,received_at,verified_at
+            FROM payment_events WHERE order_id=? ORDER BY received_at DESC LIMIT 25
+          `).bind(orderId).all(),
+          env.DB.prepare(`
+            SELECT ts,actor,action,detail FROM audit
+            WHERE action IN ('ORDER_CANCELLED','ORDER_GROUP_CANCELLED')
+              AND (instr(COALESCE(detail,''),?)>0 OR (?<>'' AND instr(COALESCE(detail,''),?)>0))
+            ORDER BY ts DESC LIMIT 50
+          `).bind(orderId,groupId,groupId).all()
+        ]);
+        return json({
+          success:true,order,group:group||null,items:items.results||[],
+          payment_events:payments.results||[],history:audit.results||[]
+        });
+      } catch(error) {
+        console.error("Owner order detail:",error);
+        return json({success:false,message:"دریافت جزئیات سفارش انجام نشد"},500);
+      }
+    }
+
     if (path.startsWith("/api/owner/orders/") && method === "PATCH") {
       if(!sameOrigin(request))return json({success:false,message:"درخواست نامعتبر است"},403);
       let orderId;
