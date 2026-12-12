@@ -1289,6 +1289,15 @@ const managerTicketDetail = section(
 );
 assert.ok(managerTicketDetail.includes('WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments'),
   "Manager ticket detail must be restricted to customers assigned to that manager/admin");
+const managerTicketDetailWithMessages = section(
+  'if (path.startsWith("/api/manager/tickets/") &&\\n            !path.endsWith("/messages") && method === "GET")',
+  '// Manager replies to ticket'
+);
+assert.ok(managerTicketDetailWithMessages.includes('FROM support_messages') &&
+  managerTicketDetailWithMessages.includes('a.${assignmentScope}=?') &&
+  managerTicketDetailWithMessages.includes('const stillAssigned') &&
+  managerTicketDetailWithMessages.includes('if (!stillAssigned)'),
+  "Manager ticket detail must re-check live assignment for conversation messages and before returning the response");
 const managerTicketReply = section(
   '// Manager replies to ticket',
   '// Close or reopen ticket'
