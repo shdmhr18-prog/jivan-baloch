@@ -124,7 +124,7 @@ const ownerSubscriptionRoute = section(
   'if (path === "/api/owner/subscriptions" && method === "GET")',
   "// OWNER FINANCIAL REPORT"
 );
-assert.ok(ownerSubscriptionRoute.includes("ORDER BY CASE s.status") &&
+assert.ok(ownerSubscriptionRoute.includes("ORDER BY CASE WHEN s.status='active' AND s.expires_at IS NOT NULL") &&
   ownerSubscriptionRoute.includes("LIMIT ? OFFSET ?"),
   "Owner subscription inventory must sort and paginate deterministically");
 assert.ok(ownerSubscriptionRoute.includes("SUM(CASE WHEN status='active'") &&
