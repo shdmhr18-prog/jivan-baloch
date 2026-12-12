@@ -1142,7 +1142,7 @@ function updateAutoPlanDescription(){
 function setAutoPlanTitle(plans){
  let highest=0;
  for(const plan of plans){
-  const match=String(plan.title||"").match(/^NEX PING PRO (\\d+)$/i);
+  const match=String(plan.title||"").match(/^NEX PING PRO (\d+)$/i);
   if(match)highest=Math.max(highest,Number(match[1])||0);
  }
  const next=String(highest+1).padStart(2,"0");
