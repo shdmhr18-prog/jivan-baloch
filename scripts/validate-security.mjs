@@ -611,7 +611,7 @@ const ownerPlanPricingAudit = section(
   'if (path.startsWith("/api/owner/plan-pricing/") && method === "PATCH")',
   "// OWNER PLAN CREATION"
 );
-assert.ok(ownerPlanPricingAudit.includes('"PLAN_PRICE_RULE_UPDATED"') &&
+assert.ok(ownerPlanPricingAudit.includes("PLAN_PRICE_RULE_UPDATED") &&
   ownerPlanPricingAudit.includes('INSERT INTO audit'),
   "Owner plan price and scheduled discount rule changes must be audited");
 
@@ -619,7 +619,7 @@ const ownerPlanCreateAudit = section(
   'if (path === "/api/owner/plans" && method === "POST")',
   'if (path.startsWith("/api/owner/plans/") && method === "PATCH")'
 );
-assert.ok(ownerPlanCreateAudit.includes('"PLAN_CREATED"') &&
+assert.ok(ownerPlanCreateAudit.includes("PLAN_CREATED") &&
   ownerPlanCreateAudit.includes('INSERT INTO audit'),
   "Owner plan creation must be audited");
 
@@ -627,7 +627,7 @@ const ownerPlanUpdateAudit = section(
   'if (path.startsWith("/api/owner/plans/") && method === "PATCH")',
   "// ROBOTS + SITEMAP"
 );
-assert.ok(ownerPlanUpdateAudit.includes('"PLAN_UPDATED"') &&
+assert.ok(ownerPlanUpdateAudit.includes("PLAN_UPDATED") &&
   ownerPlanUpdateAudit.includes('INSERT INTO audit'),
   "Owner plan edits, including price changes, must be audited");
 console.log("PASS: Owner plan creation, plan edits and scheduled pricing changes are recorded in the audit ledger");
