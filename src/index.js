@@ -560,6 +560,16 @@ export default {
               WHERE customer_id=? AND source='welcome_signup'
             )
           `).bind(timestamp, `CUSTOMER:${customerId}`, JSON.stringify({ bytes: 104857600 }), customerId),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_REGISTERED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM customers
+              WHERE id=? AND email=? AND status='active'
+            )
+          `).bind(crypto.randomUUID(), customerId,
+            JSON.stringify({ email, welcomeBonusBytes: 104857600 }), timestamp,
+            customerId, email),
           env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ?").bind(key)
         ]);
         if (Number(registrationResults?.[0]?.meta?.changes || 0) !== 1 ||
