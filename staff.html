@@ -165,12 +165,12 @@ body{background:radial-gradient(ellipse at 8% 0%,#087eaa35,transparent 34%),radi
 <section id="view-overview" class="view active">
 <div class="section-head"><h2>داشبورد مدیریتی</h2><button class="btn secondary small" data-refresh="overview">به‌روزرسانی</button></div>
 <div class="grid">
-<div class="stat"><span>کل سفارش‌ها</span><strong id="ovOrders">۰</strong><small id="ovPending">در انتظار: ۰</small></div>
-<div class="stat"><span>مشتریان</span><strong id="ovCustomers">۰</strong><small id="ovActiveCustomers">فعال: ۰</small></div>
-<div class="stat"><span>اشتراک‌ها</span><strong id="ovSubs">۰</strong><small id="ovActiveSubs">فعال: ۰</small></div>
-<div class="stat"><span>تیکت‌های پشتیبانی</span><strong id="ovTickets">۰</strong><small id="ovOpenTickets">باز: ۰</small></div>
-<div class="stat"><span>درآمد سفارش‌های پرداخت‌شده</span><strong id="ovRevenue">۰</strong><small>تومان</small></div>
-<div class="stat"><span>ادمین‌های زیرمجموعه</span><strong id="ovAdmins">۰</strong><small id="ovActiveAdmins">فعال: ۰</small></div>
+<div class="stat" data-permission="orders.view"><span>کل سفارش‌ها</span><strong id="ovOrders">۰</strong><small id="ovPending">در انتظار: ۰</small></div>
+<div class="stat" data-permission="customers.view"><span>مشتریان</span><strong id="ovCustomers">۰</strong><small id="ovActiveCustomers">فعال: ۰</small></div>
+<div class="stat" data-permission="subscriptions.view"><span>اشتراک‌ها</span><strong id="ovSubs">۰</strong><small id="ovActiveSubs">فعال: ۰</small></div>
+<div class="stat" data-permission="tickets.view"><span>تیکت‌های پشتیبانی</span><strong id="ovTickets">۰</strong><small id="ovOpenTickets">باز: ۰</small></div>
+<div class="stat" data-permission="reports.view"><span>درآمد سفارش‌های پرداخت‌شده</span><strong id="ovRevenue">۰</strong><small>تومان</small></div>
+<div class="stat" data-permission="staff.admins.manage"><span>ادمین‌های زیرمجموعه</span><strong id="ovAdmins">۰</strong><small id="ovActiveAdmins">فعال: ۰</small></div>
 </div>
 <div class="panel section"><h3>وضعیت حساب مدیر</h3><p class="note">حساب شما فعال است. مدیریت مالک و قیمت پلن‌ها فقط در اختیار مالک سایت است.</p></div>
 </section>
@@ -285,6 +285,9 @@ function showDashboard(staff){
   const view=$("view-"+button.dataset.view);
   if(view)view.classList.toggle("hidden",!allowed||(staff.role==="ADMIN"&&button.dataset.view==="admins"));
  });
+ document.querySelectorAll("#view-overview .stat[data-permission]").forEach(card=>{
+  card.classList.toggle("hidden",permissions[card.dataset.permission]!==true);
+ });
  const first=document.querySelector('#managerNav button[data-view]:not(.hidden)');
  if(first)activateView(first.dataset.view);
  else dashboardMessage("مالک هنوز هیچ دسترسی عملیاتی برای این حساب فعال نکرده است.","error");
@@ -326,12 +329,12 @@ $("logoutButton").addEventListener("click",async()=>{
 async function loadOverview(){
  try{
   const d=await api("/api/manager/overview");
-  $("ovOrders").textContent=fa(d.orders.total);$("ovPending").textContent="در انتظار: "+fa(d.orders.pending);
-  $("ovCustomers").textContent=fa(d.customers.total);$("ovActiveCustomers").textContent="فعال: "+fa(d.customers.active);
-  $("ovSubs").textContent=fa(d.subscriptions.total);$("ovActiveSubs").textContent="فعال: "+fa(d.subscriptions.active);
-  $("ovTickets").textContent=fa(d.tickets.total);$("ovOpenTickets").textContent="باز: "+fa(d.tickets.open);
-  $("ovRevenue").textContent=fa(d.paidRevenue);$("ovAdmins").textContent=fa(d.admins.total);
-  $("ovActiveAdmins").textContent="فعال: "+fa(d.admins.active);
+  if(d.orders){$("ovOrders").textContent=fa(d.orders.total);$("ovPending").textContent="در انتظار: "+fa(d.orders.pending);}
+  if(d.customers){$("ovCustomers").textContent=fa(d.customers.total);$("ovActiveCustomers").textContent="فعال: "+fa(d.customers.active);}
+  if(d.subscriptions){$("ovSubs").textContent=fa(d.subscriptions.total);$("ovActiveSubs").textContent="فعال: "+fa(d.subscriptions.active);}
+  if(d.tickets){$("ovTickets").textContent=fa(d.tickets.total);$("ovOpenTickets").textContent="باز: "+fa(d.tickets.open);}
+  if(d.paidRevenue!==null){$("ovRevenue").textContent=fa(d.paidRevenue);}
+  if(d.admins){$("ovAdmins").textContent=fa(d.admins.total);$("ovActiveAdmins").textContent="فعال: "+fa(d.admins.active);}
  }catch(e){dashboardMessage(e.message,"error")}
 }
 async function loadPaged(kind,query=""){
