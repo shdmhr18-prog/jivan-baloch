@@ -1175,8 +1175,14 @@ const noCouponGroupInsert = checkout.slice(
 );
 assert.ok(noCouponGroupInsert.includes("WHERE EXISTS (\n                SELECT 1 FROM customer_checkout_idempotency") && noCouponGroupInsert.includes("idempotency_key=? AND group_id=?"),
   "A no-coupon checkout must create a group only when its customer-scoped idempotency reservation exists");
-assert.ok(checkout.includes("DELETE FROM customer_cart_items\n            WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"),
-  "Checkout must clear only the authenticated customer's cart and only after its own order group was created");
+assert.ok(checkout.includes("ci.id AS cart_item_id") &&
+  checkout.includes("ci.quantity AS cart_item_quantity") &&
+  checkout.includes("ci.updated_at AS cart_item_updated_at"),
+  "Checkout must snapshot the exact cart rows and versions used to create the order");
+assert.ok(checkout.includes("DELETE FROM customer_cart_items\n            WHERE id=? AND customer_id=? AND plan_id=?") &&
+  checkout.includes("AND quantity=? AND updated_at=?") &&
+  checkout.includes("for (const item of items)"),
+  "Checkout must remove only unchanged cart rows included in its order, preserving items added or edited while checkout is in flight");
 
 const customerTicketReply = section(
   'if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")',
