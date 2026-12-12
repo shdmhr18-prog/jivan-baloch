@@ -726,7 +726,7 @@ for (const required of [
   "AND p.server_id IS NOT NULL",
   "v.status = 'online'",
   "v.supported_protocols",
-  "هنوز به سرور آنلاین WireGuard متصل نیست",
+  "به سرور آنلاین و تأییدشده WireGuard متصل نیست",
   "AS price_minor",
   "p.quota_bytes",
   "Number(item.price_minor)",
