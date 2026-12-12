@@ -1105,7 +1105,7 @@ for (const required of [
   "const lineTotal = pricedItem ? pricedItem.lineTotal - pricedItem.discountShare",
   "WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)",
   "const reservationOffset = expectedRedemptionId ? 2 : 0",
-  "Number(checkoutResults[reservationOffset]?.meta?.changes || 0) !== 1"
+  "Number(checkoutResults[groupInsertIndex]?.meta?.changes || 0) !== 1"
 ]) assert.ok(checkout.includes(required), `Grouped checkout must bind one group total to its order lines and clear cart only after group creation: missing ${required}`);
 assert.ok(checkout.includes("item_count: items.length"), "Checkout response must report the number of grouped child orders");
 
