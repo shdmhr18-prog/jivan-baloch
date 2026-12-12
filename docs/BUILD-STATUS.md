@@ -56,6 +56,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 - Expanded password-change regression coverage for Owner, Staff, and Customer: verifies each credential update, revocation of other sessions, audit-ledger entry, and typed security event are issued in one ordered D1 batch. This is static regression coverage; no live D1 execution is implied.
 
+- Customer subscription cards now distinguish account status from actual VPN readiness. The API reports `ready` only when the subscription is active and unexpired, its assigned server is online, and a non-revoked credential record exists; otherwise it reports pending/expired/not-ready. The response does not expose encrypted configuration. Customer UI no longer implies an active account record alone means a usable VPN connection. Static regression coverage added; no live provider or Cloudflare verification is implied.
+
 ## Latest validation checkpoint
 
 - GitHub Actions validation run **701** for commit `21f3ee62790f4952efeaffc4c437c9a463214013` completed successfully on `nex-ping-reimagined`. It validates Worker and page JavaScript syntax, static authorization/security regression checks, grouped-order migrations `0008`–`0012` against disposable in-memory SQLite fixtures, and inline scripts across all five site pages. It is not a live Cloudflare deployment, a D1 migration run, or an end-to-end VPN/payment test.
