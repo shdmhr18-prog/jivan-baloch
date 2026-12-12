@@ -959,10 +959,6 @@ export default {
             JOIN plans p ON p.id = ci.plan_id
             LEFT JOIN plan_price_rules r ON r.plan_id=p.id
             WHERE ci.customer_id = ? AND p.is_active = 1
-              AND (p.server_id IS NULL OR EXISTS (
-                SELECT 1 FROM vpn_servers v WHERE v.id=p.server_id AND v.status='online'
-                  AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
-              ))
             ORDER BY ci.created_at ASC
           `).bind(now(), now(), customer.id).all();
           const items = result.results || [];
@@ -980,10 +976,11 @@ export default {
           }
           const plan = await env.DB.prepare(`
             SELECT p.id FROM plans p WHERE p.id = ? AND p.is_active = 1
-            AND (p.server_id IS NULL OR EXISTS (
+            AND p.server_id IS NOT NULL
+            AND EXISTS (
               SELECT 1 FROM vpn_servers v WHERE v.id=p.server_id AND v.status='online'
                 AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
-            ))
+            )
           `).bind(planId).first();
           if (!plan) return json({ success: false, message: "این پلن در حال حاضر فعال نیست" }, 404);
 
@@ -1083,12 +1080,11 @@ export default {
           JOIN plans p ON p.id = ci.plan_id
           LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE ci.customer_id = ? AND p.is_active = 1
-            AND (
-              p.server_id IS NULL OR EXISTS (
-                SELECT 1 FROM vpn_servers v
-                WHERE v.id = p.server_id AND v.status = 'online'
-                  AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
-              )
+            AND p.server_id IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM vpn_servers v
+              WHERE v.id = p.server_id AND v.status = 'online'
+                AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
             )
           ORDER BY ci.created_at ASC
         `).bind(now(), now(), customer.id).all();
