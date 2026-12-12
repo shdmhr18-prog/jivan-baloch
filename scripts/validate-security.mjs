@@ -1167,7 +1167,7 @@ for (const forbidden of [
 for (const forbidden of [
   /INSERT\\s+INTO\\s+wallet_transactions/i,
   /UPDATE\\s+wallet_transactions/i,
-  /DELETE\\s+FROM\\s+wallet_transactions/i,
+  /DELETE\s+FROM\\s+wallet_transactions/i,
   /UPDATE\\s+orders\\s+SET\\s+status\\s*=\\s*['"]paid['"]/i,
   /UPDATE\\s+orders\\s+SET[^;]*paid_at\\s*=/i
 ]) assert.ok(!forbidden.test(source),
@@ -1849,10 +1849,10 @@ for (const required of [
   `Grouped-order snapshot migration is missing an immutability guard: ${required}`);
 assert.ok(!/DELETE\\s+FROM\\s+(?:orders|customer_order_groups|customer_order_group_items)/i.test(groupedOrderSnapshotMigration),
   "Snapshot immutability migration must block destructive changes rather than erase history");
-assert.ok(!/UPDATE\\s+customer_order_group_items\\s+SET/i.test(source) &&
-  !/DELETE\\s+FROM\\s+customer_order_group_items/i.test(source),
+assert.ok(!/UPDATE\s+customer_order_group_items\s+SET/i.test(source) &&
+  !/DELETE\s+FROM\s+customer_order_group_items/i.test(source),
   "No current Worker workflow may mutate or delete immutable grouped-order line snapshots");
-assert.ok(!/UPDATE\\s+orders\\s+SET[\\s\\S]{0,160}\\b(amount_minor|currency|customer_id|plan_id)\\s*=/i.test(source),
+assert.ok(!/UPDATE\s+orders\s+SET[\s\S]{0,160}\b(amount_minor|currency|customer_id|plan_id)\s*=/i.test(source),
   "No current Worker workflow may rewrite immutable order financial identity fields");
 console.log("PASS: grouped-order line snapshots and order financial identity fields are immutable; lifecycle fields remain available");
 
