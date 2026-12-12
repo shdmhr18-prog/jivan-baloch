@@ -82,7 +82,7 @@ footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted)}footer
 <article class="network-card"><b>تحویل خودکار WireGuard</b><span class="network-state pending">در انتظار اتصال</span><span>پس از اتصال API پنل فروشنده و تست صدور کانفیگ فعال می‌شود.</span></article>
 </div><p class="network-foot">این بررسی فقط دسترسی API و اتصال دیتابیس سایت را می‌سنجد؛ وضعیت آنلاین سرور VPN یا کیفیت پینگ را تأیید نمی‌کند.</p>
 </div></div></section>
-<section class="section" id="plans"><div class="container"><h2>پلن‌ها</h2><div class="tabs" id="planDurationTabs" role="tablist" aria-label="فیلتر مدت پلن"><button type="button" class="btn tab active" role="tab" aria-selected="true" data-days="30">۳۰ روزه</button></div><div id="planGrid"></div></div></section>
+<section class="section" id="plans"><div class="container"><h2>پلن‌ها</h2><div class="tabs" id="planDurationTabs" role="tablist" aria-label="فیلتر مدت پلن"><button type="button" class="btn tab active" role="tab" aria-selected="true" data-days="30">۳۰ روزه</button></div><div id="planGrid" aria-live="polite" aria-busy="false"></div></div></section>
 <section class="old section" id="guide">
       <div class="container">
         <div class="section-head"><div class="eyebrow">YOUR FIRST CONNECTION</div><h2>شروع ساده؛ از انتخاب تا اتصال.</h2><p>مسیر استفاده از NEX PING شفاف طراحی شده تا بدانی در هر مرحله چه اتفاقی می‌افتد.</p></div>
@@ -209,7 +209,7 @@ function renderDurationTabs(){
  }));
 }
 function renderPlans(){
- const grid=$('#planGrid'),filtered=allPlans.filter(p=>planDays(p)===activeDays);
+ const grid=$('#planGrid'),filtered=allPlans.filter(p=>planDays(p)===activeDays);grid.setAttribute('aria-busy','false');
  if(!filtered.length){grid.innerHTML='<div class="plan-empty">برای این بازه زمانی پلن فعالی ثبت نشده است.</div>';return}
  grid.innerHTML=filtered.map((p,i)=>{
   const id=firstValue(p,['id','plan_id','slug']);const price=planPrice(p);const title=firstValue(p,['title','plan_name','name'])||'پلن گیمینگ';const quota=planQuota(p);const priceText=price===null?'قیمت نامشخص':money(price);
@@ -218,7 +218,7 @@ function renderPlans(){
  }).join('');
 }
 async function loadPlans(){
- const grid=$('#planGrid');grid.innerHTML='<div class="plan-empty">در حال دریافت پلن‌های فعال…</div>';
+ const grid=$('#planGrid');grid.setAttribute('aria-busy','true');grid.innerHTML='<div class="plan-empty">در حال دریافت پلن‌های فعال…</div>';
  try{
   const response=await fetch("/api/plans",{headers:{Accept:'application/json'},cache:'no-store'});
   if(!response.ok)throw new Error(`HTTP ${response.status}`);
@@ -232,6 +232,7 @@ async function loadPlans(){
   $('#announcementText').textContent=activeCount?`${numberFormat.format(activeCount)} پلن در سامانه ثبت شده`:'در انتظار ثبت پلن‌های فعال';
  }catch(error){
   console.error('NEX PING plans:',error);
+  grid.setAttribute('aria-busy','false');
   grid.innerHTML='<div class="plan-error">دریافت پلن‌ها ممکن نشد. اتصال سایت به سرویس را بررسی کن.<br><button class="btn btn-ghost" id="retryPlans" type="button">تلاش دوباره</button></div>';
   $('#retryPlans')?.addEventListener('click',loadPlans);
   $('#announcementText').textContent='سامانه پلن‌ها موقتاً در دسترس نیست';
