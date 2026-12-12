@@ -7,6 +7,13 @@ const homepage = fs.readFileSync("index.html", "utf8");
 const ownerPage = fs.readFileSync("owner.html", "utf8");
 const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
+const gitignore = fs.readFileSync(".gitignore", "utf8");
+for (const pattern of [".dev.vars", ".dev.vars.*", ".env", ".env.*", ".wrangler/", "node_modules/"]) {
+  assert.ok(gitignore.split("\\n").includes(pattern), "Repository must ignore local secret/tooling path " + pattern);
+}
+assert.ok(gitignore.includes("!.env.example") && gitignore.includes("!.dev.vars.example"),
+  "Safe environment-variable templates must remain eligible for version control");
+console.log("PASS: local Worker secrets, environment files, and generated tooling state are excluded from version control");
 const sharedCss = fs.readFileSync("nex-ping-unified.css", "utf8");
 const publicCss = fs.readFileSync("nex-ping-redesign.css", "utf8");
 
