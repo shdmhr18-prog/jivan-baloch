@@ -532,6 +532,56 @@ body :is(.hero,.network-panel){background:radial-gradient(ellipse at 85% 15%,#52
 body :is(.eyebrow,.kicker,.feature-icon,.plan-tag){color:#52e5ff!important}
 body :is(.price,.free-number){color:#c6b7ff!important}
 a:hover{color:#8cecff!important}
+
+/* High-specificity overrides for legacy staff/manager dashboard selectors */
+html body #dashboard,
+html body #managerArea,
+html body #adminArea,
+html body #loginPanel{background:transparent!important;color:#f2f7ff!important}
+html body #dashboard>.panel,
+html body #dashboard .panel,
+html body #dashboard .section,
+html body #managerArea .panel,
+html body #managerArea .section,
+html body #managerArea .stat,
+html body #managerArea .table-wrap,
+html body #managerArea .empty,
+html body #adminArea .panel,
+html body #loginPanel.panel{
+ background:linear-gradient(145deg,#142440f2,#0b1426f7)!important;
+ color:#f2f7ff!important;border:1px solid #315078!important;
+ box-shadow:0 18px 55px #0008!important
+}
+html body #dashboard .top,
+html body #managerArea .top,
+html body #managerArea .section-head,
+html body #managerArea .nav{
+ background:linear-gradient(110deg,#0d1b30f5,#10172df5 62%,#171735f2)!important;
+ color:#f2f7ff!important;border-color:#315078!important
+}
+html body #dashboard :is(h1,h2,h3,h4,strong,b,label),
+html body #managerArea :is(h1,h2,h3,h4,strong,b,label,th),
+html body #adminArea :is(h1,h2,h3,h4,strong,b,label){color:#f2f7ff!important}
+html body #dashboard :is(p,small,.note,.muted),
+html body #managerArea :is(p,small,.note,.muted),
+html body #adminArea :is(p,small,.note,.muted){color:#a2b3cc!important}
+html body #dashboard :is(input,select,textarea),
+html body #managerArea :is(input,select,textarea),
+html body #adminArea :is(input,select,textarea){
+ background:#081326!important;color:#f2f7ff!important;border:1px solid #345477!important
+}
+html body #managerArea table th,
+html body #managerArea th{background:#172a46!important;color:#a9eaff!important}
+html body #managerArea table td,
+html body #managerArea td{background:#101b30!important;color:#e1eaff!important;border-color:#2b405e!important}
+html body #managerArea .nav button{background:#12233d!important;color:#c8eaff!important;border:1px solid #304d70!important}
+html body #managerArea .nav button.active{background:linear-gradient(110deg,#123b55,#292b58)!important;color:#8cecff!important;border-color:#52e5ff!important}
+html body #dashboard .message,
+html body #managerArea .message{background:#132640!important;color:#dcecff!important;border-color:#315078!important}
+html body #dashboard .message.error,
+html body #managerArea .message.error{background:#3a1726!important;color:#ffdce6!important}
+html body #dashboard .message.success,
+html body #managerArea .message.success{background:#10352f!important;color:#b8ffe8!important}
 </style>
 </body>
 </html>
