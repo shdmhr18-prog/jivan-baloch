@@ -84,10 +84,10 @@ console.log("PASS: public, Owner, staff and customer pages have unique static ID
 assert.ok(homepage.includes('class="skip-link" href="#mainContent"') &&
   homepage.includes('<main id="mainContent" tabindex="-1">'),
   "Public homepage must provide a keyboard skip link to the main content");
-assert.ok(homepage.includes('<nav id="mainNav" aria-label="ناوبری اصلی" aria-hidden="true">') &&
+assert.ok(homepage.includes('<nav id="mainNav" aria-label="ناوبری اصلی">') &&
   homepage.includes('aria-controls="mainNav"') &&
-  homepage.includes("nav.setAttribute('aria-hidden',String(!open))") &&
-  homepage.includes("$('#mainNav').setAttribute('aria-hidden','true')"),
+  homepage.includes("setAttribute('aria-expanded',String(open))") &&
+  !homepage.includes("aria-hidden"),
   "Mobile navigation must expose its controlled region and keep aria-hidden synchronized with its open state");
 assert.ok(sharedCss.includes(".skip-link:focus") &&
   sharedCss.includes("#menuBtn{min-width:44px;min-height:44px"),
