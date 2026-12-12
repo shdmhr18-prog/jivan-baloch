@@ -511,14 +511,14 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
      <div class="panel-head"><h2>ساخت پلن جدید</h2><span class="pill">بدون حذف اطلاعات قبلی</span></div>
      <form id="createPlanForm">
       <div class="form-grid">
-       <div><label class="field-label" for="newPlanTitle">نام پلن</label><input id="newPlanTitle" maxlength="100" placeholder="مثلاً پلن گیمینگ ۳۰ روزه" required></div>
-       <div><label class="field-label" for="newPlanDescription">توضیحات</label><input id="newPlanDescription" maxlength="500" placeholder="اختیاری"></div>
+       <div><label class="field-label" for="newPlanTitle">نام خودکار پلن</label><input id="newPlanTitle" maxlength="100" value="در حال ساخت نام خودکار..." readonly required><small>نام اختصاصی NEX PING PRO به‌ترتیب و بدون تکرار ساخته می‌شود.</small></div>
+       <div><label class="field-label" for="newPlanDescription">توضیحات خودکار</label><input id="newPlanDescription" maxlength="500" readonly><small>با تغییر حجم، مدت، دستگاه یا منطقه، توضیحات خودکار به‌روز می‌شود.</small></div>
        <div><label class="field-label" for="newPlanQuota">حجم (GB)</label><input id="newPlanQuota" type="number" min="0.1" max="100000" step="0.1" value="10" required></div>
        <div><label class="field-label" for="newPlanDuration">مدت (روز)</label><input id="newPlanDuration" type="number" min="1" max="3650" value="30" required></div>
        <div><label class="field-label" for="newPlanDevices">محدودیت دستگاه</label><input id="newPlanDevices" type="number" min="1" max="100" value="1" required></div>
        <div><label class="field-label">فناوری اتصال</label><div class="field-static">WireGuard · ثابت برای همه پلن‌ها</div></div>
        <div><label class="field-label" for="newPlanRegion">منطقه شبکه</label><select id="newPlanRegion"><option value="GLOBAL">جهانی</option><option value="TURKEY">ترکیه</option><option value="GERMANY">آلمان</option><option value="FRANCE">فرانسه</option><option value="NETHERLANDS">هلند</option><option value="FINLAND">فنلاند</option></select></div>
-       <div><label class="field-label" for="newPlanPrice">قیمت اصلی (تومان)</label><input id="newPlanPrice" type="number" min="0" max="1000000000" step="1000" required></div>
+       <div><label class="field-label" for="newPlanPrice">قیمت اصلی (تومان) · فقط این را خودت وارد کن</label><input id="newPlanPrice" type="number" min="1000" max="1000000000" step="1000" placeholder="قیمت را به تومان وارد کن" required></div>
        <div><label class="field-label" for="newPlanSort">ترتیب نمایش</label><input id="newPlanSort" type="number" min="0" max="100000" value="0"></div>
       </div>
       <div class="form-actions"><button class="btn" id="createPlanButton" type="submit">＋ ساخت و انتشار پلن</button></div>
@@ -1129,12 +1129,39 @@ async function refreshAll(){
  }
 }
 
+function updateAutoPlanDescription(){
+ const quota=Number($("newPlanQuota").value||10);
+ const duration=Number($("newPlanDuration").value||30);
+ const devices=Number($("newPlanDevices").value||1);
+ const regions={GLOBAL:"جهانی",TURKEY:"ترکیه",GERMANY:"آلمان",FRANCE:"فرانسه",NETHERLANDS:"هلند",FINLAND:"فنلاند"};
+ const region=regions[$("newPlanRegion").value]||"جهانی";
+ const quotaText=Number.isFinite(quota)?String(quota):"10";
+ $("newPlanDescription").value="پلن اختصاصی NEX PING با حجم "+quotaText+" گیگابایت، اعتبار "+duration+" روز، اتصال WireGuard، منطقه "+region+" و پشتیبانی از "+devices+" دستگاه.";
+}
+
+function setAutoPlanTitle(plans){
+ let highest=0;
+ for(const plan of plans){
+  const match=String(plan.title||"").match(/^NEX PING PRO (\\d+)$/i);
+  if(match)highest=Math.max(highest,Number(match[1])||0);
+ }
+ const next=String(highest+1).padStart(2,"0");
+ $("newPlanTitle").value="NEX PING PRO "+next;
+ updateAutoPlanDescription();
+}
+
+["newPlanQuota","newPlanDuration","newPlanDevices","newPlanRegion"].forEach(id=>{
+ $(id).addEventListener("input",updateAutoPlanDescription);
+ $(id).addEventListener("change",updateAutoPlanDescription);
+});
+
 async function loadPlans(){
  const area=$("plansArea");
  area.innerHTML='<div class="empty">در حال دریافت پلن‌ها...</div>';
  try{
   const data=await api("/owner/plans");
   const plans=data.plans||[];
+  setAutoPlanTitle(plans);
 
   if(!plans.length){
    area.innerHTML='<div class="empty">پلنی برای نمایش پیدا نشد.</div>';
@@ -1380,7 +1407,8 @@ $("createPlanForm").addEventListener("submit",async event=>{
    sort_order:Number($("newPlanSort").value||0)
   })});
   $("createPlanForm").reset();$("newPlanQuota").value="10";$("newPlanDuration").value="30";
-  $("newPlanDevices").value="1";$("newPlanSort").value="0";
+  $("newPlanDevices").value="1";$("newPlanRegion").value="GLOBAL";$("newPlanPrice").value="";$("newPlanSort").value="0";
+  updateAutoPlanDescription();
   toast("پلن جدید ساخته و در سایت منتشر شد.");notifyPublicSiteChange("catalog");await loadPlans();loadOverview().catch(()=>{});
  }catch(error){toast(error.message,false);}finally{button.disabled=false;}
 });
