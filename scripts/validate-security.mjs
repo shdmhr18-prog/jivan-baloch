@@ -1011,7 +1011,7 @@ for (const required of [
   "Sitemap: ",
   'url.origin + "/sitemap.xml',
   'path === "/sitemap.xml"',
-  "url.origin + '</loc>",
+  "url.origin + '/</loc>",
   'method === "HEAD"'
 ]) assert.ok(robotsRoute.includes(required), `Robots/sitemap SEO boundary missing: ${required}`);
 const previewSeo = section(
