@@ -3535,12 +3535,16 @@ export default {
             "INSERT INTO discount_customer_rules (discount_id, customer_id) VALUES (?, ?)"
           ).bind(id, customerId));
         }
-        statements.push(env.DB.prepare(
-          "INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)"
-        ).bind(timestamp, "OWNER", "DISCOUNT_CREATED", JSON.stringify({
+        const auditDetail = JSON.stringify({
           discountId: id, code, discountType, discountValue, appliesToAll,
           planCount: planIds.length, customerCount: customerIds.length
-        })));
+        });
+        statements.push(env.DB.prepare(
+          "INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)"
+        ).bind(timestamp, "OWNER", "DISCOUNT_CREATED", auditDetail));
+        statements.push(env.DB.prepare(
+          "INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','DISCOUNT_CREATED',?,?)"
+        ).bind(crypto.randomUUID(), auditDetail, timestamp));
         await env.DB.batch(statements);
         return json({ success: true, discount: { id, code, discount_type: discountType,
           discount_value: discountValue, min_order_minor: minOrder, max_discount_minor: maxDiscount,
@@ -3570,13 +3574,16 @@ export default {
           .bind(discountId).first();
         if (!existing) return json({ success: false, message: "کد تخفیف پیدا نشد" }, 404);
         const timestamp = now();
+        const auditDetail = JSON.stringify({
+          discountId, code: existing.code, oldStatus: existing.is_active, newStatus: active
+        });
         await env.DB.batch([
           env.DB.prepare("UPDATE discount_codes SET is_active=?, updated_at=? WHERE id=?")
             .bind(active, timestamp, discountId),
           env.DB.prepare("INSERT INTO audit (ts, actor, action, detail) VALUES (?, ?, ?, ?)")
-            .bind(timestamp, "OWNER", "DISCOUNT_STATUS_CHANGED", JSON.stringify({
-              discountId, code: existing.code, oldStatus: existing.is_active, newStatus: active
-            }))
+            .bind(timestamp, "OWNER", "DISCOUNT_STATUS_CHANGED", auditDetail),
+          env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) VALUES(?,'OWNER','OWNER','DISCOUNT_STATUS_CHANGED',?,?)")
+            .bind(crypto.randomUUID(), auditDetail, timestamp)
         ]);
         return json({ success: true, discount: { id: discountId, code: existing.code, is_active: active } });
       } catch (error) {
