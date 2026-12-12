@@ -720,7 +720,7 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
 
    <section id="tab-site" class="tab">
     <div class="heading"><div class="eyebrow">SITE COMMAND</div><h1>کنترل <span>سایت و اطلاع‌رسانی</span></h1><p>عنوان سایت، پیام بالای صفحه، بنر پیشنهاد ویژه و حالت تعمیرات را مدیریت کن.</p></div>
-    <div class="panel"><div class="panel-head"><div><h2>هویت و پیام‌های سایت</h2><span class="pill">ذخیره در دیتابیس</span></div><div class="actions"><button class="btn secondary" id="downloadSiteBackup" type="button">دانلود پشتیبان تنظیمات</button><button class="btn secondary" id="restoreSiteBackup" type="button">بازیابی تنظیمات از فایل</button><input id="siteBackupFile" type="file" accept="application/json,.json" hidden></div></div>
+    <div class="panel"><div class="panel-head"><div><h2>هویت و پیام‌های سایت</h2><span class="pill">ذخیره در دیتابیس</span></div><div class="actions"><button class="btn secondary" id="downloadSiteBackup" type="button">دانلود پشتیبان تنظیمات</button><button class="btn secondary" id="restoreSiteBackup" type="button">بازیابی تنظیمات از فایل</button><input id="siteBackupFile" type="file" accept="application/json,.json" aria-label="انتخاب فایل پشتیبان تنظیمات سایت" hidden></div></div>
      <p class="muted">نسخه پشتیبان شامل تنظیمات عمومی و فهرست پلن‌ها و قیمت‌های ثبت‌شده است؛ اطلاعات مشتریان، رمزها و نشست‌ها در آن قرار نمی‌گیرد. بازیابی فقط تنظیمات عمومی را برمی‌گرداند و قیمت پلن‌ها را تغییر نمی‌دهد.</p>
      <form id="siteSettingsForm"><div class="form-grid">
       <div><label class="field-label" for="siteTitle">عنوان مرورگر سایت</label><input id="siteTitle" maxlength="120"></div>
@@ -730,8 +730,8 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
       <div><label class="field-label" for="heroCtaText">متن دکمه اصلی</label><input id="heroCtaText" maxlength="80"></div>
       <div><label class="field-label" for="heroCtaLink">لینک دکمه اصلی</label><input id="heroCtaLink" maxlength="500" placeholder="#plans"></div>
       <div class="full"><label class="field-label" for="heroSecondaryText">متن دکمه ورود مشتری</label><input id="heroSecondaryText" maxlength="80"></div>
-      <div><label class="field-label"><input id="announcementEnabled" type="checkbox"> نمایش نوار اطلاعیه</label><input id="announcementText" maxlength="300" placeholder="متن اطلاعیه"></div>
-      <div><label class="field-label"><input id="promoEnabled" type="checkbox"> نمایش بنر پیشنهاد ویژه</label><input id="promoText" maxlength="300" placeholder="متن پیشنهاد ویژه"></div>
+      <div><label class="field-label"><input id="announcementEnabled" type="checkbox"> نمایش نوار اطلاعیه</label><input id="announcementText" aria-label="متن نوار اطلاعیه سایت" maxlength="300" placeholder="متن اطلاعیه"></div>
+      <div><label class="field-label"><input id="promoEnabled" type="checkbox"> نمایش بنر پیشنهاد ویژه</label><input id="promoText" aria-label="متن بنر پیشنهاد ویژه" maxlength="300" placeholder="متن پیشنهاد ویژه"></div>
       <div><label class="field-label" for="promoLink">لینک بنر</label><input id="promoLink" maxlength="500" placeholder="#plans"></div>
       <div class="full"><h3>مدیریت بخش‌های صفحه اصلی</h3><p class="muted">هر بخش را بدون تغییر کد در سایت روشن یا خاموش کن.</p>
        <div class="form-grid">
