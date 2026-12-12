@@ -522,6 +522,8 @@ const finance = section(
 for (const required of [
   "status='paid' AND paid_at IS NOT NULL",
   "status='pending'",
+  "status='failed'",
+  "failed_amount",
   "status='refunded'",
   "estimated_traffic_cost_minor",
   "orders_without_cost_rate",
@@ -540,6 +542,9 @@ assert.ok(finance.includes("COUNT(DISTINCT CASE WHEN paid_lines.cost_per_gb_mino
 
 const financeUi = ownerPage.slice(ownerPage.indexOf('id="tab-reports"'), ownerPage.indexOf("</section>", ownerPage.indexOf('id="tab-reports"')));
 for (const required of [
+  'id="financeFailed"',
+  'id="financeFailedCount"',
+  '$("financeFailed").textContent=toman(o.failed_amount)',
   "نه سود حسابداری نهایی",
   "تأیید تسویه بانکی",
   "هزینه‌های سرور، کارمزد و سایر مخارج جدا هستند"
