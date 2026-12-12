@@ -797,9 +797,10 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
       <div class="stat span-3"><span>سفارش‌های ناموفق</span><strong id="financeFailed">—</strong><small id="financeFailedCount">—</small></div>
       <div class="stat span-3"><span>مبلغ پرداخت‌شده ثبت‌شده</span><strong id="financeNet">—</strong><small>مبلغ سفارش‌های با وضعیت فعلی paid و زمان پرداخت ثبت‌شده</small></div>
       <div class="stat span-3"><span>هزینه‌های ثبت‌شده</span><strong id="financeExpenses">—</strong><small id="financeExpenseCount">—</small></div>
+      <div class="stat span-3"><span>از این مبلغ: هزینه ترافیک ثبت‌شده</span><strong id="financeTrafficRecorded">—</strong><small>برای جلوگیری از دوباره‌شماری، در مانده تعدیل‌شده دوباره کسر نمی‌شود</small></div>
       <div class="stat span-3"><span>مانده پس از هزینه‌های ثبت‌شده</span><strong id="financeProfit">—</strong><small>فروش دارای وضعیت paid منهای هزینه‌های ثبت‌شده؛ نه سود حسابداری نهایی</small></div>
       <div class="stat span-3"><span>هزینه ترافیک برآوردیِ دارای نرخ</span><strong id="financeTrafficCost">—</strong><small id="financeTrafficCoverage">—</small></div>
-      <div class="stat span-3"><span>مانده پس از هزینه‌ها و ترافیکِ قابل برآورد</span><strong id="financeAdjustedProfit">—</strong><small>برآورد ناقص در صورت نبود نرخ هزینه؛ نه سود حسابداری نهایی</small></div>
+      <div class="stat span-3"><span>مانده پس از هزینه‌های غیرترافیکی و ترافیک برآوردی</span><strong id="financeAdjustedProfit">—</strong><small>هزینه ترافیک ثبت‌شده در این عدد دوباره کسر نمی‌شود؛ در نبود نرخ تاریخی برآورد ناقص است</small></div>
      </div>
      <p class="muted" id="financeNote">این گزارش بر اساس داده‌های داخلی و به تومان است؛ تأیید تسویه بانکی یا بازگشت وجه از درگاه نیست. مبلغ سفارش پس از اعمال تخفیف ذخیره می‌شود و تخفیف فقط برای اطلاع جداگانه نمایش داده شده تا دوباره از فروش کسر نشود. بازه تاریخ بر اساس روز UTC است. سفارش‌های پرداخت‌شده بدون زمان پرداخت جداگانه علامت‌گذاری می‌شوند.</p>
     </div>
@@ -1881,13 +1882,14 @@ async function loadFinancialReport(){
   $("financeExpenseCount").textContent=number(data.expenses?.expense_count)+" هزینه ثبت‌شده";
   $("financeProfit").textContent=toman(r.operatingProfitBeforeUnrecordedCosts);
    $("financeTrafficCost").textContent=toman(r.knownTrafficCostMinor);
+    $("financeTrafficRecorded").textContent=toman(r.recordedTrafficExpensesMinor);
    $("financeTrafficCoverage").textContent=number(r.ordersWithoutCostRate)+" سفارش بدون نرخ تاریخی";
-   $("financeAdjustedProfit").textContent=toman(r.residualAfterRecordedExpensesAndKnownTrafficCost);
+   $("financeAdjustedProfit").textContent=toman(r.residualAfterNonTrafficExpensesAndKnownTrafficCost);
   const planRows=data.salesByPlan||[],customerRows=data.salesByCustomer||[];
   $("financePlanSales").innerHTML=planRows.length?'<table><thead><tr><th>پلن</th><th>فروش</th><th>حجم فروخته‌شده</th><th>درآمد</th><th>درآمد به‌ازای GB</th><th>هزینه ترافیک برآوردی</th><th>حاشیه پس از ترافیک</th></tr></thead><tbody>'+planRows.map(x=>{const gb=Number(x.quota_bytes_sold||0)/1073741824;const perGb=gb>0?Number(x.revenue_minor||0)/gb:null;const missing=Number(x.orders_without_cost_rate||0);const cost=Number(x.estimated_traffic_cost_minor||0);const margin=Number(x.cost_covered_revenue_minor||0)-cost;return '<tr><td>'+safe(x.plan_title||"پلن حذف‌شده")+'</td><td>'+number(x.units_sold)+' واحد / '+number(x.paid_orders)+' سفارش</td><td>'+(gb>0?gb.toLocaleString("fa-IR",{maximumFractionDigits:2})+" GB":"نامشخص")+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+(perGb===null?"—":toman(Math.round(perGb)))+'</td><td>'+toman(cost)+(missing?" (ناقص)":"")+'</td><td>'+(missing?"ناقص؛ "+number(missing)+" سفارش بدون نرخ":toman(margin))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه فروش پرداخت‌شده‌ای برای پلن‌ها ثبت نشده است.</div>';
   $("financeCustomerSales").innerHTML=customerRows.length?'<table><thead><tr><th>مشتری</th><th>سفارش پرداخت‌شده</th><th>درآمد</th><th>هزینه ترافیک برآوردی</th><th>حاشیه پس از ترافیک</th></tr></thead><tbody>'+customerRows.map(x=>{const missing=Number(x.orders_without_cost_rate||0);const cost=Number(x.estimated_traffic_cost_minor||0);const margin=Number(x.cost_covered_revenue_minor||0)-cost;return '<tr><td>'+safe(x.display_name||x.email||x.customer_id)+'</td><td>'+number(x.paid_orders)+'</td><td>'+toman(x.revenue_minor)+'</td><td>'+toman(cost)+(missing?" (ناقص)":"")+'</td><td>'+(missing?"ناقص؛ "+number(missing)+" سفارش بدون نرخ":toman(margin))+'</td></tr>';}).join("")+'</tbody></table>':'<div class="empty">در این بازه درآمد پرداخت‌شده‌ای برای مشتریان ثبت نشده است.</div>';
   const warning=Number(o.paid_missing_timestamp_orders||0);
-  $("financeNote").textContent=data.note+(warning?" هشدار: "+number(warning)+" سفارش وضعیت paid دارند اما زمان paid_at ندارند و در مبلغ پرداخت‌شده حساب نشده‌اند.":"");
+  $("financeNote").textContent=data.note+" هزینه ترافیک ثبت‌شده جدا نمایش داده می‌شود و برای جلوگیری از دوباره‌شماری، در مانده تعدیل‌شده با برآورد نرخ هر گیگابایت جمع نمی‌شود."+(warning?" هشدار: "+number(warning)+" سفارش وضعیت paid دارند اما زمان paid_at ندارند و در مبلغ پرداخت‌شده حساب نشده‌اند.":"");
  }catch(error){$("financeNote").textContent="خطا در دریافت گزارش مالی: "+error.message;toast(error.message,false);}
  finally{if(button)button.disabled=false;}
 }
