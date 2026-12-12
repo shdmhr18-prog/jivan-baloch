@@ -81,6 +81,20 @@ for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staf
 }
 console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
 
+assert.ok(homepage.includes('class="skip-link" href="#mainContent"') &&
+  homepage.includes('<main id="mainContent" tabindex="-1">'),
+  "Public homepage must provide a keyboard skip link to the main content");
+assert.ok(homepage.includes('<nav id="mainNav" aria-label="ناوبری اصلی" aria-hidden="true">') &&
+  homepage.includes('aria-controls="mainNav"') &&
+  homepage.includes("nav.setAttribute('aria-hidden',String(!open))") &&
+  homepage.includes("nav.setAttribute('aria-hidden','true')"),
+  "Mobile navigation must expose its controlled region and keep aria-hidden synchronized with its open state");
+assert.ok(sharedCss.includes(".skip-link:focus") &&
+  sharedCss.includes("#menuBtn{min-width:44px;min-height:44px"),
+  "Public-page keyboard skip link and mobile menu touch target must be styled");
+console.log("PASS: public homepage keyboard skip navigation and accessible mobile menu state");
+
+
 // Staff search and filter controls must expose accessible names to assistive technology.
 for (const controlId of ["orderSearch","orderStatus","customerSearch","ticketSearch","ticketStatus"]) {
   const tag = [...staffPage.matchAll(/<(input|select)[^>]*>/gi)]
