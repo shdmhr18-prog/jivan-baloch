@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute grouped-order migrations against disposable in-memory SQLite fixtures.
+"""Execute grouped-order and payment-state migrations against disposable in-memory SQLite fixtures.
 
 This is a local regression test only. It never connects to Cloudflare D1.
 """
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
 
-# Minimal disposable schema matching the columns used by migrations 0008–0012.
+# Minimal disposable schema matching the columns used by migrations 0008–0013.
 db.executescript("""
 CREATE TABLE customers (id TEXT PRIMARY KEY);
 CREATE TABLE orders (
@@ -152,4 +152,41 @@ must_allow(
     ("x3","c1","key-3","g1",'{"success":true}',104),
 )
 
-print("PASS: migrations 0008–0012 executed successfully against disposable in-memory SQLite fixtures")
+apply("0013_order_payment_state_integrity.sql")
+must_reject(
+    "migration 0013 rejects a paid order without paid_at",
+    "UPDATE orders SET paid_at=NULL WHERE id='o1'",
+)
+must_reject(
+    "migration 0013 rejects a pending order with paid_at",
+    "UPDATE orders SET status='pending', paid_at=200 WHERE id='o1'",
+)
+must_reject(
+    "migration 0013 rejects an illegal paid-to-cancelled transition",
+    "UPDATE orders SET status='cancelled' WHERE id='o1'",
+)
+must_reject(
+    "migration 0013 rejects changing an immutable settlement timestamp",
+    "UPDATE orders SET paid_at=201 WHERE id='o1'",
+)
+must_allow(
+    "migration 0013 permits the legal paid-to-refunded transition without rewriting paid_at",
+    "UPDATE orders SET status='refunded' WHERE id='o1'",
+)
+must_reject(
+    "migration 0013 rejects transitions out of refunded state",
+    "UPDATE orders SET status='paid' WHERE id='o1'",
+)
+must_reject(
+    "migration 0013 rejects inserting a paid order without paid_at",
+    "INSERT INTO orders(id,customer_id,plan_id,amount_minor,currency,created_at,status,paid_at) VALUES ('o-bad-paid','c1','p1',1000,'TOMAN',300,'paid',NULL)",
+)
+must_reject(
+    "migration 0013 rejects inserting a pending order with paid_at",
+    "INSERT INTO orders(id,customer_id,plan_id,amount_minor,currency,created_at,status,paid_at) VALUES ('o-bad-pending','c1','p1',1000,'TOMAN',300,'pending',300)",
+)
+must_allow(
+    "migration 0013 permits a valid pending order without paid_at",
+    "INSERT INTO orders(id,customer_id,plan_id,amount_minor,currency,created_at,status,paid_at) VALUES ('o-valid-pending','c1','p1',1000,'TOMAN',300,'pending',NULL)",
+)
+print("PASS: migrations 0008–0013 executed successfully against disposable in-memory SQLite fixtures")
