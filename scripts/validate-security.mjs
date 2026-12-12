@@ -1873,8 +1873,10 @@ console.log("PASS: staging runbook sequences migration 0011 after 0010 and prese
 
 // Password-hash iteration changes must preserve existing customer/staff/Owner access.
 const passwordHashing = section("async function passwordHash", "async function tokenHash");
-assert.ok(passwordHashing.includes("const PBKDF2_ITERATIONS = 100000"),
+assert.ok(source.includes("const PBKDF2_ITERATIONS = 100000"),
   "PBKDF2 iteration count must remain explicit and tested");
+assert.ok(source.includes("Raising it requires backward-compatible verification plus successful-login rehashing"),
+  "Password iteration upgrades must document backward-compatible rehashing");
 assert.ok(passwordHashing.includes("Number(parts[1]) !== PBKDF2_ITERATIONS"),
   "Stored PBKDF2 hashes must be checked against the active iteration policy");
 assert.ok(passwordHashing.includes("hash: \"SHA-256\""),
