@@ -870,6 +870,32 @@ const ownerPermissionUpdate = section(
 );
 assert.ok(ownerPermissionUpdate.includes("staff.role===\"ADMIN\" && item.key===\"staff.admins.manage\" && item.enabled"));
 assert.ok(ownerPermissionUpdate.includes("STAFF_PERMISSIONS_UPDATED"));
+const ownerRouteBoundary = section(
+  "// OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.",
+  "// OWNER SERVER REGISTRY"
+);
+assert.ok(ownerRouteBoundary.includes('path.startsWith("/api/owner/")'),
+  "Every Owner API endpoint must be covered by the prefix-wide route boundary");
+assert.ok(ownerRouteBoundary.indexOf("await ownerAuth(request, env)") <
+  ownerRouteBoundary.indexOf('if (path === "/api/owner/servers"'),
+  "Owner authentication must execute before any Owner endpoint handler");
+assert.ok(ownerRouteBoundary.includes('if (!session) return json({ success: false, message: "Owner login required" }, 401)'),
+  "Unauthenticated requests to every Owner API endpoint must fail closed");
+assert.ok(ownerAuthHelper.includes('getCookie(request, "jb_owner")') &&
+  !ownerAuthHelper.includes('getCookie(request, "jb_staff")'),
+  "Staff cookies must never authenticate as Owner");
+assert.ok(staffAuthHelper.includes('getCookie(request, "jb_staff")') &&
+  !staffAuthHelper.includes('getCookie(request, "jb_owner")'),
+  "Owner cookies must never authenticate as staff");
+const ownerStaffListRoute = section(
+  'if (path === "/api/owner/staff" && method === "GET")',
+  '// OWNER CREATES MANAGER'
+);
+assert.ok(ownerStaffListRoute.includes("FROM staff_accounts") &&
+  !ownerStaffListRoute.includes("staffAuth(request, env)"),
+  "Owner staff directory must rely on the earlier Owner-only prefix gate, not staff sessions");
+console.log("PASS: Owner and staff sessions are isolated; every Owner API route is protected before handler execution");
+
 console.log("PASS: Owner/Manager/Admin hierarchy and staff-management permissions are enforced server-side");
 
 const managerAdminListRoute = section(
