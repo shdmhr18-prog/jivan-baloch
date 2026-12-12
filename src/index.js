@@ -2075,7 +2075,22 @@ export default {
           env.DB.prepare(`
             UPDATE staff_accounts SET status=?,updated_at=?
             WHERE id=? AND role='ADMIN' AND manager_id=? AND status=?
-          `).bind(body.status,timestamp,adminId,staff.id,admin.status),
+              AND (? <> 'active' OR NOT EXISTS (
+                SELECT 1 FROM audit owner_block
+                WHERE owner_block.actor='OWNER'
+                  AND owner_block.action='STAFF_STATUS_CHANGED'
+                  AND json_extract(owner_block.detail,'$.staffId')=staff_accounts.id
+                  AND json_extract(owner_block.detail,'$.newStatus')='blocked'
+                  AND NOT EXISTS (
+                    SELECT 1 FROM audit owner_unblock
+                    WHERE owner_unblock.actor='OWNER'
+                      AND owner_unblock.action='STAFF_STATUS_CHANGED'
+                      AND json_extract(owner_unblock.detail,'$.staffId')=staff_accounts.id
+                      AND json_extract(owner_unblock.detail,'$.newStatus')='active'
+                      AND owner_unblock.id > owner_block.id
+                  )
+              ))
+          `).bind(body.status,timestamp,adminId,staff.id,admin.status,body.status),
           env.DB.prepare(`
             INSERT INTO audit(ts,actor,action,detail)
             SELECT ?,?,'ADMIN_STATUS_CHANGED',? WHERE changes()=1
