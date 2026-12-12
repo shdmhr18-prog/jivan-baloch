@@ -342,3 +342,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added regression assertions for the API normalization and the disabled Owner UI control. The save endpoint continues to reject any attempt to enable this permission for an Admin.
 - GitHub Actions run 49042554417 passed after the Worker change; run 49042564717 passed after the regression assertions. Both runs completed all eight validation stages, including Worker/Owner syntax, authorization/security assertions, disposable SQLite migration fixtures, and inline page-script validation.
 - No live Cloudflare runtime, real-browser, or D1 deployment test is claimed. No migration, Production resource, or `main` branch was changed.
+
+## Owner plan and server validation regression coverage — December 2026
+
+- Expanded the security regression script to check Owner-created plans use server-generated identity and title, WireGuard-only protocol, bounded duration/quota/device count, safe integer TOMAN price and quota bytes, and region/protocol compatibility with an assigned server.
+- Expanded server-edit checks to require same-origin protection, reject manual `online` status until provider verification, validate capacity bounds, preserve compatibility with every assigned plan, prevent capacity reductions below active subscriptions, and dual-audit changes.
+- The first CI run on the initial test edit exposed incorrect expected source fragments in the new assertions. Those assertions were corrected in the follow-up commit; CI run 49042725814 passed all eight validation stages on the corrected branch head.
+- These are source-level regression checks plus the existing disposable SQLite migration fixture; they are not live Cloudflare, production D1, seller-panel, payment-gateway, or real-browser tests. No Production resource or `main` branch was changed.
