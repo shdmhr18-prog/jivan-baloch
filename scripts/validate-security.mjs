@@ -402,17 +402,13 @@ for (const required of [
   "m.role = 'MANAGER'",
   "m.status = 'active'"
 ]) assert.ok(staffAuthHelper.includes(required), `Staff session must require a live account and active manager: missing ${required}`);
-for (const [label, helper] of [
-  ["Owner", "function ownerCookie(token, maxAge)"],
-  ["Staff", "function staffCookie(token, maxAge)"],
-  ["Customer", "function customerCookie(token, maxAge)"]
-]) {
-  const start = source.indexOf(helper);
-  assert.notEqual(start, -1, `${label} cookie helper missing`);
-  const cookie = source.slice(start, source.indexOf("\\n}", start) + 2);
-  for (const flag of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/", "Max-Age="])
-    assert.ok(cookie.includes(flag), `${label} session cookie missing ${flag}`);
-}
+const cookieContracts = [
+  ["Owner", "return `jb_owner=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`"],
+  ["Staff", "return `jb_staff=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`"],
+  ["Customer", "return `jb_customer=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`"]
+];
+for (const [label, contract] of cookieContracts)
+  assert.ok(source.includes(contract), `${label} session cookie must be HttpOnly, Secure, SameSite=Strict, path-scoped and expiring`);
 const ownerGatePosition = source.indexOf('const isOwnerRoute = path.startsWith("/api/owner/")');
 assert.ok(ownerGatePosition > source.indexOf('if (path === "/api/owner/login"'),
   "Owner login must remain outside the authenticated Owner API gate");
