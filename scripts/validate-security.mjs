@@ -1673,13 +1673,13 @@ assert.ok(!/\\b(?:private_key|public_key|encrypted_config|config_blob|subscripti
   "Customer subscription status must not return private keys, raw configs, subscription links, or QR payloads");
 assert.ok(!/\\b(?:INSERT|UPDATE|DELETE)\\s+(?:INTO\\s+)?(?:subscriptions|vpn_credentials)\\b/i.test(customerSubscriptions),
   "Customer subscription history must remain read-only");
-const ownerSubscriptions = section(
+const ownerSubscriptionReadRoute = section(
   'if (path === "/api/owner/subscriptions" && method === "GET")',
   '// OWNER FINANCIAL REPORT'
 );
-assert.ok(ownerSubscriptions.includes("read_only:true") && ownerSubscriptions.includes("FROM subscriptions s"),
+assert.ok(ownerSubscriptionReadRoute.includes("read_only:true") && ownerSubscriptionReadRoute.includes("FROM subscriptions s"),
   "Owner subscription inventory must explicitly remain read-only");
-assert.ok(!/\\b(?:INSERT|UPDATE|DELETE)\\s+(?:INTO\\s+)?(?:subscriptions|vpn_credentials)\\b/i.test(ownerSubscriptions),
+assert.ok(!/\\b(?:INSERT|UPDATE|DELETE)\\s+(?:INTO\\s+)?(?:subscriptions|vpn_credentials)\\b/i.test(ownerSubscriptionReadRoute),
   "Owner subscription inventory must not mutate subscriptions or credentials");
 
 assert.ok(customerPage.includes('s.connection_state==="ready"?"آماده اتصال"'),
