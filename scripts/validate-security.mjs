@@ -1363,7 +1363,12 @@ for (const required of [
   'Number.isSafeInteger(couponMaxDiscount)',
   'تنظیمات این کد تخفیف معتبر نیست',
   'BigInt(couponValue)',
-  'couponMaxDiscount !== null'
+  'couponMaxDiscount !== null',
+  'Number.isSafeInteger(couponStartsAt)',
+  'Number.isSafeInteger(couponExpiresAt)',
+  'couponExpiresAt <= couponStartsAt',
+  'couponStartsAt > timestamp',
+  'couponExpiresAt <= timestamp'
 ]) assert.ok(checkout.includes(required),
   `Checkout must fail closed on malformed persisted coupon configuration: missing ${required}`);
 
