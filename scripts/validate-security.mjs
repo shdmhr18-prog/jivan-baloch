@@ -7,6 +7,11 @@ const homepage = fs.readFileSync("index.html", "utf8");
 const ownerPage = fs.readFileSync("owner.html", "utf8");
 const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
+const robots = fs.readFileSync("robots.txt", "utf8");
+for (const path of ["/owner.html", "/staff.html", "/customer.html", "/access.html", "/api/", "/owner-servers.js"]) {
+  assert.ok(robots.includes("Disallow: " + path), "Search crawlers must be asked not to index private app surfaces: " + path);
+}
+console.log("PASS: crawler guidance excludes account panels and API routes from indexing");
 const gitignore = fs.readFileSync(".gitignore", "utf8");
 for (const pattern of [".dev.vars", ".dev.vars.*", ".env", ".env.*", ".wrangler/", "node_modules/"]) {
   assert.ok(gitignore.split(String.fromCharCode(10)).includes(pattern), "Repository must ignore local secret/tooling path " + pattern);
