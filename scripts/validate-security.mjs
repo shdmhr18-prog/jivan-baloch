@@ -964,6 +964,23 @@ assert.ok(staffPage.includes('JSON.stringify({currentPassword,newPassword,confir
   "Staff password form must send the exact fields required by the Worker endpoint");
 console.log("PASS: Manager/Admin password form matches its Worker endpoint; current session is preserved, other sessions are revoked, and changes are audited");
 
+const managerErrorBoundary = section(
+  '// MANAGER OPERATIONAL DASHBOARD',
+  '// OWNER-ONLY ROUTES'
+);
+for (const required of [
+  'const requestId = crypto.randomUUID()',
+  'requestId,',
+  'method,',
+  'path,',
+  'message: error?.message || String(error)',
+  'requestId'
+]) assert.ok(managerErrorBoundary.includes(required),
+  `Manager API failures must be traceable in server logs: missing ${required}`);
+assert.ok(staffPage.includes('data.requestId?'),
+  "Staff dashboard must display the safe Manager API error reference to help support trace failures");
+console.log("PASS: Manager API errors return a safe correlation ID and the staff panel displays it for log tracing");
+
 
 // Owner command-center navigation and list pagination must stay connected end-to-end.
 assert.ok(ownerPage.includes('tickets:"مدیریت تیکت‌های پشتیبانی"'));
