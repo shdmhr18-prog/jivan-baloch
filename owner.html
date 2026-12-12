@@ -832,7 +832,23 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
     </div>
     <div class="panel">
      <div class="panel-head"><h2>گزارش رویدادهای مدیریتی و امنیتی</h2><button class="btn secondary" id="reloadAudit">↻ به‌روزرسانی رویدادها</button></div>
+     <div class="form-grid" style="margin:14px 0">
+      <label>جست‌وجو در عامل، رویداد و جزئیات<input id="auditSearch" type="search" maxlength="120" placeholder="مثلاً تغییر قیمت یا ورود ناموفق"></label>
+      <label>منبع رویداد<select id="auditSource"><option value="all">همه رویدادها</option><option value="audit">عملیات مدیریتی</option><option value="security">رویدادهای امنیتی</option></select></label>
+      <label>از تاریخ<input id="auditFrom" type="date"></label>
+      <label>تا تاریخ<input id="auditTo" type="date"></label>
+     </div>
+     <div class="actions" style="margin:10px 0;gap:8px">
+      <button class="btn secondary" id="applyAuditFilters" type="button">اعمال فیلترها</button>
+      <button class="btn secondary" id="clearAuditFilters" type="button">پاک‌کردن فیلترها</button>
+      <span class="muted" id="auditCount">—</span>
+     </div>
      <div id="auditArea" class="table-wrap"><div class="empty">در حال دریافت گزارش‌ها...</div></div>
+     <div class="actions" style="justify-content:space-between;margin-top:12px">
+      <button class="btn secondary" id="auditPrev" type="button">صفحه قبل</button>
+      <span class="muted" id="auditPage">صفحه ۱</span>
+      <button class="btn secondary" id="auditNext" type="button">صفحه بعد</button>
+     </div>
     </div>
    </section>
   </div>
@@ -1850,38 +1866,30 @@ async function loadPerformance(){
  }catch(error){area.innerHTML='<div class="empty">'+safe(error.message)+'</div>';}
 }
 
-async function loadAudit(){
- const area=$("auditArea");
- area.innerHTML='<div class="empty">در حال دریافت گزارش‌ها...</div>';
-
+let auditOffset=0;
+const AUDIT_PAGE_SIZE=100;
+async function loadAudit(offset=auditOffset){
+ const area=$("auditArea"),button=$("reloadAudit");
+ if(button)button.disabled=true;
+ const q=$("auditSearch").value.trim(),source=$("auditSource").value,from=$("auditFrom").value,to=$("auditTo").value;
+ if(from&&to&&from>to){toast("تاریخ شروع گزارش نباید بعد از تاریخ پایان باشد.",false);if(button)button.disabled=false;return;}
+ area.innerHTML='<div class="empty">در حال دریافت رویدادها...</div>';
  try{
-  const data=await api("/owner/audit");
-  const logs=data.logs||[];
-
-  if(!logs.length){
-   area.innerHTML='<div class="empty">هنوز گزارشی ثبت نشده است.</div>';
-   return;
-  }
-
-  area.innerHTML=`
-  <table>
-   <thead>
-    <tr><th>زمان</th><th>عامل</th><th>رویداد</th><th>جزئیات</th></tr>
-   </thead>
-   <tbody>
-    ${logs.map(log=>`
-     <tr>
-      <td>${log.ts?safe(new Date(Number(log.ts)*1000).toLocaleString("fa-IR")):"—"}</td>
-      <td>${safe(log.actor)}</td>
-      <td>${safe(log.action)}</td>
-      <td>${safe(log.detail||"—")}</td>
-     </tr>
-    `).join("")}
-   </tbody>
-  </table>`;
- }catch(error){
-  area.innerHTML='<div class="empty">خطا در دریافت گزارش‌ها: '+safe(error.message)+'</div>';
- }
+  const params=new URLSearchParams({limit:String(AUDIT_PAGE_SIZE),offset:String(offset)});
+  if(q)params.set("q",q);if(source)params.set("source",source);if(from)params.set("from",from);if(to)params.set("to",to);
+  const data=await api("/owner/audit?"+params.toString());
+  const logs=data.logs||[],total=Number(data.total||0);
+  auditOffset=Number(data.offset||0);
+  $("auditCount").textContent=number(total)+" رویداد";
+  $("auditPage").textContent="صفحه "+number(Math.floor(auditOffset/AUDIT_PAGE_SIZE)+1);
+  $("auditPrev").disabled=auditOffset<=0;
+  $("auditNext").disabled=!data.hasMore;
+  if(!logs.length){area.innerHTML='<div class="empty">رویدادی با این فیلترها پیدا نشد.</div>';return;}
+  area.innerHTML='<table><thead><tr><th>زمان</th><th>منبع</th><th>عامل</th><th>رویداد</th><th>جزئیات</th></tr></thead><tbody>'+
+   logs.map(log=>'<tr><td>'+safe(log.ts?new Date(Number(log.ts)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+safe(log.source==="security"?"امنیتی":"مدیریتی")+'</td><td>'+safe(log.actor||"—")+'</td><td>'+safe(log.action||"—")+'</td><td>'+safe(log.detail||"—")+'</td></tr>').join("")+
+   '</tbody></table>';
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت گزارش‌ها: '+safe(error.message)+'</div>';}
+ finally{if(button)button.disabled=false;}
 }
 
 async function loadSecurityCenter(){
@@ -1989,6 +1997,12 @@ $("refreshAll").addEventListener("click",refreshAll);
 $("reloadPlans").addEventListener("click",loadPlans);
 $("reloadStaff").addEventListener("click",loadStaff);
 $("reloadAudit").addEventListener("click",loadAudit);
+$("applyAuditFilters").addEventListener("click",()=>loadAudit(0));
+$("clearAuditFilters").addEventListener("click",()=>{$("auditSearch").value="";$("auditSource").value="all";$("auditFrom").value="";$("auditTo").value="";loadAudit(0);});
+$("auditPrev").addEventListener("click",()=>loadAudit(Math.max(0,auditOffset-AUDIT_PAGE_SIZE)));
+$("auditNext").addEventListener("click",()=>loadAudit(auditOffset+AUDIT_PAGE_SIZE));
+$("auditSearch").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();loadAudit(0);}});
+
 $("reloadPerformance").addEventListener("click",loadPerformance);
 $("reloadFinance").addEventListener("click",loadFinancialReport);
 loadCostRates();
