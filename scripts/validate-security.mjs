@@ -345,6 +345,10 @@ for (const required of [
 }
 assert.match(source, /\.\.\.SECURITY_HEADERS/);
 assert.match(source, /return applySecurityHeaders\(assetResponse\)/);
+assert.match(source, /headers\\.get\\("Content-Type"\\)[\\s\\S]*?headers\\.set\\("Cache-Control", "no-store"\\)/,
+  "HTML application shells must not be cached after session or access changes");
+assert.match(source, /headers\\.set\\("Pragma", "no-cache"\\)/,
+  "HTML application shells must carry a no-cache compatibility directive");
 console.log("PASS: API and static asset responses include the browser security baseline");
 
 const mutatingApiRoutes = [...source.matchAll(/^\s{4}if\s*\(path[^\n]*method[^\n]*(?:POST|PUT|PATCH|DELETE)[^\n]*\)\s*\{/gm)];
