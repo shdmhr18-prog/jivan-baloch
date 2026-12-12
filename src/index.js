@@ -4372,6 +4372,16 @@ export default {
             .bind(timestamp, "OWNER", "PLAN_PRICE_RULE_UPDATED", JSON.stringify({
               planId, specialPrice: nextSpecial, autoDiscountPercent: nextPercent,
               startsAt: nextStarts, endsAt: nextEnds, isActive: nextActive
+            })),
+          env.DB.prepare(`INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'PLAN_PRICE_RULE_UPDATED', ?, ?
+            WHERE EXISTS (SELECT 1 FROM audit WHERE ts=? AND actor='OWNER' AND action='PLAN_PRICE_RULE_UPDATED' AND detail=?)`)
+            .bind(crypto.randomUUID(), JSON.stringify({
+              planId, specialPrice: nextSpecial, autoDiscountPercent: nextPercent,
+              startsAt: nextStarts, endsAt: nextEnds, isActive: nextActive
+            }), timestamp, timestamp, JSON.stringify({
+              planId, specialPrice: nextSpecial, autoDiscountPercent: nextPercent,
+              startsAt: nextStarts, endsAt: nextEnds, isActive: nextActive
             }))
         ]);
         return json({ success: true, pricing: {
@@ -4457,7 +4467,12 @@ export default {
           env.DB.prepare(`
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, 'OWNER', 'PLAN_CREATED', ? WHERE changes() = 1
-          `).bind(timestamp, detail)
+          `).bind(timestamp, detail),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'OWNER', 'PLAN_CREATED', ?, ?
+            WHERE EXISTS (SELECT 1 FROM audit WHERE ts=? AND actor='OWNER' AND action='PLAN_CREATED' AND detail=?)
+          `).bind(crypto.randomUUID(), detail, timestamp, timestamp, detail)
         ]);
         if (Number(results?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "ساخت پلن انجام نشد" }, 409);
@@ -4575,7 +4590,12 @@ export default {
           env.DB.prepare(`
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, 'OWNER', 'PLAN_UPDATED', ? WHERE changes() = 1
-          `).bind(timestamp, detail)
+          `).bind(timestamp, detail),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'OWNER', 'PLAN_UPDATED', ?, ?
+            WHERE EXISTS (SELECT 1 FROM audit WHERE ts=? AND actor='OWNER' AND action='PLAN_UPDATED' AND detail=?)
+          `).bind(crypto.randomUUID(), detail, timestamp, timestamp, detail)
         ]);
         if (Number(results?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "پلن تغییر نکرد؛ دوباره فهرست را تازه‌سازی کنید" }, 409);
