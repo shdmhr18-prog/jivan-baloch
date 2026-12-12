@@ -1417,6 +1417,29 @@ export default {
               )
             `).bind(groupId, customer.id, total, timestamp, customer.id, idempotencyKey, groupId);
         statements.push(groupInsert);
+        const checkoutAuditDetail = JSON.stringify({
+          groupId,
+          totalAmount: total,
+          currency: "TOMAN",
+          itemCount: items.length,
+          discountCode: appliedDiscount?.code || null
+        });
+        statements.push(env.DB.prepare(`
+          INSERT INTO audit (ts, actor, action, detail)
+          SELECT ?, ?, 'CUSTOMER_ORDER_CREATED', ?
+          WHERE EXISTS (
+            SELECT 1 FROM customer_order_groups
+            WHERE id=? AND customer_id=? AND status='pending'
+          )
+        `).bind(timestamp, `CUSTOMER:${customer.id}`, checkoutAuditDetail, groupId, customer.id));
+        statements.push(env.DB.prepare(`
+          INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+          SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_ORDER_CREATED', ?, ?
+          WHERE EXISTS (
+            SELECT 1 FROM customer_order_groups
+            WHERE id=? AND customer_id=? AND status='pending'
+          )
+        `).bind(crypto.randomUUID(), customer.id, checkoutAuditDetail, timestamp, groupId, customer.id));
 
         for (const item of items) {
           const orderId = crypto.randomUUID();
