@@ -631,6 +631,7 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
      </form>
      <p class="muted" id="ordersCount">—</p>
      <div id="ordersArea" class="table-wrap"><div class="empty">برای دریافت سفارش‌ها آماده است.</div></div>
+     <div id="orderDetailArea" class="panel" hidden style="margin-top:14px"></div>
      <div class="actions" style="justify-content:space-between;margin-top:12px">
       <button class="btn secondary" id="ordersPrev">صفحه قبل</button>
       <span class="muted" id="ordersPage">صفحه ۱</span>
@@ -1462,10 +1463,32 @@ async function loadOrders(offset=orderOffset){
   $("ordersNext").disabled=orderOffset+ORDER_PAGE_SIZE>=Number(data.total||0);
   if(!rows.length){area.innerHTML='<div class="empty">سفارشی با این فیلتر پیدا نشد.</div>';return;}
   area.innerHTML='<table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>زمان ثبت</th><th>زمان پرداخت</th><th>عملیات</th></tr></thead><tbody>'+
-   rows.map(o=>'<tr><td>'+safe(o.id)+'</td><td>'+safe(o.email||o.customer_id)+'</td><td>'+safe(o.plan_title||o.plan_id)+'</td><td>'+toman(o.amount_minor)+'</td><td>'+safe(o.status)+'</td><td>'+ (o.created_at?new Date(Number(o.created_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.paid_at?new Date(Number(o.paid_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.status==="pending"&&!o.paid_at?'<button class="btn danger" data-cancel-order="'+safe(o.id)+'">لغو سفارش</button>':'—')+'</td></tr>').join("")+
+   rows.map(o=>'<tr><td>'+safe(o.id)+'</td><td>'+safe(o.email||o.customer_id)+'</td><td>'+safe(o.plan_title||o.plan_id)+'</td><td>'+toman(o.amount_minor)+'</td><td>'+safe(o.status)+'</td><td>'+ (o.created_at?new Date(Number(o.created_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+(o.paid_at?new Date(Number(o.paid_at)*1000).toLocaleString("fa-IR"):"—")+'</td><td>'+('<button class="btn secondary" data-order-detail="'+safe(o.id)+'">جزئیات</button> ')+(o.status==="pending"&&!o.paid_at?'<button class="btn danger" data-cancel-order="'+safe(o.id)+'">لغو سفارش</button>':'')+'</td></tr>').join("")+
    '</tbody></table>';
   area.querySelectorAll("[data-cancel-order]").forEach(b=>b.addEventListener("click",()=>cancelOwnerOrder(b.dataset.cancelOrder)));
+  area.querySelectorAll("[data-order-detail]").forEach(b=>b.addEventListener("click",()=>loadOrderDetail(b.dataset.orderDetail)));
  }catch(error){area.innerHTML='<div class="empty">خطا در دریافت سفارش‌ها: '+safe(error.message)+'</div>';}
+}
+async function loadOrderDetail(id){
+ const area=$("orderDetailArea");
+ area.hidden=false;
+ area.innerHTML='<div class="empty">در حال دریافت جزئیات سفارش...</div>';
+ try{
+  const data=await api("/owner/orders/"+encodeURIComponent(id));
+  const order=data.order||{};
+  const stamp=value=>value?new Date(Number(value)*1000).toLocaleString("fa-IR"):"—";
+  const items=(data.items||[]).map(item=>'<tr><td>'+safe(item.plan_title)+'</td><td>'+number(item.quantity)+'</td><td>'+toman(item.unit_price)+'</td><td>'+toman(item.line_total)+'</td></tr>').join("");
+  const payments=(data.payment_events||[]).map(event=>'<tr><td>'+safe(event.provider)+'</td><td>'+safe(event.status)+'</td><td>'+toman(event.amount_minor)+'</td><td>'+stamp(event.received_at)+'</td><td>'+stamp(event.verified_at)+'</td></tr>').join("");
+  const history=(data.history||[]).map(event=>'<tr><td>'+safe(event.action)+'</td><td>'+safe(event.actor)+'</td><td>'+stamp(event.ts)+'</td></tr>').join("");
+  area.innerHTML='<div class="panel-head"><h2>جزئیات سفارش '+safe(order.id)+'</h2><button class="btn secondary" id="closeOrderDetail">بستن</button></div>'+
+   '<div class="form-grid"><div><b>مشتری:</b> '+safe(order.email||order.customer_id)+'</div><div><b>پلن:</b> '+safe(order.plan_title||order.plan_id)+'</div><div><b>مبلغ:</b> '+toman(order.amount_minor)+' '+safe(order.currency)+'</div><div><b>وضعیت:</b> '+safe(order.status)+'</div><div><b>ثبت:</b> '+stamp(order.created_at)+'</div><div><b>پرداخت:</b> '+stamp(order.paid_at)+'</div></div>'+
+   (data.group?'<h3>گروه خرید</h3><p>شناسه: '+safe(data.group.id)+' · وضعیت: '+safe(data.group.status)+' · جمع کل: '+toman(data.group.total_amount)+' '+safe(data.group.currency)+'</p>':'')+
+   (items?'<h3>اقلام گروه</h3><div class="table-wrap"><table><thead><tr><th>پلن</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead><tbody>'+items+'</tbody></table></div>':'')+
+   '<h3>رویدادهای پرداخت ثبت‌شده</h3>'+(payments?'<div class="table-wrap"><table><thead><tr><th>درگاه</th><th>وضعیت رویداد</th><th>مبلغ</th><th>دریافت</th><th>تأیید</th></tr></thead><tbody>'+payments+'</tbody></table></div>':'<p class="muted">رویداد پرداختی ثبت نشده است.</p>')+
+   '<h3>سوابق لغو ثبت‌شده</h3>'+(history?'<div class="table-wrap"><table><thead><tr><th>رویداد</th><th>عامل</th><th>زمان</th></tr></thead><tbody>'+history+'</tbody></table></div>':'<p class="muted">سابقه لغوی برای این سفارش ثبت نشده است.</p>')+
+   '<p class="muted">نمایش این اطلاعات فقط خواندنی است؛ وضعیت پرداخت یا بازپرداخت از این بخش تغییر نمی‌کند.</p>';
+  $("closeOrderDetail").addEventListener("click",()=>{area.hidden=true;area.innerHTML="";});
+ }catch(error){area.innerHTML='<div class="empty">خطا در دریافت جزئیات: '+safe(error.message)+'</div>';}
 }
 async function cancelOwnerOrder(id){
  if(!confirm("این سفارش لغو شود؟ اگر متعلق به خرید چندپلنی باشد، تمام اقلام پرداخت‌نشده همان گروه نیز لغو خواهند شد. این عملیات قابل برگشت خودکار نیست."))return;
