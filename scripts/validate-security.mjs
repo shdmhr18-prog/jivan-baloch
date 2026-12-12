@@ -1776,3 +1776,23 @@ for (const required of [
 assert.ok(!/DELETE\s+FROM\s+(?:orders|customer_order_groups|customers)/i.test(groupedOrderParentMigration),
   "Grouped-order parent integrity migration must block unsafe deletion, not erase historical records");
 console.log("PASS: grouped-order parent rows cannot be rebound or deleted while historical child/idempotency references exist");
+
+
+// Staging migration runbook must preserve strict environment isolation and order.
+const migrationRunbook = fs.readFileSync("docs/STAGING-MIGRATION-0008-0010.md", "utf8");
+for (const required of [
+  "nex-ping-staging",
+  "Do not rerun",
+  "migrations/0008_customer_checkout_idempotency.sql",
+  "migrations/0009_grouped_order_integrity.sql",
+  "migrations/0010_grouped_order_parent_integrity.sql",
+  "Both queries must return **zero rows**",
+  "Production remains untouched",
+  "does not execute SQL against Cloudflare D1"
+]) assert.ok(migrationRunbook.includes(required),
+  `Staging migration runbook is missing a safety requirement: ${required}`);
+assert.ok(migrationRunbook.indexOf("## 2. Apply migration 0008") < migrationRunbook.indexOf("## 3. Run migration 0009 preflight queries") &&
+  migrationRunbook.indexOf("## 3. Run migration 0009 preflight queries") < migrationRunbook.indexOf("## 4. Apply migration 0009") &&
+  migrationRunbook.indexOf("## 4. Apply migration 0009") < migrationRunbook.indexOf("## 5. Apply migration 0010"),
+  "Staging migration runbook must enforce 0008 → 0009 preflight/application → 0010 order");
+console.log("PASS: staging migration runbook enforces database isolation, preflight and forward-only migration order");
