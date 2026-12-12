@@ -1087,6 +1087,75 @@ assert.ok(customerPage.includes('data.wallet?.balance_minor'));
 console.log("PASS: customer wallet balance and history are sourced from the immutable ledger; no fake recharge is exposed");
 
 
+// Owner financial reporting must distinguish actual paid orders from pending/failed/cancelled
+// records, keep refund status explicitly unverified, and calculate historical costs using
+// the rate effective on each payment date.
+const ownerRouteGate = section(
+  "// OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.",
+  "// OWNER SERVER REGISTRY"
+);
+assert.ok(ownerRouteGate.includes('path.startsWith("/api/owner/")'));
+assert.ok(ownerRouteGate.includes("ownerAuth(request, env)"));
+const financeRoute = section(
+  "// OWNER FINANCIAL REPORT:",
+  "// OWNER COST-RATE HISTORY:"
+);
+for (const required of [
+  "status='paid' AND paid_at IS NOT NULL",
+  "status='pending'",
+  "status='cancelled'",
+  "status='failed'",
+  "status='refunded'",
+  "paid_missing_timestamp_orders",
+  "paid_at>=?",
+  "created_at>=?",
+  "owner_expenses",
+  "deleted_at IS NULL",
+  "discount_redemptions",
+  "r.effective_from<=o.paid_at",
+  "ORDER BY r.effective_from DESC LIMIT 1",
+  "estimated_traffic_cost_minor",
+  "orders_without_cost_rate",
+  "paymentProviderSettlementVerified: false",
+  'refundEvidence: "order_status_only"'
+]) assert.ok(financeRoute.includes(required),
+  `Owner financial report accounting safeguard missing: ${required}`);
+
+const costRateRoutes = section(
+  "// OWNER COST-RATE HISTORY:",
+  "// OWNER EXPENSE LEDGER:"
+);
+for (const required of [
+  "cost_per_gb_minor",
+  "effective_from INTEGER NOT NULL UNIQUE",
+  "Number.isSafeInteger(amount)",
+  "effective_date",
+  "COST_RATE_CREATED"
+]) assert.ok(costRateRoutes.includes(required),
+  `Historical cost-rate validation/audit missing: ${required}`);
+
+const expenseRoutes = section(
+  "// OWNER EXPENSE LEDGER:",
+  "// OWNER SUPPORT TICKET COMMAND CENTER"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "amount_minor INTEGER NOT NULL CHECK(amount_minor > 0)",
+  "amount>9000000000000",
+  "expense_date",
+  "EXPENSE_CREATED",
+  "EXPENSE_UPDATED",
+  "EXPENSE_ARCHIVED",
+  "deleted_at IS NULL",
+  "await env.DB.batch(statements)"
+]) assert.ok(expenseRoutes.includes(required),
+  `Owner expense ledger validation/audit missing: ${required}`);
+assert.ok(expenseRoutes.includes("deleted_at=?"),
+  "Expense removal must archive records instead of permanently deleting financial history");
+console.log("PASS: Owner finance report, historical cost rates and expense ledger preserve paid-only revenue, dated costs, owner-only access, validation and audit history");
+
+
+
 // Regression contract for the five requested operational areas.
 const publicCatalog = section(
   'if (path === "/api/plans" && method === "GET")',
