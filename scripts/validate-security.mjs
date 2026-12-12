@@ -1411,6 +1411,10 @@ assert.ok(managerTicketReply.includes('t.id=? AND t.status=\'open\''),
   "Manager replies must only be inserted while the ticket is open");
 assert.ok(managerTicketReply.includes('a.customer_id=t.customer_id AND ${assignmentPredicate}'),
   "Manager replies must re-check assignment ownership inside the write query");
+assert.ok(managerTicketReply.includes('loginLimitAccountKey(staff.id, "STAFF_TICKET_REPLY")') &&
+  managerTicketReply.includes("reserveLoginAttempt(env, staffReplyRateKey, now(), 60)") &&
+  managerTicketReply.includes("}, 429)"),
+  "Manager/Admin ticket replies must be rate-limited per staff account");
 const managerTicketStatus = section(
   '// Close or reopen ticket',
   '// Reports'
