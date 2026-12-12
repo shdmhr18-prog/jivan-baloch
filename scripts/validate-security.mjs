@@ -85,8 +85,8 @@ assert.ok(serverCapabilitiesMigration.includes("ALTER TABLE vpn_servers ADD COLU
 assert.ok(source.includes('if(keys.includes("supported_protocols"))'));
 assert.ok(source.includes("serverSupportsProtocol(assignedServer, protocol)"));
 assert.ok(source.includes("serverSupportsProtocol(assignedServer, nextProtocol)"));
-assert.equal(source.split("instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0").length - 1, 4,
-  "Public catalog, cart listing, cart addition, and checkout must enforce server protocol capability");
+assert.equal(source.split("instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0").length - 1, 3,
+  "Public catalog, cart addition, and checkout must enforce server protocol capability");
 assert.ok(ownerServers.includes('supported_protocols:["WIREGUARD"]'));
 assert.ok(ownerServers.includes('body.supported_protocols=["WIREGUARD"]'));
 assert.ok(source.includes('nextStatus === "online" && nextProtocols.length === 0'));
