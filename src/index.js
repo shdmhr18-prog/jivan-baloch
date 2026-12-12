@@ -939,19 +939,26 @@ export default {
         await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS wallet_transactions_no_delete
           BEFORE DELETE ON wallet_transactions
           BEGIN SELECT RAISE(ABORT, 'wallet ledger is append-only'); END`).run();
-        const [balance, rows] = await Promise.all([
+        const [balance, rows, count] = await Promise.all([
           env.DB.prepare(`SELECT COALESCE(SUM(amount_minor),0) AS balance_minor
             FROM wallet_transactions WHERE customer_id=? AND currency='TOMAN' AND status='posted'`).bind(customer.id).first(),
           env.DB.prepare(`SELECT id, amount_minor, currency, transaction_type, description, created_at
-            FROM wallet_transactions WHERE customer_id=? AND status='posted'
-            ORDER BY created_at DESC, id DESC LIMIT 50`).bind(customer.id).all()
+            FROM wallet_transactions WHERE customer_id=? AND currency='TOMAN' AND status='posted'
+            ORDER BY created_at DESC, id DESC LIMIT 50`).bind(customer.id).all(),
+          env.DB.prepare(`SELECT COUNT(*) AS total
+            FROM wallet_transactions WHERE customer_id=? AND currency='TOMAN' AND status='posted'`).bind(customer.id).first()
         ]);
         return json({
           success: true,
-          wallet: { balance_minor: Number(balance?.balance_minor || 0), currency: "TOMAN", transaction_count: (rows.results || []).length },
+          wallet: {
+            balance_minor: Number(balance?.balance_minor || 0),
+            currency: "TOMAN",
+            transaction_count: Number(count?.total || 0),
+            transactions_returned: (rows.results || []).length
+          },
           transactions: rows.results || [],
           note: "موجودی فقط از تراکنش‌های ثبت‌شده دفترکل محاسبه می‌شود؛ تا اتصال درگاه یا ثبت اعتبار مجاز، موجودی قابل شارژ نیست."
-        });
+        }, 200, { "Cache-Control": "no-store" });
       } catch (error) {
         console.error("Customer wallet:", error);
         return json({ success: false, message: "اطلاعات کیف پول دریافت نشد" }, 500);
