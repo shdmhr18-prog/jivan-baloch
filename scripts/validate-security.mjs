@@ -520,6 +520,9 @@ const managerPermissionRouter = managerRoute.slice(
   managerRoute.indexOf("const isManagerTicketPath"),
   managerRoute.indexOf("// Overview")
 );
+assert.ok(managerRoute.includes('a.manager_id=?') &&
+  managerRoute.includes("a.admin_id=? AND a.manager_id=(SELECT manager_id FROM staff_accounts WHERE id=a.admin_id AND role='ADMIN')"),
+  "Admin customer scope must enforce both its Admin ID and its current Manager relationship");
 for (const required of [
   'path === "/api/manager/overview" && method === "GET" ? "dashboard.view"',
   'path === "/api/manager/orders" && method === "GET" ? "orders.view"',
@@ -1294,7 +1297,7 @@ const managerTicketDetailWithMessages = section(
   '// Manager replies to ticket'
 );
 assert.ok(managerTicketDetailWithMessages.includes('FROM support_messages') &&
-  managerTicketDetailWithMessages.includes('a.${assignmentScope}=?') &&
+  managerTicketDetailWithMessages.includes('${assignmentPredicate}') &&
   managerTicketDetailWithMessages.includes('const stillAssigned') &&
   managerTicketDetailWithMessages.includes('if (!stillAssigned)'),
   "Manager ticket detail must re-check live assignment for conversation messages and before returning the response");
@@ -1304,13 +1307,13 @@ const managerTicketReply = section(
 );
 assert.ok(managerTicketReply.includes('t.id=? AND t.status=\'open\''),
   "Manager replies must only be inserted while the ticket is open");
-assert.ok(managerTicketReply.includes('a.customer_id=t.customer_id AND a.${assignmentScope}=?'),
+assert.ok(managerTicketReply.includes('a.customer_id=t.customer_id AND ${assignmentPredicate}'),
   "Manager replies must re-check assignment ownership inside the write query");
 const managerTicketStatus = section(
   '// Close or reopen ticket',
   '// Reports'
 );
-assert.ok(managerTicketStatus.includes('a.customer_id=support_tickets.customer_id AND a.${assignmentScope}=?'),
+assert.ok(managerTicketStatus.includes('a.customer_id=support_tickets.customer_id AND ${assignmentPredicate}'),
   "Manager ticket status changes must be scoped to assigned customers");
 assert.ok(managerTicketStatus.includes("TICKET_STATUS_CHANGED"),
   "Manager ticket status changes must be audited");
