@@ -1118,7 +1118,7 @@ assert.ok(checkout.includes("WHERE id=? AND customer_id=? AND plan_id=?") &&
   checkout.includes("EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"),
   "Checkout must clear only unchanged snapshot cart rows and only after the server-side order group exists");
 
-const groupedSnapshotQuotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
+const quotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
 assert.ok(quotaMigration.includes("ADD COLUMN quota_bytes INTEGER NOT NULL DEFAULT 0"), "Order-line quota snapshot migration is missing");
 assert.ok(quotaMigration.includes("UPDATE customer_order_group_items"), "Legacy order-line quota backfill is missing");
 assert.ok(checkout.includes("p.quota_bytes"), "Checkout must read the purchased plan quota");
@@ -1888,7 +1888,7 @@ console.log("PASS: password hash format and iteration compatibility policy are e
 
 // Migration 0011 trigger targets must exist in the staging schema history.
 const groupedSnapshotBaseSchema = fs.readFileSync("migrations/0001_staging_schema.sql", "utf8");
-const quotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
+const schemaGuardQuotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
 const groupedSnapshotIdempotencyMigration = fs.readFileSync("migrations/0008_customer_checkout_idempotency.sql", "utf8");
 function tableDefinition(sql, table) {
   const match = sql.match(new RegExp("CREATE TABLE(?: IF NOT EXISTS)? " + table + " \\(([\\s\\S]*?)\\);", "i"));
@@ -1903,11 +1903,11 @@ function assertColumns(definition, table, columns) {
 }
 assertColumns(tableDefinition(groupedSnapshotBaseSchema, "orders"), "orders",
   ["id", "customer_id", "plan_id", "amount_minor", "currency", "created_at"]);
-assertColumns(tableDefinition(baseSchema, "customer_order_groups"), "customer_order_groups",
+assertColumns(tableDefinition(groupedSnapshotBaseSchema, "customer_order_groups"), "customer_order_groups",
   ["id", "customer_id", "total_amount", "currency", "created_at"]);
 assertColumns(tableDefinition(baseSchema, "customer_order_group_items"), "customer_order_group_items",
   ["id", "group_id", "order_id", "plan_id", "plan_title", "quantity", "unit_price", "line_total"]);
-assert.match(groupedSnapshotQuotaMigration, /ALTER TABLE customer_order_group_items\\s+ADD COLUMN quota_bytes\\s+INTEGER/i,
+assert.match(schemaGuardQuotaMigration, /ALTER TABLE customer_order_group_items\\s+ADD COLUMN quota_bytes\\s+INTEGER/i,
   "Grouped-order quota snapshot must be added by migration 0004");
 assertColumns(tableDefinition(groupedSnapshotIdempotencyMigration, "customer_checkout_idempotency"),
   "customer_checkout_idempotency",
