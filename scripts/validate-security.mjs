@@ -1332,8 +1332,10 @@ for (const required of [
   'safePublicHref(settings.promo_link,"#plans")',
   'safePublicHref(settings.hero_cta_link,cta.getAttribute("href")||"#plans")'
 ]) assert.ok(publicHrefGuard.includes(required), `Public owner-managed links must reject unsafe URL schemes and credentials: missing ${required}`);
-const publicHrefFunction = homepage.match(/function safePublicHref\\(value,fallback="#plans"\\)\\s*\\{[\\s\\S]*?\\n\\}/)?.[0];
-assert.ok(publicHrefFunction, "Public homepage must define its URL validation helper");
+const publicHrefStart = homepage.indexOf("function safePublicHref(");
+const publicHrefEnd = homepage.indexOf("\\n}", publicHrefStart);
+assert.ok(publicHrefStart >= 0 && publicHrefEnd > publicHrefStart, "Public homepage must define its URL validation helper");
+const publicHrefFunction = homepage.slice(publicHrefStart, publicHrefEnd + 2);
 const checkPublicHref = vm.runInNewContext(
   publicHrefFunction + "; safePublicHref",
   { URL, window: { location: { origin: "https://nexping.example" } } }
