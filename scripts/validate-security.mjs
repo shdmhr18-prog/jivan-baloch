@@ -2721,3 +2721,92 @@ assert.ok(customerPortalHtml.includes("nex-ping-dark-portal-final") &&
   customerPortalHtml.includes("color-scheme:dark"),
   "Customer portal must keep its final dark gaming theme override");
 console.log("PASS: customer portal keeps the unified dark gaming theme and excludes the retired light palette");
+
+// Customer history, wallet, and account-management regression guards.
+const customerOrderHistoryRoute = section(
+  'if (path === "/api/customer/orders" && method === "GET")',
+  "// CUSTOMER SUBSCRIPTIONS"
+);
+for (const required of [
+  "customerAuth(request, env)",
+  "WHERE g.customer_id = ?",
+  "ORDER BY g.created_at DESC",
+  "LIMIT 100",
+  "paid_at IS NOT NULL",
+  "paid_at IS NULL",
+  '"Cache-Control": "no-store"'
+]) assert.ok(customerOrderHistoryRoute.includes(required),
+  `Customer order history must be private, bounded, customer-scoped, and distinguish verified payment: missing ${required}`);
+
+const customerWalletRoute = section(
+  'if (path === "/api/customer/wallet" && method === "GET")',
+  "// CUSTOMER CART"
+);
+for (const required of [
+  "customerAuth(request, env)",
+  "WHERE customer_id=? AND currency='TOMAN' AND status='posted'",
+  "SUM(amount_minor)",
+  "ORDER BY created_at DESC, id DESC LIMIT 50",
+  "wallet_transactions_no_update",
+  "wallet_transactions_no_delete",
+  "wallet_transactions_amount_sign",
+  '"Cache-Control": "no-store"'
+]) assert.ok(customerWalletRoute.includes(required),
+  `Customer wallet must be a private read-only append-only ledger: missing ${required}`);
+assert.ok(!/INSERT\\s+INTO\\s+wallet_transactions/i.test(customerWalletRoute) &&
+  !/UPDATE\\s+wallet_transactions/i.test(customerWalletRoute) &&
+  !/DELETE\\s+FROM\\s+wallet_transactions/i.test(customerWalletRoute),
+  "Customer wallet read endpoint must not mutate the ledger");
+
+const customerProfileUpdateRoute = section(
+  'if (path === "/api/customer/me" && method === "PATCH")',
+  "// CUSTOMER SUPPORT TICKETS"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "customerAuth(request, env)",
+  "typeof body.display_name !== \"string\"",
+  "displayName.length > 80",
+  "WHERE id=? AND status='active'",
+  "token_hash=? AND expires_at>? AND revoked=0",
+  "env.DB.batch",
+  "CUSTOMER_PROFILE_UPDATED",
+  "INSERT INTO security_events"
+]) assert.ok(customerProfileUpdateRoute.includes(required),
+  `Customer profile update must validate input, bind to the active cookie session, and audit atomically: missing ${required}`);
+
+const customerPasswordChangeRoute = section(
+  'if (path === "/api/customer/change-password" && method === "POST")',
+  "// CUSTOMER LOGOUT"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "customerAuth(request, env)",
+  "verifyPassword(currentPassword, account.password_hash)",
+  "validPassword(newPassword)",
+  "newPassword !== confirmPassword",
+  "password_hash=? AND status='active'",
+  "UPDATE customer_sessions SET revoked=1",
+  "token_hash<>?",
+  "CUSTOMER_PASSWORD_CHANGED",
+  "INSERT INTO security_events",
+  "env.DB.batch"
+]) assert.ok(customerPasswordChangeRoute.includes(required),
+  `Customer password change must verify the current password, retain the active session, revoke others and audit: missing ${required}`);
+
+for (const required of [
+  'id="customerOrderDetail"',
+  'id="customerOrderDetailBody"',
+  'id="closeCustomerOrderDetail"',
+  'id="customerWallet"',
+  'id="customerPasswordForm"',
+  'id="customerCurrentPassword"',
+  'id="customerNewPassword"',
+  'id="customerConfirmPassword"',
+  "درگاه آنلاین هنوز متصل نشده است",
+  "فقط وضعیت پرداخت تأییدشده توسط درگاه معتبر"
+]) assert.ok(customerPage.includes(required),
+  `Customer portal must expose clear order/payment/account controls: missing ${required}`);
+assert.ok(customerPage.includes('data.payment_configured') || customerPage.includes("درگاه پرداخت آنلاین هنوز متصل نیست"),
+  "Customer portal must clearly disclose that wallet funding is unavailable without a gateway");
+console.log("PASS: customer order history, wallet ledger, profile/password controls, and payment disclosures are guarded");
