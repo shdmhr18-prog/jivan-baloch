@@ -255,3 +255,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Regression tests verify the generated Owner plan controls carry the expected accessible names.
 - CI run **49033276794** passed for the discount dual-audit change; CI run **49033338870** passed for the dynamic plan-editor accessibility change. Both runs include Worker and Owner JavaScript syntax checks, security/authorization assertions, disposable SQLite migration fixtures, and inline-script validation.
 - These remain automated source/fixture checks, not live Cloudflare runtime or real-browser acceptance tests.
+
+## Request-body limits, idempotent discount status, and customer-facing plan accessibility — December 2026
+
+- Added executable regression coverage for the Worker JSON reader: valid payloads under the byte limit parse successfully; oversized streamed bodies and malformed JSON are rejected without an uncaught exception.
+- Discount activation/deactivation now updates only when the stored state differs from the requested state. Audit and security-event rows are inserted only when the database confirms a real state transition, preventing duplicate audit noise and stale transition records under repeated/concurrent requests.
+- The public plan list now exposes a polite live region and updates `aria-busy` during fetch, successful render, and failure, so assistive technology receives the correct loading state.
+- CI run **49033521436** passed after adding the bounded-body regression test and correcting its source matcher. Worker/Owner syntax, authorization/security assertions, disposable SQLite migration fixtures, and all inline page scripts passed.
+- The source checks still do not substitute for live Cloudflare, visual browser, or real VPN provider acceptance tests.
