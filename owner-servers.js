@@ -11,7 +11,7 @@ nav.insertBefore(button,nav.querySelector('[data-tab="discounts"]'));
 const section=document.createElement("section");
 section.id="tab-servers";section.className="tab";
 section.innerHTML=`
- <div class="heading"><div class="eyebrow">NETWORK INFRASTRUCTURE</div><h1>اتاق کنترل <span>سرورها</span></h1><p>ثبت و مدیریت مقصدهای سرویس، منطقه، ظرفیت اشتراک فعال و وضعیت دستی. سقف ظرفیت در کنترل مالک بررسی می‌شود؛ وضعیت آنلاین به‌معنی تست زنده اتصال فروشنده نیست.</p></div>
+ <div class="heading"><div class="eyebrow">NETWORK INFRASTRUCTURE</div><h1>اتاق کنترل <span>سرورها</span></h1><p>ثبت و مدیریت مقصدهای سرویس، منطقه، ظرفیت اشتراک فعال و وضعیت سرور تا زمان اتصال و تأیید پنل تأمین‌کننده، فقط پیکربندی‌نشده، خاموش یا تعمیرات است.</p></div>
  <div class="panel"><div class="panel-head"><h2>افزودن سرور یا نود جدید</h2><span class="pill">اطلاعات غیرمحرمانه</span></div>
  <form id="serverCreateForm" class="grid">
   <label class="field span-6">نام نمایشی<input name="label" maxlength="100" required placeholder="مثلاً Istanbul Gaming 01"></label>
@@ -32,7 +32,7 @@ section.innerHTML=`
    <label class="field span-3">سقف اشتراک فعال<input name="capacity_limit" type="number" min="0" max="10000000" required><small>صفر یعنی بدون سقف تعریف‌شده.</small></label>
    <label class="field span-6">شناسه سرور فروشنده (بدون رمز/API Key)<input name="provider_ref" maxlength="128"></label>
    <div class="field span-6"><strong>فناوری اتصال</strong><p class="muted">WireGuard · ثابت</p></div>
-   <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="online">آنلاین (ثبت دستی)</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
+   <label class="field span-3">وضعیت<select name="status"><option value="unconfigured">پیکربندی‌نشده</option><option value="offline">خاموش</option><option value="maintenance">تعمیرات</option></select></label>
    <div class="span-3" style="display:flex;align-items:end;gap:8px"><button class="btn primary" type="submit">ذخیره تغییرات</button></div>
   </form><div id="serverEditMessage" class="notice-line" aria-live="polite"></div>
  </div>
@@ -40,7 +40,7 @@ section.innerHTML=`
 content.appendChild(section);
 const titles=document.getElementById("pageTitle");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function statusLabel(s){return ({unconfigured:"پیکربندی‌نشده",online:"آنلاین (ثبت دستی)",offline:"خاموش",maintenance:"تعمیرات"})[s]||s;}
+function statusLabel(s){return ({unconfigured:"پیکربندی‌نشده",online:"آنلاین قدیمی (تأییدنشده)",offline:"خاموش",maintenance:"تعمیرات"})[s]||s;}
 async function loadServers(){
  const box=document.getElementById("serverList");box.innerHTML='<div class="empty">در حال دریافت اطلاعات...</div>';
  try{
@@ -59,7 +59,7 @@ async function editServer(x){
  form.elements.region.value=x.region||"";
  form.elements.capacity_limit.value=String(x.capacity_limit??0);
  form.elements.provider_ref.value=x.provider_ref||"";
- form.elements.status.value=x.status||"unconfigured";
+ form.elements.status.value=x.status==="online"?"unconfigured":(x.status||"unconfigured");
  const supported=String(x.supported_protocols||"").split(",").map(v=>v.trim().toUpperCase());
  form.querySelectorAll('input[name="supported_protocols"]').forEach(el=>{el.checked=supported.includes(el.value);});
  document.getElementById("serverEditMessage").textContent="";
