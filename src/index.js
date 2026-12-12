@@ -1640,7 +1640,8 @@ export default {
             s.starts_at, s.expires_at, s.quota_bytes, s.usage_bytes, s.created_at, s.updated_at,
             p.title AS plan_title,
             CASE
-              WHEN s.status='active' AND (s.expires_at IS NULL OR s.expires_at>?)
+              WHEN s.status='active' AND (s.starts_at IS NULL OR s.starts_at<=?)
+                AND (s.expires_at IS NULL OR s.expires_at>?)
                 AND v.status='online' AND vc.id IS NOT NULL AND vc.revoked_at IS NULL
                 THEN 'ready'
               WHEN s.status='active' AND s.expires_at IS NOT NULL AND s.expires_at<=?
@@ -1655,7 +1656,7 @@ export default {
           WHERE s.customer_id = ?
           ORDER BY s.created_at DESC
           LIMIT 100
-        `).bind(now(), now(), now(), customer.id).all();
+        `).bind(now(), now(), now(), now(), customer.id).all();
         return json({ success: true, subscriptions: result.results || [] }, 200, {
           "Cache-Control": "no-store"
         });
