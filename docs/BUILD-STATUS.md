@@ -272,3 +272,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - The public homepage now includes Persian search description metadata, a dark browser theme color, and Open Graph title/description metadata for link previews.
 - GitHub Actions run **49033714821** passed after correcting the regression test's newline handling. Worker/Owner syntax, authorization/security assertions, disposable SQLite migrations 0008–0012, and inline scripts across all site pages passed.
 - No credentials were added to the repository; Cloudflare secrets and Production resources remain unchanged.
+
+## Search indexing hygiene — December 2026
+
+- Updated `robots.txt` to ask crawlers not to index the Owner, Staff, Customer, and access pages, API routes, or the Owner server extension.
+- This is crawler guidance only, not an access-control mechanism. Authentication and server-side authorization remain the actual protection for private endpoints and account data.
+- Regression assertions cover each intended crawler exclusion.
+- GitHub Actions run **49033787823** passed, including Worker/Owner syntax, security/authorization assertions, disposable SQLite migrations 0008–0012, and inline scripts across all site pages.
