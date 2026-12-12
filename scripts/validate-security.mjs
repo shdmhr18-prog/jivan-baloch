@@ -6,6 +6,11 @@ const source = fs.readFileSync("src/index.js", "utf8");
 const homepage = fs.readFileSync("index.html", "utf8");
 const ownerPage = fs.readFileSync("owner.html", "utf8");
 const staffPage = fs.readFileSync("staff.html", "utf8");
+assert.ok(!staffPage.includes('color-scheme:light') && !staffPage.includes('background:#f6f8f3!important'),
+  "Staff workspace must not retain the obsolete light palette that conflicts with the dark gaming theme");
+assert.ok(staffPage.includes('--np-final-bg:#070b16') && staffPage.includes('color-scheme:dark!important'),
+  "Staff workspace must retain the authoritative dark gaming palette");
+
 const customerPage = fs.readFileSync("customer.html", "utf8");
 const robots = fs.readFileSync("robots.txt", "utf8");
 for (const path of ["/owner.html", "/staff.html", "/customer.html", "/access.html", "/api/", "/owner-servers.js"]) {
