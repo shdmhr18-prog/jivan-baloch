@@ -1365,13 +1365,24 @@ export default {
         `).run();
         const result = await env.DB.prepare(`
           SELECT g.id, g.total_amount, g.currency, g.status, g.created_at,
-            (SELECT COUNT(*) FROM customer_order_group_items i WHERE i.group_id = g.id) item_count
+            (SELECT COUNT(*) FROM customer_order_group_items i WHERE i.group_id = g.id) item_count,
+            (SELECT COUNT(*) FROM customer_order_group_items i
+              JOIN orders o ON o.id=i.order_id
+              WHERE i.group_id=g.id AND o.status='paid' AND o.paid_at IS NOT NULL) paid_item_count,
+            (SELECT COUNT(*) FROM customer_order_group_items i
+              JOIN orders o ON o.id=i.order_id
+              WHERE i.group_id=g.id AND o.status='pending' AND o.paid_at IS NULL) pending_item_count,
+            (SELECT COUNT(*) FROM customer_order_group_items i
+              JOIN orders o ON o.id=i.order_id
+              WHERE i.group_id=g.id AND o.status='cancelled' AND o.paid_at IS NULL) cancelled_item_count
           FROM customer_order_groups g
           WHERE g.customer_id = ?
           ORDER BY g.created_at DESC
           LIMIT 100
         `).bind(customer.id).all();
-        return json({ success: true, orders: result.results || [] });
+        return json({ success: true, orders: result.results || [] }, 200, {
+          "Cache-Control": "no-store"
+        });
       } catch (error) {
         console.error("Customer orders:", error);
         return json({ success: false, message: "سفارش‌ها دریافت نشدند" }, 500);
@@ -1424,10 +1435,16 @@ export default {
         `).bind(groupId, customer.id).first();
         if (!order) return json({ success: false, message: "سفارش پیدا نشد" }, 404);
         const lines = await env.DB.prepare(`
-          SELECT plan_id, plan_title, quantity, unit_price, line_total
-          FROM customer_order_group_items WHERE group_id = ?
+          SELECT i.plan_id, i.plan_title, i.quantity, i.unit_price, i.line_total,
+            o.status AS order_status, o.paid_at
+          FROM customer_order_group_items i
+          LEFT JOIN orders o ON o.id = i.order_id
+          WHERE i.group_id = ?
+          ORDER BY i.rowid ASC
         `).bind(groupId).all();
-        return json({ success: true, order, items: lines.results || [] });
+        return json({ success: true, order, items: lines.results || [] }, 200, {
+          "Cache-Control": "no-store"
+        });
       } catch (error) {
         console.error("Customer order detail:", error);
         return json({ success: false, message: "جزئیات سفارش دریافت نشد" }, 500);
