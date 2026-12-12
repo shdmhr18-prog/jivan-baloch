@@ -982,6 +982,30 @@ console.log("PASS: explicit and dynamic mutation routes enforce same-origin guar
 const ownerStaffPermissionRoutes = source.slice(source.indexOf('if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET")'), source.indexOf("// OWNER PLAN PRICING RULES"));
 assert.equal((ownerStaffPermissionRoutes.split('catch { return json({success:false,message:"شناسه کارمند نامعتبر است"},400); }').length - 1), 2,
   "Owner staff permission GET and PUT routes must reject malformed encoded IDs with HTTP 400");
+const ownerManagerPermissionSave = ownerStaffPermissionRoutes.slice(ownerStaffPermissionRoutes.indexOf('method === "PUT"'));
+for (const required of [
+  'sameOrigin(request)',
+  'staff.role==="ADMIN" && item.key==="staff.admins.manage" && item.enabled',
+  'submitted.size!==STAFF_PERMISSION_CATALOG.length',
+  'STAFF_PERMISSIONS_UPDATED',
+  "ON CONFLICT(staff_id,permission_key) DO UPDATE"
+]) assert.ok(ownerManagerPermissionSave.includes(required),
+  `Owner permission save must validate, persist and audit changes: missing ${required}`);
+for (const required of [
+  'id="managerPermissionPresets"',
+  'data-manager-preset="full"',
+  'data-manager-preset="standard"',
+  'data-manager-preset="limited"',
+  'managerPermissionPresets={',
+  'full:["dashboard.view","orders.view","customers.view","subscriptions.view","tickets.view","tickets.reply","tickets.manage","reports.view","staff.admins.manage"]',
+  'standard:["dashboard.view","orders.view","customers.view","subscriptions.view","tickets.view","tickets.reply","tickets.manage","reports.view"]',
+  'limited:["dashboard.view","tickets.view"]',
+  '$("managerPermissionPresets").hidden=data.staff.role!=="MANAGER"',
+  'input.checked=enabled.has(input.dataset.permissionKey)',
+  'await api("/owner/staff/"+encodeURIComponent(selectedPermissionStaffId)+"/permissions"'
+]) assert.ok(ownerPage.includes(required),
+  `Owner Manager permission presets UI missing: ${required}`);
+console.log("PASS: Owner can apply full, operational or limited Manager permission presets, fine-tune individual permissions, and save through the audited server-side permission API");
 
 
 const loginThrottle = section(
