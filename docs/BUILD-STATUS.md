@@ -279,3 +279,9 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - This is crawler guidance only, not an access-control mechanism. Authentication and server-side authorization remain the actual protection for private endpoints and account data.
 - Regression assertions cover each intended crawler exclusion.
 - GitHub Actions run **49033787823** passed, including Worker/Owner syntax, security/authorization assertions, disposable SQLite migrations 0008–0012, and inline scripts across all site pages.
+
+## Content Security Policy regression guard — December 2026
+
+- Added regression checks for the existing Content Security Policy's same-origin default, base URI, frame, form, and network restrictions.
+- The test also guards against adding `unsafe-eval` or wildcard network connections. Inline scripts remain permitted because the current static pages still use inline scripts; a future nonce/hash migration would require coordinated page refactoring.
+- GitHub Actions run **49033857144** passed with Worker and Owner syntax, authorization/security assertions, disposable SQLite migrations 0008–0012, and inline scripts across all site pages.
