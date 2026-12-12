@@ -1773,6 +1773,6 @@ for (const required of [
   "SELECT RAISE(ABORT"
 ]) assert.ok(groupedOrderParentMigration.includes(required),
   `Grouped-order parent integrity migration is missing a mutation/deletion guard: ${required}`);
-assert.ok(!/DELETE\\s+FROM\\s+(?:orders|customer_order_groups|customers)/i.test(groupedOrderParentMigration),
+assert.ok(!/DELETE\s+FROM\s+(?:orders|customer_order_groups|customers)/i.test(groupedOrderParentMigration),
   "Grouped-order parent integrity migration must block unsafe deletion, not erase historical records");
 console.log("PASS: grouped-order parent rows cannot be rebound or deleted while historical child/idempotency references exist");
