@@ -4300,7 +4300,7 @@ export default {
         if(!staff)return json({success:false,message:"کارمند پیدا نشد"},404);
         const result=await env.DB.prepare("SELECT permission_key,enabled,granted_by,updated_at FROM staff_permissions WHERE staff_id=?").bind(staffId).all();
         const saved=new Map((result.results||[]).map(x=>[x.permission_key,x]));
-        return json({success:true,staff,permissions:STAFF_PERMISSION_CATALOG.map(p=>({...p,enabled:saved.has(p.key)?Number(saved.get(p.key).enabled)===1:staff.role==="MANAGER"}))});
+        return json({success:true,staff,permissions:STAFF_PERMISSION_CATALOG.map(p=>({...p,enabled:staff.role==="ADMIN"&&p.key==="staff.admins.manage"?false:(saved.has(p.key)?Number(saved.get(p.key).enabled)===1:staff.role==="MANAGER")}))});
       }catch(error){console.error("Owner staff permissions:",error);return json({success:false,message:"دریافت مجوزها انجام نشد"},500);}
     }
 
