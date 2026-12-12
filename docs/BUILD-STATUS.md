@@ -307,3 +307,5 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Coupon checkout validation also rejects malformed activation/expiry timestamps and inverted validity windows before comparing them with the current time.
 
 - Historical traffic cost-rate records now have SQLite triggers that reject UPDATE and DELETE operations. Rates remain append-only so a later correction must be recorded with a new effective date rather than silently rewriting historical cost assumptions. Regression checks cover both database guards; the Owner-only route gate remains shared across financial endpoints.
+
+- Financial dashboard correction: the Owner UI previously read an obsolete adjusted-profit response property, which could render an undefined value as zero. It now reads the exact API field. The API returns `null` for estimated adjusted profit whenever any paid order lacks a historical traffic cost rate, and the UI displays an explicit incomplete-coverage warning instead of a misleading total. Regression checks cover the API/UI contract and coverage guard.
