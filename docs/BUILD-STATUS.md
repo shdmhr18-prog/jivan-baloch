@@ -181,3 +181,12 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Corrected the fixture to use a customer that owns the referenced order group; the final test run is green.
 - GitHub Actions validation run **687** completed successfully on commit `82db89547fcc90e67df349ee93624a2b436f2c33`. All workflow steps passed, including Worker syntax, security/authorization assertions, migrations 0008–0012 in disposable SQLite, and inline scripts for all site pages.
 - This remains a source/fixture validation result. It does not confirm staging D1 migrations, live payment settlement, seller-panel provisioning, or production readiness.
+
+
+## Latest integration-readiness checkpoint
+
+- Added `docs/EXTERNAL-INTEGRATION-INTAKE.md` with the minimum public API-contract details and sandbox acceptance tests required for the VPN seller panel and payment gateway. It explicitly prohibits sharing or committing secrets and defines fail-closed behavior for uncertain provider/payment outcomes.
+- GitHub Actions validation run **689** (`49030159020`) passed on commit `28ae2f68851ddf11d7f542101701e0423b0788ff`. All steps completed successfully: Worker syntax, Owner extension syntax, security/authorization checks, migrations 0008–0012 against disposable SQLite fixtures, and inline scripts across all site pages.
+- The integration intake document is planning material only; no provider adapter, gateway, Cloudflare secret, D1 migration, or Worker deployment was created by this change.
+- Remaining external blockers are the exact seller-panel product and official API documentation, plus the selected payment gateway and its official callback/signature contract. The application intentionally keeps checkout pending and does not provision VPN credentials until these contracts can be implemented and verified in isolated staging.
+- Keep Production, `main`, and live credentials unchanged. A green GitHub Actions run is not a live staging or production acceptance test.
