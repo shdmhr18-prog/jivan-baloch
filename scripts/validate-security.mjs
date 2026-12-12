@@ -915,8 +915,8 @@ assert.ok(customerOrderDetailRoute.includes("LEFT JOIN orders o ON o.id = i.orde
 assert.ok(customerOrderDetailRoute.includes('"Cache-Control": "no-store"'),
   "Customer order details must not be cached");
 const customerOrderUi = customerPage.slice(customerPage.indexOf('id="view-orders"'), customerPage.indexOf('id="view-wallet"'));
-assert.ok(customerOrderUi.includes('id="customerOrderDetailRoute"') &&
-  customerOrderUi.includes('id="customerOrderDetailRouteBody"') &&
+assert.ok(customerOrderUi.includes('id="customerOrderDetail"') &&
+  customerOrderUi.includes('id="customerOrderDetailBody"') &&
   customerOrderUi.includes('id="closeCustomerOrderDetail"'),
   "Customer order history must provide an accessible details panel");
 assert.ok(customerPage.includes('async function openCustomerOrder(id)') &&
