@@ -1050,6 +1050,11 @@ export default {
         await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS wallet_transactions_no_delete
           BEFORE DELETE ON wallet_transactions
           BEGIN SELECT RAISE(ABORT, 'wallet ledger is append-only'); END`).run();
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS wallet_transactions_amount_sign
+          BEFORE INSERT ON wallet_transactions
+          WHEN (NEW.transaction_type IN ('credit','refund') AND NEW.amount_minor < 0)
+            OR (NEW.transaction_type='debit' AND NEW.amount_minor > 0)
+          BEGIN SELECT RAISE(ABORT, 'wallet transaction amount sign does not match type'); END`).run();
         const [balance, rows, count] = await Promise.all([
           env.DB.prepare(`SELECT COALESCE(SUM(amount_minor),0) AS balance_minor
             FROM wallet_transactions WHERE customer_id=? AND currency='TOMAN' AND status='posted'`).bind(customer.id).first(),
