@@ -137,4 +137,14 @@ must_allow(
     "UPDATE customer_order_groups SET status='completed' WHERE id='g1'",
 )
 
-print("PASS: migrations 0008–0011 executed successfully against disposable in-memory SQLite fixtures")
+apply("0012_checkout_idempotency_immutability.sql")
+must_reject(
+    "migration 0012 blocks editing the stored checkout replay response",
+    "UPDATE customer_checkout_idempotency SET response_json='{}' WHERE id='x1'",
+)
+must_reject(
+    "migration 0012 blocks deleting a checkout idempotency replay record",
+    "DELETE FROM customer_checkout_idempotency WHERE id='x1'",
+)
+
+print("PASS: migrations 0008–0012 executed successfully against disposable in-memory SQLite fixtures")
