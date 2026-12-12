@@ -30,6 +30,28 @@ assert.deepEqual({...paginationCase("limit=10&offset=500001")}, {page:50001,limi
   "Large integer offsets must remain capped");
 assert.deepEqual({...paginationCase("limit=&page=")}, {page:1,limit:20,offset:0},
   "Empty pagination parameters must use defaults");
+
+const readJsonSource = source.match(/async function readJson\\(request, maxBytes = 131072\\) \\{[\\s\\S]*?\\n\\}/)?.[0];
+assert.ok(readJsonSource, "Worker bounded streaming JSON reader must be present");
+const readJsonBounded = vm.runInNewContext("(" + readJsonSource + ")", {
+  TextDecoder, Uint8Array, Number, JSON
+});
+const validBody = await readJsonBounded(new Request("https://example.test/api", {
+  method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ ok: true })
+}), 64);
+assert.deepEqual({...validBody}, {ok:true}, "Bounded JSON reader must parse a valid body under the byte limit");
+const oversizedBody = await readJsonBounded(new Request("https://example.test/api", {
+  method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ payload: "x".repeat(200) })
+}), 64);
+assert.equal(oversizedBody, null, "Bounded JSON reader must reject a streamed body over the byte limit");
+const invalidBody = await readJsonBounded(new Request("https://example.test/api", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: "{"
+}), 64);
+assert.equal(invalidBody, null, "Bounded JSON reader must reject malformed JSON without throwing");
+console.log("PASS: streamed JSON bodies are parsed within a byte budget and oversized/malformed requests are rejected");
+
 console.log("PASS: pagination rejects fractional/unsafe values and bounds integer LIMIT/OFFSET before D1");
 
 const validEmailSource = source.match(/function validEmail\(email\) \{[\s\S]*?\n\}/)?.[0];
