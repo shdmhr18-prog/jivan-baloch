@@ -869,7 +869,38 @@ const ownerPermissionUpdate = section(
   'if (path.startsWith("/api/owner/staff/") && method === "PATCH")'
 );
 assert.ok(ownerPermissionUpdate.includes("staff.role===\"ADMIN\" && item.key===\"staff.admins.manage\" && item.enabled"));
+assert.ok(ownerPermissionUpdate.includes("staff.role==="ADMIN" && item.key==="staff.admins.manage" && item.enabled"));
 assert.ok(ownerPermissionUpdate.includes("STAFF_PERMISSIONS_UPDATED"));
+for (const required of [
+  "STAFF_PERMISSION_CATALOG.map(p=>p.key)",
+  "!allowed.has(item.key)",
+  "typeof item.enabled!==\"boolean\"",
+  "submitted.size!==STAFF_PERMISSION_CATALOG.length",
+  "INSERT INTO staff_permissions",
+  "ON CONFLICT(staff_id,permission_key) DO UPDATE",
+  "INSERT INTO audit (ts,actor,action,detail)",
+  "'STAFF_PERMISSIONS_UPDATED'",
+  "env.DB.batch(statements)"
+]) assert.ok(ownerPermissionUpdate.includes(required),
+  `Owner permission changes must validate the full catalog and atomically persist permission and audit records: missing ${required}`);
+assert.ok(ownerPermissionUpdate.indexOf("env.DB.batch(statements)") <
+  ownerPermissionUpdate.indexOf('return json({success:true,message:"مجوزهای کارمند ذخیره شد"})'),
+  "Owner permission update must not report success before the atomic batch completes");
+const ownerStaffStatusRoute = section(
+  'if (path.startsWith("/api/owner/staff/") && method === "PATCH")',
+  "// OWNER AUDIT"
+);
+for (const required of [
+  "UPDATE staff_accounts SET status=?",
+  "INSERT INTO audit",
+  "INSERT INTO security_events",
+  "UPDATE staff_sessions SET revoked=1",
+  "revokeManagerTree",
+  "staff.role === \"MANAGER\" && body.status === \"blocked\"",
+  "results?.[0]?.meta?.changes"
+]) assert.ok(ownerStaffStatusRoute.includes(required),
+  `Owner staff blocking must audit and revoke affected sessions, including a blocked Manager's team: missing ${required}`);
+
 const ownerRouteBoundary = section(
   "// OWNER-ONLY ROUTES: one prefix-wide session gate protects every endpoint.",
   "// OWNER SERVER REGISTRY"
