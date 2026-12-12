@@ -1042,7 +1042,7 @@ for (const required of [
   "catch { return json({ success: false, message: \"شناسه سفارش نامعتبر است\" }, 400); }",
   "customerAuth(request, env)",
   "customer_order_groups WHERE id = ? AND customer_id = ?",
-  "customer_order_group_items WHERE group_id = ?"
+  "LEFT JOIN orders o ON o.id = i.order_id"
 ]) assert.ok(customerOrderDetail.includes(required), `Customer order detail security missing: ${required}`);
 const customerTicketDetail = section(
   'if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")',
