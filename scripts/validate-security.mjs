@@ -747,7 +747,7 @@ for (const required of [
   'offset < 0 || offset > 10000000',
   'allowedStatuses.has(status)'
 ]) assert.ok(ownerOrderList.includes(required), `Owner order search must validate status and pagination inputs: missing ${required}`);
-assert.ok((ownerOrderList.match(/OR p\\.title LIKE/g)||[]).length >= 2, "Both order rows and total count must search plan titles to keep pagination accurate");
+assert.ok(ownerOrderList.split("OR p.title LIKE").length - 1 >= 2, "Both order rows and total count must search plan titles to keep pagination accurate");
 assert.ok(ownerOrderList.includes("LEFT JOIN plans p ON p.id=o.plan_id"), "Owner order count must join plans for consistent pagination");
 const ownerOrderCancel = section(
   'if (path.startsWith("/api/owner/orders/") && method === "PATCH")',
