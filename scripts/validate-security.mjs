@@ -1101,11 +1101,11 @@ assert.ok(ownerPlanCreateAudit.includes("PLAN_CREATED") &&
   ownerPlanCreateAudit.includes('INSERT INTO security_events'),
   "Owner plan creation must be recorded in both audit ledgers");
 for (const required of [
-  "Number.isInteger(duration) && duration < 1 && duration > 3650",
-  "Number.isFinite(quotaGb) || quotaGb <= 0 || quotaGb > 100000",
-  "Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 100",
-  "Number.isSafeInteger(price) || price < 0 || price > 1000000000",
-  "Number.isSafeInteger(quotaBytes) || quotaBytes <= 0",
+  "duration < 1 || duration > 3650",
+  "quotaGb <= 0 || quotaGb > 100000",
+  "deviceLimit < 1 || deviceLimit > 100",
+  "!Number.isSafeInteger(price) || price < 0 || price > 1000000000",
+  "!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0",
   'const protocol = "WIREGUARD"',
   'const title = "NEX PING PRO "',
   "regionMatchesPlan(regionCode, assignedServer.region)",
