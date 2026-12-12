@@ -1300,6 +1300,20 @@ for (const required of [
   "support_tickets WHERE id = ? AND customer_id = ?",
   "support_messages WHERE ticket_id = ?"
 ]) assert.ok(customerTicketDetail.includes(required), `Customer ticket detail ownership check missing: ${required}`);
+const customerTicketCreate = section(
+  'if (path === "/api/customer/tickets" && method === "POST")',
+  'if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")'
+);
+for (const required of [
+  "sameOrigin(request)",
+  "customerAuth(request, env)",
+  'loginLimitAccountKey(customer.id, "CUSTOMER_TICKET_CREATE")',
+  "reserveLoginAttempt(env, ticketRateKey, now(), 5)",
+  "if (!ticketReservation)",
+  "}, 429)"
+]) assert.ok(customerTicketCreate.includes(required),
+  `Customer ticket creation must enforce an atomic five-per-15-minute customer throttle: missing ${required}`);
+
 assert.ok(checkout.includes("WHERE EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"), "Order children must only be inserted after group creation");
 const noCouponGroupInsert = checkout.slice(
   checkout.indexOf(': env.DB.prepare(`\n              INSERT INTO customer_order_groups'),
