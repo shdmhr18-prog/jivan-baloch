@@ -899,6 +899,24 @@ assert.ok(source.includes('async function reserveLoginAttempt(env, key, timestam
 assert.ok(source.includes('owner_login_limits.attempts < ?'));
 console.log("PASS: customer, Owner, and staff login attempts are throttled by both account/IP and IP-wide limits");
 
+const customerPasswordChange = section('// CUSTOMER PASSWORD CHANGE', '// CUSTOMER LOGOUT');
+for (const required of [
+  'if (!sameOrigin(request))',
+  'verifyPassword(currentPassword, account.password_hash)',
+  'UPDATE customers SET password_hash=?',
+  'UPDATE customer_sessions SET revoked=1 WHERE customer_id=? AND token_hash<>? AND revoked=0',
+  'revokedOtherSessions: true',
+  'CUSTOMER_PASSWORD_CHANGED'
+]) {
+  assert.ok(customerPasswordChange.includes(required),
+    `Customer password change security control missing: ${required}`);
+}
+assert.ok(customerPasswordChange.includes('token_hash=? AND expires_at>? AND revoked=0'),
+  "Customer password change must require a live current session");
+assert.ok(customerPasswordChange.includes('نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند'),
+  "Customer password change must clearly confirm session revocation behavior");
+console.log("PASS: customer password changes verify the current password, preserve the current session, revoke other sessions, and record security events");
+
 
 // Owner command-center navigation and list pagination must stay connected end-to-end.
 assert.ok(ownerPage.includes('tickets:"مدیریت تیکت‌های پشتیبانی"'));
