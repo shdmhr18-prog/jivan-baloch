@@ -365,7 +365,9 @@ async function writeAudit(env, actor, action, detail = {}) {
 }
 
 function validEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return typeof email === "string" &&
+    email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 function validPassword(password) {
