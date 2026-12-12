@@ -2799,7 +2799,10 @@ export default {
             WHERE (? IS NULL OR created_at>=?) AND (? IS NULL OR created_at<?)
           `).bind(fromTs, fromTs, toExclusive, toExclusive).first(),
           env.DB.prepare(`
-            SELECT COUNT(*) AS expense_count, COALESCE(SUM(amount_minor),0) AS expense_amount
+            SELECT COUNT(*) AS expense_count,
+              COALESCE(SUM(amount_minor),0) AS expense_amount,
+              COALESCE(SUM(CASE WHEN category='traffic' THEN amount_minor ELSE 0 END),0) AS recorded_traffic_expense_minor,
+              COALESCE(SUM(CASE WHEN category!='traffic' THEN amount_minor ELSE 0 END),0) AS non_traffic_expense_minor
             FROM owner_expenses
             WHERE deleted_at IS NULL AND currency='TOMAN'
               AND (? IS NULL OR expense_date>=?) AND (? IS NULL OR expense_date<?)
@@ -2886,6 +2889,8 @@ export default {
         const knownTrafficCost = Number(costCoverage?.known_traffic_cost_minor || 0);
         const missingCostRateOrders = Number(costCoverage?.orders_without_cost_rate || 0);
         const recordedExpenses = Number(expenses?.expense_amount || 0);
+        const nonTrafficExpenses = Number(expenses?.non_traffic_expense_minor || 0);
+        const recordedTrafficExpenses = Number(expenses?.recorded_traffic_expense_minor || 0);
         return json({
           success: true,
           currency: "TOMAN",
@@ -2899,8 +2904,10 @@ export default {
             paidOrderAmountExcludingRefundMarkedStatus: paidAmount,
             operatingProfitBeforeUnrecordedCosts: paidAmount - recordedExpenses,
             knownTrafficCostMinor: knownTrafficCost,
+            recordedTrafficExpensesMinor: recordedTrafficExpenses,
+            nonTrafficExpensesMinor: nonTrafficExpenses,
             ordersWithoutCostRate: missingCostRateOrders,
-            residualAfterRecordedExpensesAndKnownTrafficCost: paidAmount - recordedExpenses - knownTrafficCost
+            residualAfterNonTrafficExpensesAndKnownTrafficCost: paidAmount - nonTrafficExpenses - knownTrafficCost
           },
           refundEvidence: "order_status_only",
           paymentProviderSettlementVerified: false,
