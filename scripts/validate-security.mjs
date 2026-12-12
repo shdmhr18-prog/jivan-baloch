@@ -1488,6 +1488,8 @@ assert.ok(source.includes('async function reserveLoginAttempt(env, key, timestam
 assert.ok(source.includes('owner_login_limits.attempts < ?'));
 const loginTableMaintenance = section("async function ensureLoginTable(env)", "async function loginLimitKey(");
 assert.ok(loginTableMaintenance.includes("DELETE FROM owner_login_limits WHERE updated_at < ?"), "Inactive login throttle keys must be pruned to bound D1 storage growth");
+assert.ok(loginTableMaintenance.includes("CREATE INDEX IF NOT EXISTS idx_owner_login_limits_updated_at"), "Login throttle retention cleanup must use an updated_at index rather than repeatedly scanning the full table");
+assert.ok(loginTableMaintenance.includes("ON owner_login_limits(updated_at)"));
 assert.ok(loginTableMaintenance.includes("bind(now() - 86400)"), "Login throttle cleanup must retain keys for at least 24 hours");
 console.log("PASS: customer, Owner, and staff login attempts are throttled by both account/IP and IP-wide limits, with stale-key retention cleanup");
 
