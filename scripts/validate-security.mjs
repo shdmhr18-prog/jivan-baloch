@@ -903,20 +903,20 @@ for (const required of [
   '"Cache-Control": "no-store"'
 ]) assert.ok(customerOrderList.includes(required),
   `Customer order history must be private and distinguish paid, pending and cancelled child orders: missing ${required}`);
-const customerOrderDetail = section(
+const customerOrderDetailRoute = section(
   'if (path.startsWith("/api/customer/orders/") && method === "GET")',
   '// OWNER SETUP - ONE TIME ONLY'
 );
-assert.ok(customerOrderDetail.includes("WHERE id = ? AND customer_id = ?"),
+assert.ok(customerOrderDetailRoute.includes("WHERE id = ? AND customer_id = ?"),
   "Customer order detail must enforce ownership in the group query");
-assert.ok(customerOrderDetail.includes("LEFT JOIN orders o ON o.id = i.order_id") &&
-  customerOrderDetail.includes("o.status AS order_status, o.paid_at"),
+assert.ok(customerOrderDetailRoute.includes("LEFT JOIN orders o ON o.id = i.order_id") &&
+  customerOrderDetailRoute.includes("o.status AS order_status, o.paid_at"),
   "Customer order detail must return each child order's actual status and payment timestamp");
-assert.ok(customerOrderDetail.includes('"Cache-Control": "no-store"'),
+assert.ok(customerOrderDetailRoute.includes('"Cache-Control": "no-store"'),
   "Customer order details must not be cached");
 const customerOrderUi = customerPage.slice(customerPage.indexOf('id="view-orders"'), customerPage.indexOf('id="view-wallet"'));
-assert.ok(customerOrderUi.includes('id="customerOrderDetail"') &&
-  customerOrderUi.includes('id="customerOrderDetailBody"') &&
+assert.ok(customerOrderUi.includes('id="customerOrderDetailRoute"') &&
+  customerOrderUi.includes('id="customerOrderDetailRouteBody"') &&
   customerOrderUi.includes('id="closeCustomerOrderDetail"'),
   "Customer order history must provide an accessible details panel");
 assert.ok(customerPage.includes('async function openCustomerOrder(id)') &&
