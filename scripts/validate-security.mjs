@@ -573,7 +573,10 @@ for (const required of [
   "knownTrafficCostMinor",
   "ordersWithoutCostRate",
   "residualAfterRecordedExpensesAndKnownTrafficCost",
-  "COUNT(DISTINCT o.id) AS orders_without_cost_rate"
+  "COUNT(DISTINCT o.id) AS orders_without_cost_rate",
+  "known_traffic_cost_minor",
+  "COALESCE(SUM(CASE WHEN cr.cost_per_gb_minor IS NOT NULL",
+  "const knownTrafficCost = Number(costCoverage?.known_traffic_cost_minor || 0);"
 ]) {
   assert.ok(finance.includes(required), `Financial report must distinguish recorded paid sales, pending/refunded orders, estimated traffic costs, and unverified settlement: missing ${required}`);
 }
