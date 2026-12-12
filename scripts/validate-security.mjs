@@ -327,12 +327,12 @@ const managerSubscriptionRoute = section(
   "// Support ticket list"
 );
 assert.ok(customerSubscriptionRoute.includes("AS effective_status") &&
-  customerSubscriptionRoute.includes("bind(now(), customer.id)"),
+  customerSubscriptionRoute.includes("bind(now(), now(), now(), customer.id)"),
   "Customer subscription view must derive expiry from current time and remain customer-scoped");
 assert.ok(managerSubscriptionRoute.includes("AS effective_status") &&
   managerSubscriptionRoute.includes("bind(now(), staff.id, limit, offset)"),
   "Manager subscription view must derive expiry while retaining assigned-customer scope");
-assert.ok(customerPage.includes("statusName(s.effective_status||s.status)"),
+assert.ok(customerPage.includes("statusName(s.effective_status||s.stored_status)"),
   "Customer portal must display time-derived subscription expiry status");
 assert.ok(customerPage.includes("همگام‌سازی خودکار مصرف از پنل فروشنده هنوز فعال نیست"),
   "Customer portal must disclose that usage is not live-synced from the provider");
