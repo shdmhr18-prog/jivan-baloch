@@ -465,7 +465,7 @@ const customerLogout = section(
 );
 for (const required of [
   'sameOrigin(request)',
-  'UPDATE customer_sessions SET revoked = 1',
+  'UPDATE customer_sessions SET revoked=1',
   'clearCustomerCookie()'
 ]) assert.ok(customerLogout.includes(required), `Customer logout must revoke the server session and clear its HttpOnly cookie: missing ${required}`);
 for (const required of [
