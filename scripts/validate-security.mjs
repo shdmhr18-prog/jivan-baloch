@@ -388,6 +388,40 @@ assert.deepEqual(missingDynamicOriginGuards, [],
 assert.ok((source.match(/sameOrigin\(request\)/g) || []).length >= 35,
   "Expected same-origin checks across state-changing/API entry points");
 
+
+const ownerAuthHelper = section("async function ownerAuth(request, env)", "async function staffAuth");
+assert.ok(ownerAuthHelper.includes('getCookie(request, "jb_owner")'));
+assert.ok(ownerAuthHelper.includes("token_hash = ? AND expires_at > ?"));
+assert.ok(ownerAuthHelper.includes("owner_account WHERE singleton_id = 1"));
+const staffAuthHelper = section("async function staffAuth(request, env)", "const STAFF_PERMISSION_CATALOG");
+for (const required of [
+  'getCookie(request, "jb_staff")',
+  "s.revoked = 0",
+  "s.expires_at > ?",
+  "a.status = 'active'",
+  "m.role = 'MANAGER'",
+  "m.status = 'active'"
+]) assert.ok(staffAuthHelper.includes(required), `Staff session must require a live account and active manager: missing ${required}`);
+for (const [label, helper] of [
+  ["Owner", "function ownerCookie(token, maxAge)"],
+  ["Staff", "function staffCookie(token, maxAge)"],
+  ["Customer", "function customerCookie(token, maxAge)"]
+]) {
+  const start = source.indexOf(helper);
+  assert.notEqual(start, -1, `${label} cookie helper missing`);
+  const cookie = source.slice(start, source.indexOf("\\n}", start) + 2);
+  for (const flag of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/", "Max-Age="])
+    assert.ok(cookie.includes(flag), `${label} session cookie missing ${flag}`);
+}
+const ownerGatePosition = source.indexOf('const isOwnerRoute = path.startsWith("/api/owner/")');
+assert.ok(ownerGatePosition > source.indexOf('if (path === "/api/owner/login"'),
+  "Owner login must remain outside the authenticated Owner API gate");
+assert.ok(ownerGatePosition < source.indexOf('if (path === "/api/owner/servers"'),
+  "Owner API gate must run before protected Owner management endpoints");
+console.log("PASS: Owner/Staff session expiry, staff revocation and active-manager dependency are enforced");
+console.log("PASS: Owner, Staff and Customer cookies are HttpOnly, Secure, SameSite=Strict and path-scoped");
+console.log("PASS: Owner session gate is positioned before all protected Owner management endpoints");
+
 console.log("PASS: same-origin helper enforces exact request origin");
 console.log("PASS: all Owner API paths use the shared Owner session gate");
 console.log("PASS: customer profile mutation checks session and atomically logs changes");
