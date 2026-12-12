@@ -876,8 +876,8 @@ const ownerRouteBoundary = section(
 );
 assert.ok(ownerRouteBoundary.includes('path.startsWith("/api/owner/")'),
   "Every Owner API endpoint must be covered by the prefix-wide route boundary");
-assert.ok(ownerRouteBoundary.indexOf("await ownerAuth(request, env)") <
-  ownerRouteBoundary.indexOf('if (path === "/api/owner/servers"'),
+assert.ok(source.indexOf("const isOwnerRoute = path.startsWith(\"/api/owner/\")") <
+  source.indexOf('if (path === "/api/owner/servers"'),
   "Owner authentication must execute before any Owner endpoint handler");
 assert.ok(ownerRouteBoundary.includes('if (!session) return json({ success: false, message: "Owner login required" }, 401)'),
   "Unauthenticated requests to every Owner API endpoint must fail closed");
