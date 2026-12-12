@@ -749,6 +749,30 @@ for (const required of [
   'return json({success:false,message:"مسیر یا روش درخواست مجاز نیست"},404)'
 ]) assert.ok(managerPermissionRouter.includes(required),
   `Manager endpoints must have explicit method-level permissions and deny unknown routes: missing ${required}`);
+const managerReportRoute = section(
+  'if (path === "/api/manager/reports" && method === "GET")',
+  'return json({ success: false, message: "Manager endpoint not found" }, 404)'
+);
+for (const required of [
+  "staff_customer_assignments",
+  "a.customer_id=o.customer_id",
+  "o.status='paid' AND o.paid_at IS NOT NULL",
+  "o.paid_at >= unixepoch('now','-30 days')",
+  "o.paid_at >= unixepoch('now','-12 months')",
+  "GROUP BY date(o.paid_at,'unixepoch')",
+  "GROUP BY strftime('%Y-%m',o.paid_at,'unixepoch')",
+  'requiredPermission'
+]) assert.ok(managerReportRoute.includes(required),
+  `Manager financial reports must be permission-gated, time-bounded and scoped to assigned customers: missing ${required}`);
+assert.ok(managerRoute.indexOf('staffHasPermission(env, staff.id, requiredPermission, staff.role)') <
+  managerRoute.indexOf('if (path === "/api/manager/reports" && method === "GET")'),
+  "Manager reports must check reports.view before executing any financial report query");
+assert.ok(!managerReportRoute.includes("FROM owner_expenses") &&
+  !managerReportRoute.includes("owner_cost_rates") &&
+  !managerReportRoute.includes("security_events"),
+  "Manager financial reports must not expose Owner expense ledgers, cost rates or security-event logs");
+console.log("PASS: Manager reports require reports.view, include only assigned-customer revenue, and exclude Owner-only ledgers");
+
 console.log("PASS: Manager/Admin operational endpoints require explicit method-level permissions; unknown routes are denied");
 
 const mutationRoutePattern = /if\s*\(path\s*===?\s*["'`]([^"'`]+)["'`]\s*&&\s*method\s*===\s*["'`](POST|PUT|PATCH|DELETE)["'`]\s*\)\s*\{/g;
