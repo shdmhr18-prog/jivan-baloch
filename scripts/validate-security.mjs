@@ -1078,8 +1078,10 @@ for (const required of [
 }
 assert.ok(!/checkoutBody\\.(?:items|total|unit_price|unitPrice)/.test(checkout),
   "Checkout must not accept item prices or totals supplied by the browser");
-assert.ok(checkout.includes("WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"),
-  "Checkout must clear the cart only after the server-side order group exists");
+assert.ok(checkout.includes("WHERE id=? AND customer_id=? AND plan_id=?") &&
+  checkout.includes("AND quantity=? AND updated_at=?") &&
+  checkout.includes("EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"),
+  "Checkout must clear only unchanged snapshot cart rows and only after the server-side order group exists");
 
 const quotaMigration = fs.readFileSync("migrations/0004_order_item_quota_snapshot.sql", "utf8");
 assert.ok(quotaMigration.includes("ADD COLUMN quota_bytes INTEGER NOT NULL DEFAULT 0"), "Order-line quota snapshot migration is missing");
