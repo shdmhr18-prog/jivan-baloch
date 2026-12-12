@@ -652,7 +652,20 @@ export default {
             SELECT ?, id, ?, ?, 0 FROM customers
             WHERE id=? AND email=? AND status='active' AND password_hash=?
           `).bind(sessionHash, timestamp, expires, customer.id, email, customer.password_hash),
-          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key)
+          env.DB.prepare("DELETE FROM owner_login_limits WHERE key_hash = ? AND changes()=1").bind(key),
+          env.DB.prepare(`
+            INSERT INTO audit (ts,actor,action,detail)
+            SELECT ?,?,?,? WHERE EXISTS (
+              SELECT 1 FROM customer_sessions
+              WHERE token_hash=? AND customer_id=? AND revoked=0
+            )
+          `).bind(timestamp, "CUSTOMER:"+customer.id, "CUSTOMER_LOGGED_IN",
+            JSON.stringify({ sessionCreated: true, expiresAt: expires }), sessionHash, customer.id),
+          env.DB.prepare(`
+            INSERT INTO security_events (id,actor_type,actor_id,event_type,detail,created_at)
+            SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_LOGGED_IN', ?, ? WHERE changes()=1
+          `).bind(crypto.randomUUID(), customer.id,
+            JSON.stringify({ sessionCreated: true, expiresAt: expires }), timestamp)
         ]);
         if (Number(loginResults?.[0]?.meta?.changes || 0) !== 1)
           return json({ success: false, message: "اطلاعات حساب هم‌زمان تغییر کرده؛ دوباره وارد شوید" }, 409);
