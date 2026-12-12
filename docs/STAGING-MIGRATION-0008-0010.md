@@ -1,4 +1,4 @@
-# NEX PING — safe staging application of migrations 0008–0010
+# NEX PING — safe staging application of migrations 0008–0011
 
 This is an operator checklist, not an automated migration runner. It applies only to the isolated `nex-ping-staging` D1 database. Never select the production database or run these instructions against it.
 
@@ -6,7 +6,7 @@ This is an operator checklist, not an automated migration runner. It applies onl
 
 - Migrations `0001`–`0007` were previously applied manually to staging.
 - Application of `0008` was not confirmed.
-- Migrations `0009` and `0010` are repository files and have **not** been confirmed on staging.
+- Migrations `0009`, `0010`, and `0011` are repository files and have **not** been confirmed on staging.
 - Do not rerun `0001`–`0007`.
 - Do not infer migration state from GitHub. Check the live staging D1 database before changing it.
 - If the Cloudflare console does not clearly identify database `nex-ping-staging` and its staging UUID, stop. Do not proceed.
@@ -128,10 +128,31 @@ ORDER BY name;
 
 Expected: exactly five rows.
 
-## 6. Record and verify
+## 6. Apply migration 0011
+
+Apply `migrations/0011_grouped_order_snapshot_immutability.sql` only after migrations 0008, 0009, and 0010 have been verified on staging. This migration does not delete or rewrite rows. It blocks updates/deletes to grouped-order line snapshots and blocks edits to financial identity/amount fields on orders and order groups. Lifecycle fields used by the application (`orders.status`, `orders.paid_at`, and `customer_order_groups.status`) remain mutable.
+
+Verify all four triggers exist:
+
+```sql
+SELECT name
+FROM sqlite_master
+WHERE type='trigger'
+  AND name IN (
+    'customer_order_group_items_restrict_update',
+    'customer_order_group_items_restrict_delete',
+    'customer_order_groups_snapshot_restrict_update',
+    'orders_snapshot_restrict_update'
+  )
+ORDER BY name;
+```
+
+Expected: exactly four rows. If an existing workflow unexpectedly requires editing or deleting a grouped-order snapshot, stop and review that workflow before applying this migration.
+
+## 7. Record and verify
 
 - Record the staging database name/UUID, date, operator, and which migrations were confirmed.
-- Re-run both 0009 preflight queries; they should still return zero rows.
+- Re-run both 0009 preflight queries; they should still return zero rows. Confirm the five 0010 and four 0011 triggers are present.
 - Run the staging health check and the checkout/order-history test plan in `docs/STAGING-TEST-PLAN.md`.
 - Do not test destructive DELETE statements against real staging customer/order records. Use disposable fixtures only if a controlled SQL behavior test is separately approved.
 - Do not mark payment or VPN provisioning as operational based on migration success.
