@@ -261,7 +261,7 @@ function notifySupportChange(){
 async function api(path,options={}){
  const response=await fetch(path,{credentials:"same-origin",...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
  let data;try{data=await response.json()}catch{throw new Error("پاسخ سرور قابل خواندن نیست.")}
- if(!response.ok||data.success===false)throw new Error(data.message||"درخواست انجام نشد.");
+ if(!response.ok||data.success===false){const message=data.message||"درخواست انجام نشد.";throw new Error(data.requestId?`${message} · شناسه: ${data.requestId}`:message)}
  return data;
 }
 function showLogin(){currentStaff=null;$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden")}
