@@ -888,6 +888,47 @@ assert.ok(orderSchema.includes("discount_id TEXT NOT NULL REFERENCES discount_co
   "Coupon reservations must reference an existing discount code");
 console.log("PASS: grouped cancellation checks every child order, changes the group only after all children, records audit/security events, and releases coupon reservations");
 
+
+const customerOrderList = section(
+  'if (path === "/api/customer/orders" && method === "GET")',
+  '// CUSTOMER SUBSCRIPTIONS'
+);
+for (const required of [
+  "WHERE g.customer_id = ?",
+  "paid_item_count",
+  "o.status='paid' AND o.paid_at IS NOT NULL",
+  "pending_item_count",
+  "o.status='pending' AND o.paid_at IS NULL",
+  "cancelled_item_count",
+  '"Cache-Control": "no-store"'
+]) assert.ok(customerOrderList.includes(required),
+  `Customer order history must be private and distinguish paid, pending and cancelled child orders: missing ${required}`);
+const customerOrderDetail = section(
+  'if (path.startsWith("/api/customer/orders/") && method === "GET")',
+  '// OWNER SETUP - ONE TIME ONLY'
+);
+assert.ok(customerOrderDetail.includes("WHERE id = ? AND customer_id = ?"),
+  "Customer order detail must enforce ownership in the group query");
+assert.ok(customerOrderDetail.includes("LEFT JOIN orders o ON o.id = i.order_id") &&
+  customerOrderDetail.includes("o.status AS order_status, o.paid_at"),
+  "Customer order detail must return each child order's actual status and payment timestamp");
+assert.ok(customerOrderDetail.includes('"Cache-Control": "no-store"'),
+  "Customer order details must not be cached");
+const customerOrderUi = customerPage.slice(customerPage.indexOf('id="view-orders"'), customerPage.indexOf('id="view-wallet"'));
+assert.ok(customerOrderUi.includes('id="customerOrderDetail"') &&
+  customerOrderUi.includes('id="customerOrderDetailBody"') &&
+  customerOrderUi.includes('id="closeCustomerOrderDetail"'),
+  "Customer order history must provide an accessible details panel");
+assert.ok(customerPage.includes('async function openCustomerOrder(id)') &&
+  customerPage.includes('request("/api/customer/orders/"+encodeURIComponent(id))') &&
+  customerPage.includes('item.order_status') &&
+  customerPage.includes('item.paid_at!==null'),
+  "Customer order details must display child item status and only label paid when paid_at is recorded");
+assert.ok(customerPage.includes("این وضعیت به معنی پرداخت موفق نیست") &&
+  customerPage.includes("درگاه آنلاین هنوز متصل نشده است"),
+  "Customer checkout history must not misrepresent pending orders as paid");
+console.log("PASS: Customer order history is owner-scoped, shows grouped item states, and never labels pending checkout as paid");
+
 console.log("PASS: checkout remains pending until a real gateway confirms payment; Owner can only cancel unpaid orders");
 const ownerCustomerDirectory = section(
   'if (path === "/api/owner/customers" && method === "GET")',
