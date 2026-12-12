@@ -1402,15 +1402,17 @@ export default {
       if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
       try {
         const result = await env.DB.prepare(`
-          SELECT s.id, s.order_id, s.plan_id, s.status, s.starts_at, s.expires_at,
-            s.quota_bytes, s.usage_bytes, s.created_at, s.updated_at,
+          SELECT s.id, s.order_id, s.plan_id, s.status AS stored_status,
+            CASE WHEN s.status='active' AND s.expires_at IS NOT NULL AND s.expires_at<=?
+              THEN 'expired' ELSE s.status END AS effective_status,
+            s.starts_at, s.expires_at, s.quota_bytes, s.usage_bytes, s.created_at, s.updated_at,
             p.title AS plan_title
           FROM subscriptions s
           LEFT JOIN plans p ON p.id = s.plan_id
           WHERE s.customer_id = ?
           ORDER BY s.created_at DESC
           LIMIT 100
-        `).bind(customer.id).all();
+        `).bind(now(), customer.id).all();
         return json({ success: true, subscriptions: result.results || [] }, 200, {
           "Cache-Control": "no-store"
         });
@@ -2197,7 +2199,10 @@ export default {
           const { page, limit, offset } = pageParams(url);
           const result = await env.DB.prepare(`
             SELECT s.id, s.customer_id, s.order_id, s.plan_id, s.server_id,
-              s.status, s.starts_at, s.expires_at, s.quota_bytes,
+              s.status AS stored_status,
+              CASE WHEN s.status='active' AND s.expires_at IS NOT NULL AND s.expires_at<=?
+                THEN 'expired' ELSE s.status END AS effective_status,
+              s.starts_at, s.expires_at, s.quota_bytes,
               s.usage_bytes, s.created_at, s.updated_at,
               c.phone, c.display_name, p.title AS plan_title
             FROM subscriptions s
@@ -2206,7 +2211,7 @@ export default {
             WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)
             ORDER BY s.created_at DESC
             LIMIT ? OFFSET ?
-          `).bind(staff.id, limit, offset).all();
+          `).bind(now(), staff.id, limit, offset).all();
 
           const count = await env.DB.prepare(`SELECT COUNT(*) total FROM subscriptions s WHERE EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=s.customer_id AND a.${assignmentScope}=?)`).bind(staff.id).first()
 
