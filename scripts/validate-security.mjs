@@ -1300,6 +1300,18 @@ for (const required of [
   "support_tickets WHERE id = ? AND customer_id = ?",
   "support_messages WHERE ticket_id = ?"
 ]) assert.ok(customerTicketDetail.includes(required), `Customer ticket detail ownership check missing: ${required}`);
+const customerTicketReply = section(
+  'if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")',
+  "// CUSTOMER PASSWORD CHANGE"
+);
+for (const required of [
+  'loginLimitAccountKey(customer.id, "CUSTOMER_TICKET_REPLY")',
+  "reserveLoginAttempt(env, replyRateKey, now(), 20)",
+  "if (!replyReservation)",
+  "}, 429)"
+]) assert.ok(customerTicketReply.includes(required),
+  `Customer ticket replies must enforce an atomic twenty-per-15-minute customer throttle: missing ${required}`);
+
 const customerTicketCreate = section(
   'if (path === "/api/customer/tickets" && method === "POST")',
   'if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")'
