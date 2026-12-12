@@ -941,6 +941,29 @@ assert.ok(customerPasswordChange.includes('نشست فعلی فعال ماند �
   "Customer password change must clearly confirm session revocation behavior");
 console.log("PASS: customer password changes verify the current password, preserve the current session, revoke other sessions, and record security events");
 
+const staffPasswordChange = section(
+  '// STAFF PASSWORD CHANGE (MANAGER OR ADMIN)',
+  'if (path === "/api/staff/me" && method === "GET")'
+);
+for (const required of [
+  'sameOrigin(request)',
+  'staffAuth(request, env)',
+  'verifyPassword(currentPassword, account.password_hash)',
+  'UPDATE staff_accounts SET password_hash=?',
+  'UPDATE staff_sessions SET revoked=1 WHERE staff_id=? AND token_hash<>? AND revoked=0',
+  'STAFF_PASSWORD_CHANGED',
+  'token_hash=? AND expires_at>? AND revoked=0',
+  'نشست فعلی فعال ماند و نشست‌های دیگر بسته شدند'
+]) {
+  assert.ok(staffPasswordChange.includes(required),
+    `Staff password change security control missing: ${required}`);
+}
+assert.ok(staffPage.includes('api("/api/staff/change-password"'),
+  "Staff password form must call the matching authenticated Worker endpoint");
+assert.ok(staffPage.includes('JSON.stringify({currentPassword,newPassword,confirmPassword})'),
+  "Staff password form must send the exact fields required by the Worker endpoint");
+console.log("PASS: Manager/Admin password form matches its Worker endpoint; current session is preserved, other sessions are revoked, and changes are audited");
+
 
 // Owner command-center navigation and list pagination must stay connected end-to-end.
 assert.ok(ownerPage.includes('tickets:"مدیریت تیکت‌های پشتیبانی"'));
