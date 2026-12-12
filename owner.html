@@ -786,6 +786,7 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
       <div class="stat span-3"><span>تخفیف اعمال‌شده</span><strong id="financeDiscount">—</strong><small id="financeDiscountCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های علامت‌خورده بازپرداخت</span><strong id="financeRefunded">—</strong><small id="financeRefundedCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های لغوشده</span><strong id="financeCancelled">—</strong><small id="financeCancelledCount">—</small></div>
+      <div class="stat span-3"><span>سفارش‌های ناموفق</span><strong id="financeFailed">—</strong><small id="financeFailedCount">—</small></div>
       <div class="stat span-3"><span>مبلغ پرداخت‌شده ثبت‌شده</span><strong id="financeNet">—</strong><small>مبلغ سفارش‌های با وضعیت فعلی paid و زمان پرداخت ثبت‌شده</small></div>
       <div class="stat span-3"><span>هزینه‌های ثبت‌شده</span><strong id="financeExpenses">—</strong><small id="financeExpenseCount">—</small></div>
       <div class="stat span-3"><span>مانده پس از هزینه‌های ثبت‌شده</span><strong id="financeProfit">—</strong><small>فروش دارای وضعیت paid منهای هزینه‌های ثبت‌شده؛ نه سود حسابداری نهایی</small></div>
@@ -1802,6 +1803,8 @@ async function loadFinancialReport(){
   $("financeRefundedCount").textContent=number(o.refunded_marked_orders)+" سفارش با وضعیت بازپرداخت‌شده";
   $("financeCancelled").textContent=toman(o.cancelled_amount);
   $("financeCancelledCount").textContent=number(o.cancelled_orders)+" سفارش لغوشده";
+  $("financeFailed").textContent=toman(o.failed_amount);
+  $("financeFailedCount").textContent=number(o.failed_orders)+" سفارش ناموفق";
   $("financeNet").textContent=toman(r.paidOrderAmountExcludingRefundMarkedStatus);
   $("financeExpenses").textContent=toman(data.expenses?.expense_amount);
   $("financeExpenseCount").textContent=number(data.expenses?.expense_count)+" هزینه ثبت‌شده";
