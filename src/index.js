@@ -3893,15 +3893,17 @@ export default {
       if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
       const body = await readJson(request);
       if (!body) return json({ success: false, message: "Invalid JSON" }, 400);
-      const title = typeof body.title === "string" ? body.title.trim().slice(0, 100) : "";
-      const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
-      const duration = Number(body.duration_days), quotaGb = Number(body.quota_gb);
-      const deviceLimit = Number(body.device_limit), price = Number(body.price_minor);
+      // The server is authoritative for generated plan identity and defaults.
+      // Ignore any browser-supplied title/description so the sequence cannot be
+      // skipped or spoofed through a direct API request.
+      const duration = body.duration_days === undefined || body.duration_days === "" ? 30 : Number(body.duration_days);
+      const quotaGb = body.quota_gb === undefined || body.quota_gb === "" ? 10 : Number(body.quota_gb);
+      const deviceLimit = body.device_limit === undefined || body.device_limit === "" ? 1 : Number(body.device_limit);
+      const price = Number(body.price_minor);
       const protocol = "WIREGUARD";
       const regionCode = String(body.region_code || "GLOBAL").trim().toUpperCase();
       const serverId = body.server_id === "" || body.server_id == null ? null : String(body.server_id).trim();
-      const sortOrder = body.sort_order === undefined || body.sort_order === "" ? 0 : Number(body.sort_order);
-      if (!title) return json({ success: false, message: "نام پلن الزامی است" }, 400);
+      const requestedSortOrder = body.sort_order === undefined || body.sort_order === "" ? 0 : Number(body.sort_order);
       if (body.protocol !== undefined && String(body.protocol).trim().toUpperCase() !== "WIREGUARD") return json({ success: false, message: "فقط پلن WireGuard قابل ساخت است" }, 400);
       if (!/^[A-Z0-9_-]{2,32}$/.test(regionCode)) return json({ success: false, message: "کد منطقه پلن معتبر نیست" }, 400);
       if (serverId && (serverId.length > 128 || serverId.includes("/"))) return json({ success: false, message: "شناسه سرور معتبر نیست" }, 400);
@@ -3909,11 +3911,31 @@ export default {
       if (!Number.isFinite(quotaGb) || quotaGb <= 0 || quotaGb > 100000) return json({ success: false, message: "حجم پلن نامعتبر است" }, 400);
       if (!Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 100) return json({ success: false, message: "محدودیت دستگاه نامعتبر است" }, 400);
       if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000) return json({ success: false, message: "قیمت پلن نامعتبر است" }, 400);
-      if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) return json({ success: false, message: "ترتیب نمایش نامعتبر است" }, 400);
+      if (!Number.isInteger(requestedSortOrder) || requestedSortOrder < 0 || requestedSortOrder > 100000) return json({ success: false, message: "ترتیب نمایش نامعتبر است" }, 400);
       const quotaBytes = Math.round(quotaGb * 1073741824);
       if (!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0) return json({ success: false, message: "حجم واردشده بیش از حد مجاز است" }, 400);
       const planId = crypto.randomUUID(), timestamp = now();
       try {
+        const existingGeneratedTitles = await env.DB.prepare(
+          "SELECT title FROM plans WHERE title LIKE 'NEX PING PRO %'"
+        ).all();
+        let highestSequence = 0;
+        for (const row of existingGeneratedTitles.results || []) {
+          const match = String(row.title || "").match(/^NEX PING PRO (\\d+)$/i);
+          if (match) highestSequence = Math.max(highestSequence, Number(match[1]) || 0);
+        }
+        const title = "NEX PING PRO " + String(highestSequence + 1).padStart(2, "0");
+        const regionNames = {
+          GLOBAL: "جهانی", TURKEY: "ترکیه", GERMANY: "آلمان",
+          FRANCE: "فرانسه", NETHERLANDS: "هلند", FINLAND: "فنلاند"
+        };
+        const description = "پلن اختصاصی NEX PING با حجم " + quotaGb +
+          " گیگابایت، اعتبار " + duration + " روز، اتصال WireGuard، منطقه " +
+          (regionNames[regionCode] || regionCode) + " و پشتیبانی از " + deviceLimit + " دستگاه.";
+        const maxSort = await env.DB.prepare(
+          "SELECT COALESCE(MAX(sort_order), -1) AS max_sort FROM plans"
+        ).first();
+        const sortOrder = requestedSortOrder > 0 ? requestedSortOrder : Number(maxSort?.max_sort ?? -1) + 1;
         if (serverId) {
           const assignedServer = await env.DB.prepare(
             "SELECT id, region, supported_protocols FROM vpn_servers WHERE id=?"
