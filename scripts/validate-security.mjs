@@ -789,6 +789,7 @@ for (const required of [
   "Number.isSafeInteger(discountValue)",
   "discountValue > 100",
   "expiresAt <= startsAt",
+  "![true, false, 0, 1].includes(body.applies_to_all)",
   "discount_plan_rules",
   "discount_customer_rules",
   "await env.DB.batch(statements)",
