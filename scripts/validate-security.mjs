@@ -2353,3 +2353,21 @@ assert.ok(customerLogoutRoute.includes("env.DB.batch") &&
 assert.ok(customerLogoutRoute.includes("Set-Cookie") && customerLogoutRoute.includes("clearCustomerCookie()"),
   "Customer logout must clear the HttpOnly customer cookie");
 console.log("PASS: customer logout revokes its session, clears the cookie and atomically audits the event");
+
+
+// Successful customer login must create a scoped session and atomically audit the event.
+const customerLoginRoute = section(
+  'if (path === "/api/customer/login" && method === "POST")',
+  "// CUSTOMER PROFILE"
+);
+assert.ok(customerLoginRoute.includes("INSERT INTO customer_sessions") &&
+  customerLoginRoute.includes("CUSTOMER_LOGGED_IN") &&
+  customerLoginRoute.includes("INSERT INTO audit") &&
+  customerLoginRoute.includes("INSERT INTO security_events"),
+  "Successful customer login must create a session and both audit records");
+assert.ok(customerLoginRoute.includes("WHERE token_hash=? AND customer_id=? AND revoked=0") &&
+  customerLoginRoute.includes("env.DB.batch") &&
+  customerLoginRoute.indexOf("INSERT INTO customer_sessions") < customerLoginRoute.indexOf("INSERT INTO audit") &&
+  customerLoginRoute.indexOf("INSERT INTO audit") < customerLoginRoute.indexOf("INSERT INTO security_events"),
+  "Customer login audit events must be conditional on the newly created customer-owned active session and share its atomic batch");
+console.log("PASS: successful customer login creates and audits a customer-scoped active session atomically");
