@@ -1500,6 +1500,8 @@ const ownerFinanceRouteGate = section(
 assert.ok(ownerFinanceRouteGate.includes('path.startsWith("/api/owner/")'));
 assert.ok(ownerFinanceRouteGate.includes("ownerAuth(request, env)"));
 const financeDiscountQuery = source.slice(source.indexOf('SELECT COUNT(*) AS reserved_redemption_count'), source.indexOf('FROM owner_expenses'));
+assert.ok(ownerPage.includes("هر بار ثبت سفارش با کد تخفیف، ظرفیت کد را رزرو می‌کند") && ownerPage.includes("وضعیت «در انتظار پرداخت» را فیلتر و همان سفارش را لغو کن"),
+  "Owner discount center must explain pending coupon reservations and the safe manual release workflow");
 assert.ok(financeDiscountQuery.includes('reserved_discount_amount'), "Finance discount totals must be explicitly identified as checkout reservations, not confirmed paid discounts");
 const financeRoute = section(
   "// OWNER FINANCIAL REPORT:",
