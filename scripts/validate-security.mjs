@@ -931,8 +931,10 @@ for (const required of [
   "discount_plan_rules",
   "discount_customer_rules",
   "await env.DB.batch(statements)",
-  '"DISCOUNT_CREATED"'
-]) assert.ok(ownerDiscountCreate.includes(required), `Owner discount creation validation/audit missing: ${required}`);
+  '"DISCOUNT_CREATED"',
+  "INSERT INTO security_events",
+  "crypto.randomUUID()"
+]) assert.ok(ownerDiscountCreate.includes(required), `Owner discount creation validation/dual-audit missing: ${required}`);
 
 const ownerDiscountToggle = section(
   'if (path.startsWith("/api/owner/discounts/") && method === "PATCH")',
@@ -944,8 +946,10 @@ for (const required of [
   "[0, 1, true, false]",
   "UPDATE discount_codes SET is_active=?",
   '"DISCOUNT_STATUS_CHANGED"',
+  "INSERT INTO security_events",
+  "crypto.randomUUID()",
   "await env.DB.batch"
-]) assert.ok(ownerDiscountToggle.includes(required), `Owner discount activation/deactivation contract missing: ${required}`);
+]) assert.ok(ownerDiscountToggle.includes(required), `Owner discount activation/deactivation dual-audit contract missing: ${required}`);
 
 const ownerDiscountGatePosition = source.indexOf('const isOwnerRoute = path.startsWith("/api/owner/")');
 assert.ok(ownerDiscountGatePosition >= 0 && ownerDiscountGatePosition < source.indexOf('if (path === "/api/owner/discounts"'),
