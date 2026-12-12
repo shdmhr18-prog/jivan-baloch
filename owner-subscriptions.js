@@ -14,7 +14,7 @@ section.innerHTML=`
 <div class="panel"><p class="muted">توجه: «کانفیگ ذخیره‌شده» فقط وجود رکورد رمزنگاری‌شده را نشان می‌دهد و به معنی فعال‌بودن اتصال WireGuard نیست. حجم و زمان فقط بر اساس داده‌های ثبت‌شده در پایگاه داده نمایش داده می‌شوند؛ همگام‌سازی واقعی مصرف هنوز به API فروشنده نیاز دارد.</p></div>`;
 content.appendChild(section);
 const $=id=>document.getElementById(id);let page=1,total=0,limit=20;
-const fmtBytes=n=>{if(n===null||n===undefined)return "نامحدود/ثبت‌نشده";let v=Number(n);if(!Number.isFinite(v))return "—";const u=["B","KB","GB","TB"];let i=0;while(v>=1024&&i<u.length-1){v/=1024;i++;}return (i===0?Math.round(v):v.toFixed(1))+" "+u[i];};
+const fmtBytes=n=>{if(n===null||n===undefined)return "نامحدود/ثبت‌نشده";let v=Number(n);if(!Number.isFinite(v))return "—";const u=["B","KB","MB","GB","TB"];let i=0;while(v>=1024&&i<u.length-1){v/=1024;i++;}return (i===0?Math.round(v):v.toFixed(1))+" "+u[i];};
 const fmtDate=n=>n?new Date(Number(n)*1000).toLocaleString("fa-IR"):"—";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusLabel=s=>({active:"فعال",pending:"در انتظار",expired:"منقضی",suspended:"معلق",revoked:"لغوشده"}[s]||s||"—");
@@ -27,7 +27,7 @@ async function load(){
  const rows=data.subscriptions||[];if(!rows.length){$("subTable").innerHTML='<div class="empty">اشتراکی با این فیلتر پیدا نشد.</div>';return;}
  $("subTable").innerHTML='<table><thead><tr><th>مشتری / شناسه</th><th>پلن / سرور</th><th>وضعیت</th><th>انقضا</th><th>مصرف / باقیمانده</th><th>کانفیگ</th></tr></thead><tbody>'+rows.map(r=>{
  const quota=Number(r.quota_bytes||0),used=Number(r.usage_bytes||0),usage=quota>0?fmtBytes(used)+" از "+fmtBytes(quota)+" ("+Number(r.usage_percent||0)+"%)":"مصرف نامشخص";
- const expiry=r.expires_at?fmtDate(r.expires_at)+(r.status==="active"&&Number(r.days_until_expiry)<=7?" · "+(Number(r.days_until_expiry)<0?"گذشته":Number(r.days_until_expiry)+" روز"):""):"ثبت‌نشده";
+ const expiry=r.expires_at?fmtDate(r.expires_at)+(r.effective_status==="expired"?" · گذشته":r.effective_status==="active"&&Number(r.days_until_expiry)<=7?" · "+Math.max(0,Number(r.days_until_expiry))+" روز تا انقضا":""):"ثبت‌نشده";
  const credential=r.credential_state==="stored"?"رکورد ذخیره‌شده":r.credential_state==="revoked"?"ابطال‌شده":"وجود ندارد";
  return '<tr><td>'+esc(r.customer_email)+'<br><small>'+esc(r.id)+'</small></td><td>'+esc(r.plan_title||"—")+'<br><small>'+esc(r.server_label||"بدون سرور تخصیص‌یافته")+'</small></td><td>'+esc(statusLabel(r.effective_status))+'</td><td>'+esc(expiry)+'</td><td>'+esc(usage)+'<br><small>باقی‌مانده: '+esc(fmtBytes(r.remaining_bytes))+'</small></td><td>'+esc(credential)+'</td></tr>';
  }).join("")+'</tbody></table>';
