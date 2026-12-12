@@ -2620,8 +2620,8 @@ export default {
               )
           `).bind(fromTs, fromTs, toExclusive, toExclusive, fromTs, fromTs, toExclusive, toExclusive).first(),
           env.DB.prepare(`
-            SELECT COUNT(*) AS redemption_count,
-              COALESCE(SUM(discount_amount_minor),0) AS discount_amount
+            SELECT COUNT(*) AS reserved_redemption_count,
+              COALESCE(SUM(discount_amount_minor),0) AS reserved_discount_amount
             FROM discount_redemptions
             WHERE (? IS NULL OR created_at>=?) AND (? IS NULL OR created_at<?)
           `).bind(fromTs, fromTs, toExclusive, toExclusive).first(),
