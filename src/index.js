@@ -2604,17 +2604,21 @@ export default {
         const where = `
           WHERE (?='' OR c.email LIKE ? ESCAPE '\\\\' OR s.id LIKE ? ESCAPE '\\\\'
             OR s.order_id LIKE ? ESCAPE '\\\\' OR p.title LIKE ? ESCAPE '\\\\')
-            AND (?='' OR s.status=?)
+            AND (?='' OR (CASE WHEN s.status='active' AND s.expires_at IS NOT NULL
+              AND s.expires_at<=? THEN 'expired' ELSE s.status END)=?)
             AND (? IS NULL OR (s.status='active' AND s.expires_at IS NOT NULL
               AND s.expires_at>? AND s.expires_at<=?))
         `;
-        const params = [q, pattern, pattern, pattern, pattern, status, status,
+        const params = [q, pattern, pattern, pattern, pattern, status, timestamp, status,
           expiringDays, timestamp, expiringDays === null ? timestamp : timestamp + expiringDays * 86400];
         const [rows, count, summary] = await Promise.all([
           env.DB.prepare(`
             SELECT s.id,s.customer_id,c.email AS customer_email,s.order_id,s.plan_id,p.title AS plan_title,
               s.server_id,v.label AS server_label,v.region AS server_region,
-              s.status,s.starts_at,s.expires_at,s.quota_bytes,s.usage_bytes,
+              s.status AS stored_status,
+              CASE WHEN s.status='active' AND s.expires_at IS NOT NULL AND s.expires_at<=?
+                THEN 'expired' ELSE s.status END AS effective_status,
+              s.starts_at,s.expires_at,s.quota_bytes,s.usage_bytes,
               CASE WHEN s.quota_bytes IS NULL THEN NULL
                 ELSE MAX(0,s.quota_bytes-s.usage_bytes) END AS remaining_bytes,
               CASE WHEN s.quota_bytes IS NULL OR s.quota_bytes<=0 THEN NULL
@@ -2634,20 +2638,20 @@ export default {
             ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,
               s.expires_at ASC,s.created_at DESC
             LIMIT ? OFFSET ?
-          `).bind(timestamp, ...params, limit, offset).all(),
+          `).bind(timestamp, timestamp, ...params, limit, offset).all(),
           env.DB.prepare(`SELECT COUNT(*) AS total FROM subscriptions s
             JOIN customers c ON c.id=s.customer_id LEFT JOIN plans p ON p.id=s.plan_id ${where}`)
             .bind(...params).first(),
           env.DB.prepare(`
             SELECT COUNT(*) AS total,
-              SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active,
+              SUM(CASE WHEN status='active' AND (expires_at IS NULL OR expires_at>?) THEN 1 ELSE 0 END) AS active,
               SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending,
-              SUM(CASE WHEN status='expired' THEN 1 ELSE 0 END) AS expired,
+              SUM(CASE WHEN status='expired' OR (status='active' AND expires_at IS NOT NULL AND expires_at<=?) THEN 1 ELSE 0 END) AS expired,
               SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END) AS suspended,
               SUM(CASE WHEN status='revoked' THEN 1 ELSE 0 END) AS revoked,
               SUM(CASE WHEN status='active' AND expires_at IS NOT NULL AND expires_at>? AND expires_at<=? THEN 1 ELSE 0 END) AS expiring_7d
             FROM subscriptions
-          `).bind(timestamp, timestamp + 7 * 86400).first()
+          `).bind(timestamp, timestamp, timestamp, timestamp + 7 * 86400).first()
         ]);
         return json({success:true,subscriptions:rows.results||[],total:Number(count?.total||0),
           page,limit,offset,summary:summary||{total:0,active:0,pending:0,expired:0,suspended:0,revoked:0,expiring_7d:0},
