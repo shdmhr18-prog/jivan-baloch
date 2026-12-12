@@ -34,9 +34,9 @@ const validEmailSource = source.match(/function validEmail\(email\) \{[\s\S]*?\n
 assert.ok(validEmailSource, "Worker email validator must be present");
 const validateEmail = vm.runInNewContext("(" + validEmailSource + ")", {});
 assert.equal(validateEmail("user@example.com"), true, "A conventional email address must be accepted");
-assert.equal(validateEmail("x".repeat(243) + "@a.co"), false,
+assert.equal(validateEmail("x".repeat(250) + "@a.co"), false,
   "Email addresses longer than 254 characters must be rejected before hashing or database writes");
-assert.equal(validateEmail("x".repeat(242) + "@a.co"), true,
+assert.equal(validateEmail("x".repeat(249) + "@a.co"), true,
   "Email addresses at the 254-character boundary must remain accepted");
 assert.equal(validateEmail("not-an-email"), false, "Malformed email addresses must be rejected");
 console.log("PASS: email validation enforces syntax and the 254-character maximum");
