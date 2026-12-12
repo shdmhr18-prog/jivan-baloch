@@ -93,6 +93,48 @@ assert.ok(!/INSERT\\s+INTO\\s+subscriptions/i.test(source) && !/INSERT\\s+INTO\\
 console.log("PASS: Owner server inventory API is session-gated, same-origin protected, audited, and supports create/update");
 console.log("PASS: Owner server control tab and shared NEX PING logo are present");
 
+const ownerSubscriptions = fs.readFileSync("owner-subscriptions.js", "utf8");
+for (const required of [
+  'path === "/api/owner/subscriptions" && method === "GET"',
+  'const isOwnerRoute = path.startsWith("/api/owner/")',
+  'const allowedStatuses = ["", "pending", "active", "expired", "suspended", "revoked"]',
+  "FROM subscriptions s",
+  "LEFT JOIN vpn_credentials vc ON vc.subscription_id=s.id",
+  "AS remaining_bytes",
+  "AS usage_percent",
+  "AS days_until_expiry",
+  "AS credential_state",
+  "pageParams(url)",
+  "read_only:true"
+]) assert.ok(source.includes(required), `Owner subscription inventory API missing: ${required}`);
+for (const required of [
+  'button.dataset.tab="subscriptions"',
+  'api("/owner/subscriptions?"',
+  'id="subFilterForm"',
+  'id="subExpiry"',
+  'id="subTable"',
+  'data.subscriptions',
+  'r.remaining_bytes',
+  'r.credential_state',
+  'کانفیگ ذخیره‌شده'
+]) assert.ok(ownerSubscriptions.includes(required), `Owner subscription interface missing: ${required}`);
+assert.ok(ownerPage.includes('/owner-subscriptions.js?v=1'),
+  "Owner page must load the subscription lifecycle interface");
+const ownerSubscriptionRoute = section(
+  'if (path === "/api/owner/subscriptions" && method === "GET")',
+  "// OWNER FINANCIAL REPORT"
+);
+assert.ok(ownerSubscriptionRoute.includes("ORDER BY CASE s.status") &&
+  ownerSubscriptionRoute.includes("LIMIT ? OFFSET ?"),
+  "Owner subscription inventory must sort and paginate deterministically");
+assert.ok(ownerSubscriptionRoute.includes("SUM(CASE WHEN status='active'") &&
+  ownerSubscriptionRoute.includes("expiring_7d"),
+  "Owner subscription inventory must report stored lifecycle totals and upcoming expiries");
+assert.ok(!/UPDATE\\s+subscriptions/i.test(ownerSubscriptionRoute) &&
+  !/INSERT\\s+INTO\\s+vpn_credentials/i.test(ownerSubscriptionRoute),
+  "Owner subscription inventory must remain read-only and cannot provision or alter subscriptions");
+
+
 
 const serverMigration = fs.readFileSync("migrations/0003_plan_server_binding.sql", "utf8");
 assert.ok(serverMigration.includes("ALTER TABLE plans ADD COLUMN server_id TEXT REFERENCES vpn_servers(id)"));
