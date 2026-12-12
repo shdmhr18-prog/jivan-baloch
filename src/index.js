@@ -1638,13 +1638,24 @@ export default {
             CASE WHEN s.status='active' AND s.expires_at IS NOT NULL AND s.expires_at<=?
               THEN 'expired' ELSE s.status END AS effective_status,
             s.starts_at, s.expires_at, s.quota_bytes, s.usage_bytes, s.created_at, s.updated_at,
-            p.title AS plan_title
+            p.title AS plan_title,
+            CASE
+              WHEN s.status='active' AND (s.expires_at IS NULL OR s.expires_at>?)
+                AND v.status='online' AND vc.id IS NOT NULL AND vc.revoked_at IS NULL
+                THEN 'ready'
+              WHEN s.status='active' AND s.expires_at IS NOT NULL AND s.expires_at<=?
+                THEN 'expired'
+              WHEN s.status='pending' THEN 'pending'
+              ELSE 'not_ready'
+            END AS connection_state
           FROM subscriptions s
           LEFT JOIN plans p ON p.id = s.plan_id
+          LEFT JOIN vpn_servers v ON v.id = s.server_id
+          LEFT JOIN vpn_credentials vc ON vc.subscription_id = s.id
           WHERE s.customer_id = ?
           ORDER BY s.created_at DESC
           LIMIT 100
-        `).bind(now(), customer.id).all();
+        `).bind(now(), now(), customer.id).all();
         return json({ success: true, subscriptions: result.results || [] }, 200, {
           "Cache-Control": "no-store"
         });
