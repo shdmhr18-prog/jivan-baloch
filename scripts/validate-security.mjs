@@ -850,24 +850,27 @@ const ownerPlanPricingAudit = section(
   "// OWNER PLAN CREATION"
 );
 assert.ok(ownerPlanPricingAudit.includes("PLAN_PRICE_RULE_UPDATED") &&
-  ownerPlanPricingAudit.includes('INSERT INTO audit'),
-  "Owner plan price and scheduled discount rule changes must be audited");
+  ownerPlanPricingAudit.includes('INSERT INTO audit') &&
+  ownerPlanPricingAudit.includes('INSERT INTO security_events'),
+  "Owner plan price and scheduled discount rule changes must be audited in both ledgers");
 
 const ownerPlanCreateAudit = section(
   'if (path === "/api/owner/plans" && method === "POST")',
   'if (path.startsWith("/api/owner/plans/") && method === "PATCH")'
 );
 assert.ok(ownerPlanCreateAudit.includes("PLAN_CREATED") &&
-  ownerPlanCreateAudit.includes('INSERT INTO audit'),
-  "Owner plan creation must be audited");
+  ownerPlanCreateAudit.includes('INSERT INTO audit') &&
+  ownerPlanCreateAudit.includes('INSERT INTO security_events'),
+  "Owner plan creation must be recorded in both audit ledgers");
 
 const ownerPlanUpdateAudit = section(
   'if (path.startsWith("/api/owner/plans/") && method === "PATCH")',
   "// ROBOTS + SITEMAP"
 );
 assert.ok(ownerPlanUpdateAudit.includes("PLAN_UPDATED") &&
-  ownerPlanUpdateAudit.includes('INSERT INTO audit'),
-  "Owner plan edits, including price changes, must be audited");
+  ownerPlanUpdateAudit.includes('INSERT INTO audit') &&
+  ownerPlanUpdateAudit.includes('INSERT INTO security_events'),
+  "Owner plan edits, including price changes, must be recorded in both audit ledgers");
 console.log("PASS: Owner plan creation, plan edits and scheduled pricing changes are recorded in the audit ledger");
 
 const ownerDiscountCreate = section(
