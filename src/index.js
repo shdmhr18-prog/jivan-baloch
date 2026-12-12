@@ -389,6 +389,11 @@ export default {
         const result = await env.DB.prepare(`
           SELECT p.id, p.title, p.description, p.duration_days,
             p.quota_bytes, p.device_limit, p.protocol, p.region_code, p.server_id,
+            CASE WHEN p.server_id IS NOT NULL AND EXISTS (
+              SELECT 1 FROM vpn_servers v
+              WHERE v.id = p.server_id AND v.status = 'online'
+                AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
+            ) THEN 1 ELSE 0 END AS is_available,
             CASE WHEN r.is_active=1 AND (r.starts_at IS NULL OR r.starts_at<=?)
               AND (r.ends_at IS NULL OR r.ends_at>?)
               THEN CASE WHEN r.special_price_minor IS NOT NULL THEN r.special_price_minor
@@ -398,12 +403,6 @@ export default {
             p.price_minor AS original_price_minor, p.currency, p.sort_order
           FROM plans p LEFT JOIN plan_price_rules r ON r.plan_id=p.id
           WHERE p.is_active = 1
-            AND p.server_id IS NOT NULL
-            AND EXISTS (
-              SELECT 1 FROM vpn_servers v
-              WHERE v.id = p.server_id AND v.status = 'online'
-                AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
-            )
           ORDER BY p.sort_order ASC, price_minor ASC
         `).bind(now(), now()).all();
 
