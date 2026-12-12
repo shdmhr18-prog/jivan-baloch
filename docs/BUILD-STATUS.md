@@ -95,3 +95,10 @@ For payment, choose the gateway and obtain its official callback/signature docum
 ## Cloudflare staging build trigger
 
 The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but that workflow only runs checks; it does not deploy Cloudflare Workers. The isolated Cloudflare Worker must be configured to build from this branch with deploy command `npx wrangler deploy --config wrangler.staging.toml`. A new push to this branch is required to trigger a fresh Git-integrated build after changing the branch setting. This documentation-only commit is intended to trigger that staging build; it does not change application code, database schema, or Production.
+
+
+## Latest grouped-order snapshot protection
+
+- Added forward-only migration `0011_grouped_order_snapshot_immutability.sql` on `nex-ping-reimagined`. It blocks updates/deletes to grouped-order line snapshots and blocks edits to immutable order/group financial identity fields; order/group lifecycle status and order paid timestamp remain mutable.
+- The Worker was checked for existing updates/deletes to grouped-order line items and for edits to immutable order financial fields; no such application workflow was found at the inspected branch head.
+- Migration 0011 has **not** been applied to Cloudflare D1. Apply only on isolated staging after confirming 0008–0010, following `docs/STAGING-MIGRATION-0008-0010.md`. Production remains untouched.
