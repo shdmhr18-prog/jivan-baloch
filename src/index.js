@@ -1313,20 +1313,42 @@ export default {
           `).bind(couponCode).first();
           if (!coupon || Number(coupon.is_active) !== 1)
             return json({ success: false, message: "کد تخفیف پیدا نشد یا غیرفعال است" }, 400);
+          // Treat malformed persisted coupon configuration as a server-side conflict.
+          // Owner validation protects normal writes; this also fails closed for legacy
+          // or manually altered rows before BigInt arithmetic or reservation begins.
+          const couponValue = Number(coupon.discount_value);
+          const couponMinOrder = Number(coupon.min_order_minor ?? 0);
+          const couponUsage = Number(coupon.usage_count ?? 0);
+          const couponMaxUses = coupon.max_uses === null ? null : Number(coupon.max_uses);
+          const couponPerCustomerLimit = coupon.per_customer_limit === null
+            ? null : Number(coupon.per_customer_limit);
+          const couponMaxDiscount = coupon.max_discount_minor === null
+            ? null : Number(coupon.max_discount_minor);
+          if (!["percent", "fixed"].includes(coupon.discount_type) ||
+              !Number.isSafeInteger(couponValue) || couponValue <= 0 ||
+              (coupon.discount_type === "percent" && couponValue > 100) ||
+              (coupon.discount_type === "fixed" && couponValue > 1000000000) ||
+              !Number.isSafeInteger(couponMinOrder) || couponMinOrder < 0 ||
+              !Number.isSafeInteger(couponUsage) || couponUsage < 0 ||
+              (couponMaxUses !== null && (!Number.isSafeInteger(couponMaxUses) || couponMaxUses <= 0)) ||
+              (couponPerCustomerLimit !== null && (!Number.isSafeInteger(couponPerCustomerLimit) || couponPerCustomerLimit <= 0)) ||
+              (couponMaxDiscount !== null && (!Number.isSafeInteger(couponMaxDiscount) || couponMaxDiscount <= 0))) {
+            return json({ success: false, message: "تنظیمات این کد تخفیف معتبر نیست؛ با پشتیبانی تماس بگیرید" }, 409);
+          }
           if (coupon.starts_at && Number(coupon.starts_at) > timestamp)
             return json({ success: false, message: "زمان استفاده از این کد هنوز شروع نشده است" }, 400);
           if (coupon.expires_at && Number(coupon.expires_at) <= timestamp)
             return json({ success: false, message: "مهلت استفاده از این کد تمام شده است" }, 400);
-          if (baseTotal < Number(coupon.min_order_minor || 0))
+          if (baseTotal < couponMinOrder)
             return json({ success: false, message: "مبلغ خرید به حداقل لازم برای این تخفیف نرسیده است" }, 400);
-          if (coupon.max_uses !== null && Number(coupon.usage_count) >= Number(coupon.max_uses))
+          if (couponMaxUses !== null && couponUsage >= couponMaxUses)
             return json({ success: false, message: "ظرفیت استفاده از این کد تخفیف تمام شده است" }, 400);
-          if (coupon.per_customer_limit !== null) {
+          if (couponPerCustomerLimit !== null) {
             const used = await env.DB.prepare(`
               SELECT COUNT(*) AS total FROM discount_redemptions
               WHERE discount_id=? AND customer_id=?
             `).bind(coupon.id, customer.id).first();
-            if (Number(used?.total || 0) >= Number(coupon.per_customer_limit))
+            if (Number(used?.total || 0) >= couponPerCustomerLimit)
               return json({ success: false, message: "سقف استفاده شما از این کد تخفیف تمام شده است" }, 400);
           }
           const customerRuleCount = await env.DB.prepare(
@@ -1352,10 +1374,10 @@ export default {
 
           const eligibleSubtotal = eligibleItems.reduce((sum, item) => sum + item.lineTotal, 0);
           discountAmount = coupon.discount_type === "percent"
-            ? Number((BigInt(eligibleSubtotal) * BigInt(Number(coupon.discount_value))) / 100n)
-            : Math.min(eligibleSubtotal, Number(coupon.discount_value));
-          if (coupon.max_discount_minor !== null)
-            discountAmount = Math.min(discountAmount, Number(coupon.max_discount_minor));
+            ? Number((BigInt(eligibleSubtotal) * BigInt(couponValue)) / 100n)
+            : Math.min(eligibleSubtotal, couponValue);
+          if (couponMaxDiscount !== null)
+            discountAmount = Math.min(discountAmount, couponMaxDiscount);
           discountAmount = Math.max(0, Math.min(eligibleSubtotal, Math.floor(discountAmount)));
           if (discountAmount <= 0)
             return json({ success: false, message: "مبلغ تخفیف قابل اعمال نیست" }, 400);
