@@ -3954,8 +3954,9 @@ export default {
             INSERT INTO plans
               (id, title, description, duration_days, quota_bytes, device_limit,
                protocol, region_code, server_id, price_minor, currency, is_active, sort_order, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?)
-          `).bind(planId, title, description || "", duration, quotaBytes, deviceLimit, protocol, regionCode, serverId, price, sortOrder, timestamp, timestamp),
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TOMAN', 1, ?, ?, ?
+            WHERE NOT EXISTS (SELECT 1 FROM plans WHERE title=? COLLATE NOCASE)
+          `).bind(planId, title, description || "", duration, quotaBytes, deviceLimit, protocol, regionCode, serverId, price, sortOrder, timestamp, timestamp, title),
           env.DB.prepare(`
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, 'OWNER', 'PLAN_CREATED', ? WHERE changes() = 1
