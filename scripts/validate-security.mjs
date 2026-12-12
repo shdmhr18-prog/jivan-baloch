@@ -1477,12 +1477,14 @@ assert.ok(customerSubscriptions.includes("WHERE s.customer_id = ?"), "Subscripti
 for (const required of [
   "LEFT JOIN vpn_servers v ON v.id = s.server_id",
   "LEFT JOIN vpn_credentials vc ON vc.subscription_id = s.id",
+  "(s.starts_at IS NULL OR s.starts_at<=?)",
+  "(s.expires_at IS NULL OR s.expires_at>?)",
   "v.status='online'",
   "vc.id IS NOT NULL AND vc.revoked_at IS NULL",
   "THEN 'ready'",
   "THEN 'expired'",
   "AS connection_state",
-  ".bind(now(), now(), now(), customer.id)"
+  ".bind(now(), now(), now(), now(), customer.id)"
 ]) assert.ok(customerSubscriptions.includes(required),
   `Customer subscription readiness must require a non-expired subscription, online server, and non-revoked credential: missing ${required}`);
 assert.ok(!customerSubscriptions.includes("encrypted_config"),
