@@ -2290,3 +2290,20 @@ for (const [label, route, action] of [
     "Customer ticket " + label + " audit and security event must be in the same atomic batch");
 }
 console.log("PASS: customer ticket creation and replies write atomic audit-ledger and typed security events");
+
+
+// New customer identities must have a typed security event in the same registration transaction.
+const customerRegistrationRoute = source.slice(
+  source.indexOf('if (path === "/api/customer/register" && method === "POST")'),
+  source.indexOf("// CUSTOMER LOGIN")
+);
+assert.ok(customerRegistrationRoute.includes("INSERT INTO audit") &&
+  customerRegistrationRoute.includes("WELCOME_BONUS_GRANTED"),
+  "Customer registration must retain its welcome-credit audit record");
+assert.ok(customerRegistrationRoute.includes("INSERT INTO security_events") &&
+  customerRegistrationRoute.includes("'CUSTOMER_REGISTERED'"),
+  "Customer registration must emit a typed CUSTOMER_REGISTERED security event");
+assert.ok(customerRegistrationRoute.includes("env.DB.batch") &&
+  customerRegistrationRoute.indexOf("INSERT INTO security_events") < customerRegistrationRoute.indexOf("DELETE FROM owner_login_limits"),
+  "Customer registration security event must be committed in the same atomic batch as account/session/credit creation");
+console.log("PASS: customer registration creates an atomic typed security event with account, session, and welcome credit");
