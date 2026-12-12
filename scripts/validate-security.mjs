@@ -1108,9 +1108,20 @@ const ownerLogout = section(
   'if (path === "/api/owner/logout" && method === "POST")',
   '// STAFF LOGIN'
 );
-for (const required of ['sameOrigin(request)', 'DELETE FROM owner_sessions WHERE token_hash = ?', 'clearOwnerCookie()']) {
-  assert.ok(ownerLogout.includes(required), `Owner logout must revoke the database session and clear the cookie: missing ${required}`);
+for (const required of [
+  'sameOrigin(request)',
+  'DELETE FROM owner_sessions WHERE token_hash = ?',
+  'OWNER_LOGGED_OUT',
+  'INSERT INTO security_events',
+  'WHERE changes()=1',
+  'clearOwnerCookie()'
+]) {
+  assert.ok(ownerLogout.includes(required), `Owner logout must revoke and atomically audit the database session and clear the cookie: missing ${required}`);
 }
+assert.ok(ownerLogout.includes('env.DB.batch') &&
+  ownerLogout.indexOf('DELETE FROM owner_sessions') < ownerLogout.indexOf('INSERT INTO audit') &&
+  ownerLogout.indexOf('INSERT INTO audit') < ownerLogout.indexOf('INSERT INTO security_events'),
+  "Owner logout revocation and audit/security events must share one ordered atomic batch");
 const ownerPasswordChange = section(
   'if (path === "/api/owner/change-password" && method === "POST")',
   'if (path === "/api/owner/me" && method === "GET")'
@@ -1135,6 +1146,24 @@ for (const required of [
   "m.status = 'active'"
 ]) assert.ok(staffSessionAuth.includes(required), `Staff sessions must be valid, unrevoked, active, and subordinate to an active Manager: missing ${required}`);
 console.log("PASS: Owner API routes share the session gate; Owner logout/password changes revoke sessions; staff sessions enforce expiry, revocation, active status, and hierarchy");
+
+const staffLogout = section(
+  'if (path === "/api/staff/logout" && method === "POST")',
+  '// MANAGER ADMIN MANAGEMENT'
+);
+for (const required of [
+  'sameOrigin(request)',
+  'UPDATE staff_sessions SET revoked = 1',
+  'AND revoked = 0',
+  'STAFF_LOGGED_OUT',
+  'INSERT INTO audit',
+  'INSERT INTO security_events',
+  'clearStaffCookie()'
+]) assert.ok(staffLogout.includes(required), `Staff logout must revoke and audit the matching session: missing ${required}`);
+assert.ok(staffLogout.includes('env.DB.batch') &&
+  staffLogout.indexOf('UPDATE staff_sessions') < staffLogout.indexOf('INSERT INTO audit') &&
+  staffLogout.indexOf('INSERT INTO audit') < staffLogout.indexOf('INSERT INTO security_events'),
+  "Staff logout revocation and audit/security events must share one ordered atomic batch");
 
 const staffLogin = section(
   'if (path === "/api/staff/login" && method === "POST")',
