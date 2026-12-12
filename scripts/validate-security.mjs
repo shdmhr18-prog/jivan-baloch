@@ -1474,6 +1474,22 @@ const customerSubscriptions = section(
   "// CUSTOMER ORDER DETAIL"
 );
 assert.ok(customerSubscriptions.includes("WHERE s.customer_id = ?"), "Subscription history must be scoped to the authenticated customer");
+for (const required of [
+  "LEFT JOIN vpn_servers v ON v.id = s.server_id",
+  "LEFT JOIN vpn_credentials vc ON vc.subscription_id = s.id",
+  "v.status='online'",
+  "vc.id IS NOT NULL AND vc.revoked_at IS NULL",
+  "THEN 'ready'",
+  "THEN 'expired'",
+  "AS connection_state",
+  ".bind(now(), now(), now(), customer.id)"
+]) assert.ok(customerSubscriptions.includes(required),
+  `Customer subscription readiness must require a non-expired subscription, online server, and non-revoked credential: missing ${required}`);
+assert.ok(!customerSubscriptions.includes("encrypted_config"),
+  "Customer subscription status must never expose encrypted VPN configuration material");
+assert.ok(customerPage.includes('s.connection_state==="ready"?"آماده اتصال"'),
+  "Customer dashboard must only label a subscription ready when the API confirms the online server and valid credential");
+
 const customerOrderDetail = section(
   'if (path.startsWith("/api/customer/orders/") && method === "GET")',
   "// OWNER SETUP - ONE TIME ONLY"
