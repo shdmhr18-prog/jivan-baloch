@@ -372,6 +372,25 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
    <button class="btn full" id="loginButton" type="submit">ورود امن به مرکز کنترل ←</button>
   </form>
   <div id="loginMessage" class="notice"></div>
+  <div style="margin-top:18px;text-align:center">
+   <button class="btn secondary" id="showOwnerSetup" type="button">راه‌اندازی اولیه مالک</button>
+  </div>
+  <section id="ownerSetupPanel" class="panel" hidden style="margin-top:18px;text-align:right">
+   <h2>ساخت حساب مالک برای این محیط آزمایشی</h2>
+   <p class="muted">این فرم فقط یک‌بار قابل استفاده است. رمز و کلید راه‌اندازی از طریق ارتباط امن به سرور ارسال می‌شوند و کلید در دیتابیس ذخیره نمی‌شود.</p>
+   <form id="ownerSetupForm">
+    <label class="field-label" for="setupSecret">کلید راه‌اندازی (Secret ذخیره‌شده در Cloudflare)</label>
+    <input id="setupSecret" type="password" required autocomplete="off">
+    <label class="field-label" for="setupEmail">ایمیل مالک</label>
+    <input id="setupEmail" type="email" required autocomplete="username">
+    <label class="field-label" for="setupPassword">رمز جدید مالک (حداقل ۱۲ کاراکتر)</label>
+    <input id="setupPassword" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
+    <label class="field-label" for="setupPasswordConfirm">تکرار رمز جدید</label>
+    <input id="setupPasswordConfirm" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
+    <button class="btn full" id="ownerSetupButton" type="submit">ساخت حساب مالک آزمایشی</button>
+   </form>
+   <div id="ownerSetupMessage" class="notice"></div>
+  </section>
  </div>
 </section>
 
@@ -901,6 +920,57 @@ async function checkOwner(){
   $("dashboard").classList.add("hidden");
  }
 }
+
+$("showOwnerSetup").addEventListener("click",()=>{
+ const panel=$("ownerSetupPanel");
+ panel.hidden=!panel.hidden;
+ if(!panel.hidden) $("setupSecret").focus();
+});
+
+$("ownerSetupForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const secret=$("setupSecret").value;
+ const email=$("setupEmail").value.trim().toLowerCase();
+ const password=$("setupPassword").value;
+ const confirm=$("setupPasswordConfirm").value;
+ const message=$("ownerSetupMessage");
+ const button=$("ownerSetupButton");
+ message.className="notice";
+ message.style.display="block";
+ if(password.length<12||password.length>128){
+  message.className="notice bad";
+  message.textContent="رمز باید بین ۱۲ تا ۱۲۸ کاراکتر باشد.";
+  return;
+ }
+ if(password!==confirm){
+  message.className="notice bad";
+  message.textContent="تکرار رمز با رمز اصلی یکسان نیست.";
+  return;
+ }
+ button.disabled=true;
+ button.textContent="در حال ساخت حساب مالک...";
+ message.textContent="در حال ارسال امن درخواست...";
+ try{
+  const result=await api("/owner/setup",{
+   method:"POST",
+   body:JSON.stringify({setupSecret:secret,email,password})
+  });
+  message.className="notice good";
+  message.textContent=result.message||"حساب مالک آزمایشی ساخته شد. اکنون با ایمیل و رمز انتخابی وارد شو.";
+  $("setupSecret").value="";
+  $("setupPassword").value="";
+  $("setupPasswordConfirm").value="";
+  $("email").value=email;
+  $("password").value="";
+  $("ownerSetupForm").reset();
+ }catch(error){
+  message.className="notice bad";
+  message.textContent=error.message;
+ }finally{
+  button.disabled=false;
+  button.textContent="ساخت حساب مالک آزمایشی";
+ }
+});
 
 $("loginForm").addEventListener("submit",async event=>{
  event.preventDefault();
