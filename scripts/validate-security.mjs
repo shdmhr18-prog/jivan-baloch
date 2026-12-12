@@ -380,6 +380,24 @@ for (const required of [
   assert.ok(managerRoute.includes(required), `Manager authorization guard missing: ${required}`);
 }
 
+const managerPermissionRouter = managerRoute.slice(
+  managerRoute.indexOf("const isManagerTicketPath"),
+  managerRoute.indexOf("// Overview")
+);
+for (const required of [
+  'path === "/api/manager/overview" && method === "GET" ? "dashboard.view"',
+  'path === "/api/manager/orders" && method === "GET" ? "orders.view"',
+  'path === "/api/manager/customers" && method === "GET" ? "customers.view"',
+  'path === "/api/manager/subscriptions" && method === "GET" ? "subscriptions.view"',
+  'isManagerTicketMessagePath && method === "POST" ? "tickets.reply"',
+  'isManagerTicketPath && !isManagerTicketMessagePath && method === "PATCH" ? "tickets.manage"',
+  'path === "/api/manager/reports" && method === "GET" ? "reports.view"',
+  "if (!requiredPermission)",
+  'return json({success:false,message:"مسیر یا روش درخواست مجاز نیست"},404)'
+]) assert.ok(managerPermissionRouter.includes(required),
+  `Manager endpoints must have explicit method-level permissions and deny unknown routes: missing ${required}`);
+console.log("PASS: Manager/Admin operational endpoints require explicit method-level permissions; unknown routes are denied");
+
 const mutationRoutePattern = /if\s*\(path\s*===?\s*["'`]([^"'`]+)["'`]\s*&&\s*method\s*===\s*["'`](POST|PUT|PATCH|DELETE)["'`]\s*\)\s*\{/g;
 const mutationRoutes = [];
 for (const match of source.matchAll(mutationRoutePattern)) {
