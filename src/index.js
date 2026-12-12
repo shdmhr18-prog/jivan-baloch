@@ -4094,15 +4094,15 @@ export default {
     const isPreviewHost = host.endsWith(".workers.dev") || host.endsWith(".pages.dev");
     if (path === "/robots.txt" && (method === "GET" || method === "HEAD")) {
       const body = isPreviewHost
-        ? "User-agent: *\\nDisallow: /\\n"
-        : "User-agent: *\\nAllow: /\\nDisallow: /owner.html\\nDisallow: /staff.html\\nDisallow: /customer.html\\nDisallow: /access.html\\nSitemap: " + url.origin + "/sitemap.xml\\n";
+        ? "User-agent: *\nDisallow: /\n"
+        : "User-agent: *\nAllow: /\nDisallow: /owner.html\nDisallow: /staff.html\nDisallow: /customer.html\nDisallow: /access.html\nSitemap: " + url.origin + "/sitemap.xml\n";
       return new Response(method === "HEAD" ? null : body, {
         headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...SECURITY_HEADERS }
       });
     }
     if (path === "/sitemap.xml" && (method === "GET" || method === "HEAD")) {
-      const body = isPreviewHost ? '<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
-        : '<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + url.origin + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>';
+      const body = isPreviewHost ? '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
+        : '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + url.origin + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>';
       return new Response(method === "HEAD" ? null : body, {
         headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600", ...SECURITY_HEADERS }
       });
