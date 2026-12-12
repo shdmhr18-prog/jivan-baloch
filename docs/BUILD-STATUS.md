@@ -58,6 +58,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 - Customer subscription cards now distinguish account status from actual VPN readiness. The API reports `ready` only when the subscription is active and unexpired, its assigned server is online, and a non-revoked credential record exists; otherwise it reports pending/expired/not-ready. The response does not expose encrypted configuration. Customer UI no longer implies an active account record alone means a usable VPN connection. Static regression coverage added; no live provider or Cloudflare verification is implied.
 
+- Added forward-only migration `0013_order_payment_state_integrity.sql`: payment/refund states require a settlement timestamp, pending/cancelled/failed states require none, order status transitions are restricted to pending → paid/cancelled/failed and paid → refunded, and a recorded `paid_at` timestamp is immutable. Added a staging preflight query and trigger verification instructions. The migration has **not** been applied to staging or Production; legacy rows must pass preflight first. Static regression checks added.
+
 ## Latest validation checkpoint
 
 - GitHub Actions validation run **701** for commit `21f3ee62790f4952efeaffc4c437c9a463214013` completed successfully on `nex-ping-reimagined`. It validates Worker and page JavaScript syntax, static authorization/security regression checks, grouped-order migrations `0008`–`0012` against disposable in-memory SQLite fixtures, and inline scripts across all five site pages. It is not a live Cloudflare deployment, a D1 migration run, or an end-to-end VPN/payment test.
