@@ -750,6 +750,18 @@ for (const required of [
   assert.ok(checkout.includes(required), `Coupon checkout reservation must be concurrency-safe and atomic: missing ${required}`);
 }
 assert.ok(checkout.includes("INSERT INTO discount_redemptions"), "Coupon checkout must persist a redemption record");
+// Until a real signed gateway and seller API are integrated, checkout must never activate or provision a VPN service.
+assert.ok(checkout.includes('status: "pending"') && checkout.includes("payment_configured: false"),
+  "Checkout must remain pending until a real payment integration is verified");
+for (const forbidden of [
+  /INSERT\\s+INTO\\s+subscriptions/i,
+  /UPDATE\\s+subscriptions/i,
+  /INSERT\\s+INTO\\s+vpn_credentials/i,
+  /UPDATE\\s+vpn_credentials/i,
+  /INSERT\\s+INTO\\s+payment_events/i,
+  /UPDATE\\s+payment_events/i
+]) assert.ok(!forbidden.test(source), "No subscription, credential, or payment-event mutation may be enabled before provider integration");
+console.log("PASS: no unverified payment settlement or VPN provisioning can activate subscriptions or create credentials");
 
 const customerOrders = section(
   'if (path === "/api/customer/orders" && method === "GET")',
