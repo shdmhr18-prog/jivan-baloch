@@ -705,7 +705,13 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
       <button class="btn secondary" id="closeStaffPermissions">بستن</button>
      </div>
      <p class="muted" id="staffPermissionTarget">کارمند انتخاب‌شده</p>
-     <p class="muted">هر مجوز در سمت سرور بررسی می‌شود. خاموش‌کردن یک مجوز، دسترسی همان بخش را از API نیز می‌گیرد.</p>
+     <p class="muted">هر مجوز در سمت سرور بررسی می‌شود. خاموش‌کردن یک مجوز، دسترسی همان بخش را از API نیز می‌گیرد. انتخاب سطح آماده فقط گزینه‌ها را تنظیم می‌کند؛ برای اعمال نهایی باید «ذخیره مجوزها» را بزنی.</p>
+     <div id="managerPermissionPresets" class="form-actions" hidden>
+      <button class="btn secondary" type="button" data-manager-preset="full">اختیار کامل مدیر</button>
+      <button class="btn secondary" type="button" data-manager-preset="standard">اختیار عملیاتی</button>
+      <button class="btn secondary" type="button" data-manager-preset="limited">اختیار محدود</button>
+      <span class="muted">بعد از انتخاب سطح، می‌توانی هر مجوز را جداگانه تغییر بدهی.</span>
+     </div>
      <div id="staffPermissionsArea" class="form-grid"></div>
      <div class="form-actions"><button class="btn" id="saveStaffPermissions">ذخیره مجوزها</button></div>
     </div>
@@ -1744,6 +1750,7 @@ async function loadStaffPermissions(id){
   const data=await api("/owner/staff/"+encodeURIComponent(id)+"/permissions");
   if(!data.staff)throw new Error("اطلاعات کارمند دریافت نشد");
   $("staffPermissionTarget").textContent=data.staff.email+" · "+(data.staff.role==="MANAGER"?"مدیر":"ادمین");
+  $("managerPermissionPresets").hidden=data.staff.role!=="MANAGER";
   $("staffPermissionsArea").innerHTML=(data.permissions||[]).map(p=>{
    const restricted=data.staff.role==="ADMIN"&&p.key==="staff.admins.manage";
    return '<label class="permission-option"><input type="checkbox" data-permission-key="'+safe(p.key)+'" '+(p.enabled?"checked":"")+' '+(restricted?"disabled":"")+'><span>'+safe(p.label)+(restricted?" · فقط مدیر":"")+'</span></label>';
@@ -1758,6 +1765,20 @@ async function loadStaffPermissions(id){
   if(selectedPermissionStaffId)$("saveStaffPermissions").disabled=false;
  }
 }
+const managerPermissionPresets={
+ full:["dashboard.view","orders.view","customers.view","subscriptions.view","tickets.view","tickets.reply","tickets.manage","reports.view","staff.admins.manage"],
+ standard:["dashboard.view","orders.view","customers.view","subscriptions.view","tickets.view","tickets.reply","tickets.manage","reports.view"],
+ limited:["dashboard.view","tickets.view"]
+};
+$("managerPermissionPresets").querySelectorAll("[data-manager-preset]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  const enabled=new Set(managerPermissionPresets[button.dataset.managerPreset]||[]);
+  $("staffPermissionsArea").querySelectorAll("[data-permission-key]").forEach(input=>{
+   input.checked=enabled.has(input.dataset.permissionKey);
+  });
+  toast("سطح دسترسی انتخاب شد؛ برای اعمال، مجوزها را ذخیره کن.");
+ });
+});
 $("closeStaffPermissions").addEventListener("click",()=>{$("staffPermissionPanel").hidden=true;selectedPermissionStaffId=null;});
 $("saveStaffPermissions").addEventListener("click",async()=>{
  if(!selectedPermissionStaffId)return;
