@@ -1109,7 +1109,9 @@ for (const required of [
   "INSERT INTO orders",
   "INSERT INTO customer_order_group_items",
   "const lineTotal = pricedItem ? pricedItem.lineTotal - pricedItem.discountShare",
-  "WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)",
+  "WHERE id=? AND customer_id=? AND plan_id=?",
+  "AND quantity=? AND updated_at=?",
+  "EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)",
   "const reservationOffset = expectedRedemptionId ? 2 : 0",
   "Number(checkoutResults[groupInsertIndex]?.meta?.changes || 0) !== 1"
 ]) assert.ok(checkout.includes(required), `Grouped checkout must bind one group total to its order lines and clear cart only after group creation: missing ${required}`);
