@@ -381,8 +381,8 @@ assert.ok(source.includes("server_id: serverId"));
 assert.ok(source.includes('updates.push("server_id=?")'));
 assert.equal((source.match(/p\.server_id IS NOT NULL/g) || []).length, 3,
   "Public catalog, cart addition, and checkout must require an assigned server");
-assert.equal((source.match(/v\.status\s*=\s*'online'/g) || []).length, 3,
-  "Every customer-facing purchase path must require an Owner-marked online server");
+assert.equal((source.match(/v\.status\s*=\s*'online'/g) || []).length, 4,
+  "Catalog, cart, checkout, and VPN readiness must require an Owner-marked online server");
 assert.ok(source.includes("SELECT ci.id, ci.plan_id, ci.quantity"),
   "Existing cart lines must remain visible so customers can remove stale unavailable items");
 assert.ok(source.includes("function regionMatchesPlan(planRegion, serverRegion)"),
