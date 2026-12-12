@@ -177,7 +177,7 @@ body{background:radial-gradient(ellipse at 8% 0%,#087eaa35,transparent 34%),radi
 
 <section id="view-orders" class="view">
 <div class="section-head"><h2>مدیریت سفارش‌ها</h2><button class="btn secondary small" data-refresh="orders">به‌روزرسانی</button></div>
-<div class="tools"><input id="orderSearch" placeholder="جست‌وجو: شناسه، تلفن یا نام"><select id="orderStatus"><option value="">همه وضعیت‌ها</option><option value="pending">در انتظار</option><option value="paid">پرداخت‌شده</option><option value="cancelled">لغوشده</option><option value="refunded">بازپرداخت‌شده</option><option value="failed">ناموفق</option></select><button class="btn small" id="orderSearchButton">جست‌وجو</button></div>
+<div class="tools"><input id="orderSearch" type="search" aria-label="جست‌وجوی سفارش‌ها بر اساس شناسه، تلفن یا نام" placeholder="جست‌وجو: شناسه، تلفن یا نام"><select id="orderStatus" aria-label="فیلتر وضعیت سفارش‌ها"><option value="">همه وضعیت‌ها</option><option value="pending">در انتظار</option><option value="paid">پرداخت‌شده</option><option value="cancelled">لغوشده</option><option value="refunded">بازپرداخت‌شده</option><option value="failed">ناموفق</option></select><button class="btn small" id="orderSearchButton">جست‌وجو</button></div>
 <div class="table-wrap"><table><thead><tr><th>شناسه</th><th>مشتری</th><th>پلن</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th></tr></thead><tbody id="orderRows"></tbody></table></div>
 <div id="orderEmpty" class="empty hidden">سفارشی پیدا نشد.</div>
 <div class="pagination"><button class="btn secondary small" id="orderPrev">قبلی</button><span id="orderPage">صفحه ۱</span><button class="btn secondary small" id="orderNext">بعدی</button></div>
@@ -185,7 +185,7 @@ body{background:radial-gradient(ellipse at 8% 0%,#087eaa35,transparent 34%),radi
 
 <section id="view-customers" class="view">
 <div class="section-head"><h2>مشتریان</h2><button class="btn secondary small" data-refresh="customers">به‌روزرسانی</button></div>
-<div class="tools"><input id="customerSearch" placeholder="جست‌وجوی تلفن، نام یا ایمیل"><button class="btn small" id="customerSearchButton">جست‌وجو</button></div>
+<div class="tools"><input id="customerSearch" type="search" aria-label="جست‌وجوی مشتریان بر اساس تلفن، نام یا ایمیل" placeholder="جست‌وجوی تلفن، نام یا ایمیل"><button class="btn small" id="customerSearchButton">جست‌وجو</button></div>
 <div class="table-wrap"><table><thead><tr><th>نام</th><th>تلفن</th><th>ایمیل</th><th>وضعیت</th><th>سفارش‌ها</th><th>اشتراک‌ها</th><th>عضویت</th></tr></thead><tbody id="customerRows"></tbody></table></div>
 <div id="customerEmpty" class="empty hidden">مشتری‌ای پیدا نشد.</div>
 <div class="pagination"><button class="btn secondary small" id="customerPrev">قبلی</button><span id="customerPage">صفحه ۱</span><button class="btn secondary small" id="customerNext">بعدی</button></div>
@@ -200,7 +200,7 @@ body{background:radial-gradient(ellipse at 8% 0%,#087eaa35,transparent 34%),radi
 
 <section id="view-tickets" class="view">
 <div class="section-head"><h2>پشتیبانی مشتریان</h2><button class="btn secondary small" data-refresh="tickets">به‌روزرسانی</button></div>
-<div class="tools"><input id="ticketSearch" placeholder="جست‌وجوی موضوع، تلفن یا شناسه"><select id="ticketStatus"><option value="">همه تیکت‌ها</option><option value="open">باز</option><option value="closed">بسته</option></select><button class="btn small" id="ticketSearchButton">جست‌وجو</button></div>
+<div class="tools"><input id="ticketSearch" type="search" aria-label="جست‌وجوی تیکت‌ها بر اساس موضوع، تلفن یا شناسه" placeholder="جست‌وجوی موضوع، تلفن یا شناسه"><select id="ticketStatus" aria-label="فیلتر وضعیت تیکت‌ها"><option value="">همه تیکت‌ها</option><option value="open">باز</option><option value="closed">بسته</option></select><button class="btn small" id="ticketSearchButton">جست‌وجو</button></div>
 <div class="table-wrap"><table><thead><tr><th>موضوع</th><th>تلفن مشتری</th><th>دسته‌بندی</th><th>پیام‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="ticketRows"></tbody></table></div>
 <div id="ticketEmpty" class="empty hidden">تیکتی پیدا نشد.</div>
 <div class="pagination"><button class="btn secondary small" id="ticketPrev">قبلی</button><span id="ticketPage">صفحه ۱</span><button class="btn secondary small" id="ticketNext">بعدی</button></div>
