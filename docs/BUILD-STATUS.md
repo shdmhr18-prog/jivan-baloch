@@ -53,7 +53,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
 
-2. **VPN provisioning:** create, extend, suspend, revoke, and fetch V2Ray/WireGuard configurations from the upstream seller panel.
+2. **VPN provisioning:** create, extend, suspend, revoke, and fetch WireGuard configurations from the upstream seller panel.
 3. **Usage synchronization:** pull byte counters, update subscription usage, enforce quota/device limits, and consume the welcome-credit balance.
 4. **Payment:** payment initiation, signed callback verification, idempotent settlement, refunds, and reconciliation with the selected gateway.
 5. **Email verification and abuse controls:** verified-email flow and Cloudflare Turnstile or equivalent signup challenge.
