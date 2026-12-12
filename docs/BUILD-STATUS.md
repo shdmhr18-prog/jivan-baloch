@@ -160,3 +160,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added `scripts/validate-migrations.py`, which creates a disposable in-memory SQLite schema and executes migrations 0008–0011 in order. It verifies valid idempotency writes, uniqueness, cross-customer/plan rejection, parent-row mutation/deletion guards, immutable order/group/item financial snapshots, and the allowed lifecycle updates.
 - GitHub Actions now runs this SQLite regression independently of the static JavaScript security checks. The test uses only an in-memory database and never connects to Cloudflare D1; it does not establish which migrations are currently applied to staging.
 - This closes a source-test gap for SQL trigger behavior, but staging schema reconciliation and live checkout/payment/provider acceptance remain release blockers.
+
+
+## Checkout idempotency replay immutability
+
+- Added forward-only migration `0012_checkout_idempotency_immutability.sql` to prevent updates or deletes of stored customer checkout idempotency responses. The current Worker only inserts and reads these records; no existing application workflow requires mutation or deletion.
+- Extended the disposable SQLite migration regression to execute migration 0012 and verify both mutation paths are rejected. Static validation also checks the Worker does not mutate these records and that the staging runbook applies 0012 only after 0011.
+- Migration 0012 is not applied to Cloudflare D1. Verify migrations 0008–0011 on isolated staging before considering it; Production remains untouched.
