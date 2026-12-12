@@ -1091,6 +1091,26 @@ assert.ok(ownerPlanPricingAudit.includes("PLAN_PRICE_RULE_UPDATED") &&
   ownerPlanPricingAudit.includes('INSERT INTO audit') &&
   ownerPlanPricingAudit.includes('INSERT INTO security_events'),
   "Owner plan price and scheduled discount rule changes must be audited in both ledgers");
+for (const required of [
+  "Object.prototype.hasOwnProperty.call(body, \"special_price_minor\")",
+  "Number.isSafeInteger(special) || special < 0 || special > 1000000000",
+  "Number.isInteger(percent) || percent < 1 || percent > 90",
+  "special !== null && percent !== null",
+  "Number.isSafeInteger(starts) || starts <= 0",
+  "Number.isSafeInteger(ends) || ends <= 0",
+  "ends <= starts",
+  "![0,1,true,false].includes(body.is_active)",
+  "nextSpecial !== null && nextPercent !== null",
+  "nextEnds <= nextStarts",
+  "ON CONFLICT(plan_id) DO UPDATE",
+  "await env.DB.batch"
+]) assert.ok(ownerPlanPricingAudit.includes(required),
+  `Owner scheduled pricing rules must validate bounded prices, discount percentages, date windows, activation and mutually exclusive rule types: missing ${required}`);
+assert.ok(ownerPlanPricingAudit.includes("old?.special_price_minor") &&
+  ownerPlanPricingAudit.includes("old?.auto_discount_percent") &&
+  ownerPlanPricingAudit.includes("old?.starts_at") &&
+  ownerPlanPricingAudit.includes("old?.ends_at"),
+  "Partial Owner pricing updates must preserve omitted existing rule fields");
 
 const ownerPlanCreateAudit = section(
   'if (path === "/api/owner/plans" && method === "POST")',
