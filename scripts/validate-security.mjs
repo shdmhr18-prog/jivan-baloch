@@ -2328,3 +2328,28 @@ assert.ok(customerCheckoutRoute.includes("payment_configured: false") &&
   customerCheckoutRoute.includes("payment_required: true"),
   "Checkout must remain pending and must not imply that payment has been configured or confirmed");
 console.log("PASS: customer checkout emits atomic audit and security events and cannot claim payment completion");
+
+
+// Customer logout must revoke the cookie-backed session and audit the revocation atomically.
+const customerLogoutRoute = section(
+  'if (path === "/api/customer/logout" && method === "POST")',
+  "// CUSTOMER WALLET"
+);
+assert.ok(customerLogoutRoute.includes("sameOrigin(request)") &&
+  customerLogoutRoute.includes("UPDATE customer_sessions SET revoked=1") &&
+  customerLogoutRoute.includes("token_hash=? AND customer_id=? AND revoked=0"),
+  "Customer logout must be same-origin and revoke only the matching active customer session");
+assert.ok(customerLogoutRoute.includes("INSERT INTO audit") &&
+  customerLogoutRoute.includes("CUSTOMER_LOGGED_OUT") &&
+  customerLogoutRoute.includes("INSERT INTO security_events") &&
+  customerLogoutRoute.includes("'CUSTOMER_LOGGED_OUT'"),
+  "Customer logout must record both the audit-ledger and typed security events");
+assert.ok(customerLogoutRoute.includes("env.DB.batch") &&
+  customerLogoutRoute.indexOf("UPDATE customer_sessions SET revoked=1") <
+    customerLogoutRoute.indexOf("INSERT INTO audit") &&
+  customerLogoutRoute.indexOf("INSERT INTO audit") <
+    customerLogoutRoute.indexOf("INSERT INTO security_events"),
+  "Customer logout session revocation and both audit entries must share one ordered atomic batch");
+assert.ok(customerLogoutRoute.includes("Set-Cookie") && customerLogoutRoute.includes("clearCustomerCookie()"),
+  "Customer logout must clear the HttpOnly customer cookie");
+console.log("PASS: customer logout revokes its session, clears the cookie and atomically audits the event");
