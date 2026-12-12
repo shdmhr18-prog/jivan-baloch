@@ -48,9 +48,26 @@ assert.match(passwordCrypto, /const PBKDF2_ITERATIONS = 100000;/,
 assert.ok(passwordCrypto.includes('hash: "SHA-256"') &&
   passwordCrypto.includes('crypto.getRandomValues(new Uint8Array(16))') &&
   passwordCrypto.includes('crypto.subtle.deriveBits') &&
-  passwordCrypto.includes('return `pbkdf2
-
-
+  passwordCrypto.includes("pbkdf2$"),
+  "Password hashes must use WebCrypto PBKDF2-SHA256 with a fresh 128-bit salt");
+const passwordVerifier = source.slice(source.indexOf("async function verifyPassword"), source.indexOf("async function tokenHash"));
+assert.ok(passwordVerifier.includes("Number(parts[1]) !== PBKDF2_ITERATIONS") &&
+  passwordVerifier.includes("constantTimeEqual"),
+  "Password verification must reject unsupported hash parameters and compare derived hashes in constant time");
+for (const cookie of ["ownerCookie","staffCookie","customerCookie"]) {
+  const cookieStart = source.indexOf("function "+cookie+"(");
+  const cookieEnd = source.indexOf("\n}", cookieStart);
+  const cookieBlock = source.slice(cookieStart, cookieEnd);
+  assert.ok(cookieBlock.includes("HttpOnly") && cookieBlock.includes("Secure") && cookieBlock.includes("SameSite=Strict"),
+    cookie+" must issue Secure, HttpOnly, SameSite=Strict session cookies");
+}
+for (const header of ["X-Content-Type-Options","X-Frame-Options","Referrer-Policy","Content-Security-Policy","Strict-Transport-Security"]) {
+  assert.ok(source.includes('"'+header+'"'), "Worker must set security header "+header);
+}
+assert.ok(source.includes('"Cache-Control": "no-store"') &&
+  source.includes('headers.set("Cache-Control", "no-store")'),
+  "Authenticated JSON and HTML shells must not be stored in shared/browser caches");
+console.log("PASS: password hashing parameters, session cookie flags, baseline browser headers, and no-store policy are guarded");
 
 for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staff:staffPage, customer:customerPage})) {
   const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)]
