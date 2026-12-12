@@ -1605,7 +1605,7 @@ assert.ok(!customerSubscriptions.includes("encrypted_config"),
 assert.ok(customerPage.includes('s.connection_state==="ready"?"آماده اتصال"'),
   "Customer dashboard must only label a subscription ready when the API confirms the online server and valid credential");
 
-const customerOrderDetail = section(
+const customerOrderDetailOwnership = section(
   'if (path.startsWith("/api/customer/orders/") && method === "GET")',
   "// OWNER SETUP - ONE TIME ONLY"
 );
@@ -1615,8 +1615,8 @@ for (const required of [
   "customerAuth(request, env)",
   "customer_order_groups WHERE id = ? AND customer_id = ?",
   "LEFT JOIN orders o ON o.id = i.order_id"
-]) assert.ok(customerOrderDetail.includes(required), `Customer order detail security missing: ${required}`);
-const customerTicketDetail = section(
+]) assert.ok(customerOrderDetailOwnership.includes(required), `Customer order detail security missing: ${required}`);
+const customerTicketDetailOwnership = section(
   'if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")',
   'if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")'
 );
@@ -1624,7 +1624,7 @@ for (const required of [
   "customerAuth(request, env)",
   "support_tickets WHERE id = ? AND customer_id = ?",
   "support_messages WHERE ticket_id = ?"
-]) assert.ok(customerTicketDetail.includes(required), `Customer ticket detail ownership check missing: ${required}`);
+]) assert.ok(customerTicketDetailOwnership.includes(required), `Customer ticket detail ownership check missing: ${required}`);
 const customerTicketCreate = section(
   'if (path === "/api/customer/tickets" && method === "POST")',
   'if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")'
@@ -1665,7 +1665,7 @@ for (const required of [
   "if (!order) return json({ success: false, message: \"سفارش پیدا نشد\" }, 404)",
   "customer_order_group_items",
   "Cache-Control"
-]) assert.ok(customerOrderDetail.includes(required),
+]) assert.ok(customerOrderDetailOwnership.includes(required),
   `Customer order detail must enforce authenticated ownership and return only the owner's order: missing ${required}`);
 
 const customerWalletRead = section(
