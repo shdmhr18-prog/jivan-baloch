@@ -797,7 +797,16 @@ export default {
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, ?, 'CUSTOMER_TICKET_CREATED', ?
             WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
-          `).bind(timestamp, `CUSTOMER:${customer.id}`, ticketDetail, messageId, ticketId)
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, ticketDetail, messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_TICKET_CREATED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM audit
+              WHERE ts=? AND actor=? AND action='CUSTOMER_TICKET_CREATED' AND detail=?
+            )
+          `).bind(crypto.randomUUID(), customer.id, ticketDetail, timestamp,
+            timestamp, `CUSTOMER:${customer.id}`, ticketDetail)
         ]);
         if (Number(createResults?.[0]?.meta?.changes || 0) !== 1 ||
             Number(createResults?.[1]?.meta?.changes || 0) !== 1) {
@@ -891,7 +900,16 @@ export default {
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, ?, 'CUSTOMER_TICKET_MESSAGE_SENT', ?
             WHERE EXISTS (SELECT 1 FROM support_messages WHERE id=? AND ticket_id=?)
-          `).bind(timestamp, `CUSTOMER:${customer.id}`, replyDetail, messageId, ticketId)
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, replyDetail, messageId, ticketId),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_TICKET_MESSAGE_SENT', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM audit
+              WHERE ts=? AND actor=? AND action='CUSTOMER_TICKET_MESSAGE_SENT' AND detail=?
+            )
+          `).bind(crypto.randomUUID(), customer.id, replyDetail, timestamp,
+            timestamp, `CUSTOMER:${customer.id}`, replyDetail)
         ]);
         if (Number(replyResults?.[0]?.meta?.changes || 0) !== 1) {
           return json({ success: false, message: "این تیکت بسته شده یا دیگر در دسترس نیست" }, 409);
