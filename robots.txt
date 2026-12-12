@@ -3,3 +3,6 @@ Allow: /
 Disallow: /owner.html
 Disallow: /staff.html
 Disallow: /customer.html
+Disallow: /access.html
+Disallow: /api/
+Disallow: /owner-servers.js
