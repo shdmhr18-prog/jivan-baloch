@@ -362,3 +362,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added executable positive/negative cases: reject paid orders without `paid_at`; reject pending orders with `paid_at`; reject illegal paid-to-cancelled and refunded-to-paid transitions; reject edits to an existing settlement timestamp; allow the legal paid-to-refunded transition; reject malformed paid/pending inserts; and allow a valid pending order without a settlement timestamp.
 - GitHub Actions run 49042951871 passed all eight validation stages, including the updated disposable SQLite migration fixture.
 - This remains a local disposable SQLite regression fixture, not a Cloudflare D1 migration or staging deployment. Migration 0013 remains unapplied to staging and Production pending the documented preflight/review. No payment provider or VPN provisioning integration is enabled; no Production resources or `main` branch were changed.
+
+## Customer and Owner subscription read-surface guards — December 2026
+
+- Extended the security regression suite to require an explicit minimized field list for customer subscription history; it rejects `SELECT *`, private/public key fields, encrypted/raw configuration material, subscription URLs, QR payloads, and subscription/credential mutations in that read route.
+- Added an explicit read-only assertion for the Owner subscription inventory API and prohibited subscription/credential mutations in that route.
+- GitHub Actions run 49043078101 passed all eight validation stages, including authorization/security assertions, disposable SQLite migration fixtures, and page-script syntax checks.
+- These are source-level and disposable-fixture checks, not browser or live Cloudflare tests. No provider integration, subscription issuance, credential creation, D1 deployment, Production change, or `main` merge occurred.
