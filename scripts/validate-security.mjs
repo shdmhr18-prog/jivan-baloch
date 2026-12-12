@@ -1960,6 +1960,27 @@ assert.ok(updatedMigrationRunbook.indexOf("## 5. Apply migration 0010") < update
   updatedMigrationRunbook.indexOf("## 6. Apply migration 0011") < updatedMigrationRunbook.indexOf("## 7. Record and verify"),
   "Staging migration runbook must apply 0011 only after 0010");
 console.log("PASS: staging runbook sequences migration 0011 after 0010 and preserves lifecycle updates");
+ 
+// Owner server UI must not offer unverified online activation or collect provider secrets.
+const ownerServerUi = fs.readFileSync("owner-servers.js", "utf8");
+for (const required of [
+  'option value="unconfigured"',
+  'option value="offline"',
+  'option value="maintenance"',
+  'بدون رمز/API Key',
+  'کلید API و رمز پنل فروشنده را اینجا وارد نکن',
+  'api("/owner/servers")',
+  'active_subscriptions',
+  'loadPlanBindings()'
+]) assert.ok(ownerServerUi.includes(required),
+  `Owner server UI must remain fail-closed and avoid collecting provider secrets: missing ${required}`);
+assert.ok(!/<option value="online"/.test(ownerServerUi),
+  "Owner server UI must not expose a manual online status option before verified provider connectivity");
+assert.ok(ownerServerUi.includes('function esc(v)') && ownerServerUi.includes('esc(x.label)') &&
+  ownerServerUi.includes('esc(x.provider_ref||"—")'),
+  "Owner server inventory must HTML-escape server-controlled labels and provider references");
+console.log("PASS: Owner server UI cannot manually activate unverified nodes, avoids provider secrets, and escapes inventory data");
+
 
 
 // Password-hash iteration changes must preserve existing customer/staff/Owner access.
