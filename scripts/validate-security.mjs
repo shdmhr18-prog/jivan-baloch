@@ -869,7 +869,7 @@ const ownerPermissionUpdate = section(
   'if (path.startsWith("/api/owner/staff/") && method === "PATCH")'
 );
 assert.ok(ownerPermissionUpdate.includes("staff.role===\"ADMIN\" && item.key===\"staff.admins.manage\" && item.enabled"));
-assert.ok(ownerPermissionUpdate.includes("staff.role==="ADMIN" && item.key==="staff.admins.manage" && item.enabled"));
+assert.ok(ownerPermissionUpdate.includes('staff.role==="ADMIN" && item.key==="staff.admins.manage" && item.enabled'));
 assert.ok(ownerPermissionUpdate.includes("STAFF_PERMISSIONS_UPDATED"));
 for (const required of [
   "STAFF_PERMISSION_CATALOG.map(p=>p.key)",
