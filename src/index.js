@@ -2598,7 +2598,7 @@ export default {
       if (expiringDays !== null && (!Number.isSafeInteger(expiringDays) || expiringDays < 1 || expiringDays > 365)) {
         return json({ success:false, message:"بازه انقضای انتخاب‌شده معتبر نیست" }, 400);
       }
-      const pattern = "%" + q.replace(/[\\%_]/g, "\\    // OWNER FINANCIAL REPORT: database-recorded amounts only; no external settlement claim.") + "%";
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
       const timestamp = now();
       try {
         const where = `
