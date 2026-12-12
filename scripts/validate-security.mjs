@@ -8,6 +8,7 @@ const ownerPage = fs.readFileSync("owner.html", "utf8");
 const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
 const sharedCss = fs.readFileSync("nex-ping-unified.css", "utf8");
+const publicCss = fs.readFileSync("nex-ping-redesign.css", "utf8");
 
 const pageParamsSource = source.match(/function pageParams\(url\) \{[\s\S]*?\n\}/)?.[0];
 assert.ok(pageParamsSource, "Worker pagination parser must be present");
@@ -88,10 +89,11 @@ assert.ok(homepage.includes('<nav id="mainNav" aria-label="ناوبری اصلی
   homepage.includes('aria-controls="mainNav"') &&
   homepage.includes("setAttribute('aria-expanded',String(open))") &&
   !homepage.includes("aria-hidden"),
-  "Mobile navigation must expose its controlled region and keep aria-hidden synchronized with its open state");
-assert.ok(sharedCss.includes(".skip-link:focus") &&
-  sharedCss.includes("#menuBtn{min-width:44px;min-height:44px"),
-  "Public-page keyboard skip link and mobile menu touch target must be styled");
+  "Mobile navigation must expose its controlled region and keep its expanded state synchronized with its open state");
+assert.ok(publicCss.includes(".skip-link:focus") &&
+  publicCss.includes("background:var(--np-cyan)") &&
+  publicCss.includes("#menuBtn{min-width:44px;min-height:44px"),
+  "The actual public-page stylesheet must style the keyboard skip link and mobile menu touch target with defined theme tokens");
 console.log("PASS: public homepage keyboard skip navigation and accessible mobile menu state");
 
 
