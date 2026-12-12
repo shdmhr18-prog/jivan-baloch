@@ -58,13 +58,13 @@ console.log("PASS: public, Owner, staff and customer pages have unique static ID
 
 // Staff search and filter controls must expose accessible names to assistive technology.
 for (const controlId of ["orderSearch","orderStatus","customerSearch","ticketSearch","ticketStatus"]) {
-  const tag = [...staffPage.matchAll(/<(input|select)\\b[^>]*>/gi)]
+  const tag = [...staffPage.matchAll(/<(input|select)[^>]*>/gi)]
     .map(match => match[0]).find(value => value.includes('id="'+controlId+'"')) || "";
   assert.ok(tag.includes("aria-label=") || staffPage.includes('for="'+controlId+'"'),
     "Staff control "+controlId+" must have an accessible label");
 }
 for (const controlId of ["announcementText","promoText","siteBackupFile"]) {
-  const tag = [...ownerPage.matchAll(/<input\\b[^>]*>/gi)]
+  const tag = [...ownerPage.matchAll(/<input[^>]*>/gi)]
     .map(match => match[0]).find(value => value.includes('id="'+controlId+'"')) || "";
   assert.ok(tag.includes("aria-label=") || ownerPage.includes('for="'+controlId+'"'),
     "Owner control "+controlId+" must have an accessible label");
