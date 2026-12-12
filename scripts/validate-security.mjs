@@ -8,7 +8,7 @@ const ownerPage = fs.readFileSync("owner.html", "utf8");
 const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
 
-const pageParamsSource = source.match(/function pageParams\\(url\\) \\{[\\s\\S]*?\\n\\}/)?.[0];
+const pageParamsSource = source.match(/function pageParams\(url\) \{[\s\S]*?\n\}/)?.[0];
 assert.ok(pageParamsSource, "Worker pagination parser must be present");
 const parsePageParams = vm.runInNewContext("(" + pageParamsSource + ")", {
   URLSearchParams, Math, Number
