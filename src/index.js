@@ -2123,9 +2123,15 @@ export default {
             ${where}
           `).bind(...values).first();
 
+          const canSeeOrderFinancials = await staffHasPermission(env,staff.id,"reports.view",staff.role);
+          const visibleOrders = canSeeOrderFinancials
+            ? (result.results || [])
+            : (result.results || []).map(({amount_minor,currency,paid_at,...order})=>order);
+
           return json({
             success: true,
-            orders: result.results || [],
+            orders: visibleOrders,
+            financialsVisible: canSeeOrderFinancials,
             pagination: { page, limit, total: count?.total || 0 }
           });
         }
