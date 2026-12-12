@@ -1065,12 +1065,13 @@ export default {
 
       let pendingReservationStatements = [];
       let expectedRedemptionId = null;
+      let idempotencyKey = null;
       try {
         const checkoutBody = await readJson(request);
         if (!checkoutBody || typeof checkoutBody !== "object" || Array.isArray(checkoutBody)) {
           return json({ success: false, message: "درخواست ثبت سفارش نامعتبر است؛ دوباره تلاش کنید" }, 400);
         }
-        const idempotencyKey = String(checkoutBody.idempotency_key || "").trim();
+        idempotencyKey = String(checkoutBody.idempotency_key || "").trim();
         if (!/^[a-f0-9-]{36}$/i.test(idempotencyKey)) {
           return json({ success: false, message: "شناسه یکتای ثبت سفارش معتبر نیست؛ صفحه را تازه‌سازی کنید" }, 400);
         }
@@ -1398,7 +1399,7 @@ export default {
           const saved = await env.DB.prepare(`
             SELECT response_json FROM customer_checkout_idempotency
             WHERE customer_id=? AND idempotency_key=?
-          `).bind(customer.id, String((await request.clone().json().catch(() => ({}))).idempotency_key || "")).first();
+          `).bind(customer.id, idempotencyKey || "").first();
           if (saved?.response_json) return json(JSON.parse(saved.response_json), 201);
         } catch (replayError) {
           console.error("Customer checkout replay:", replayError);
