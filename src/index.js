@@ -2697,14 +2697,25 @@ export default {
           return json({success:false,message:"بررسی ظرفیت یا وضعیت سرور انجام نشد"},500);
         }
       }
-      const timestamp=now(),detail=JSON.stringify({serverId,changes});updates.push("updated_at=?");values.push(timestamp,serverId);
+      const timestamp=now(),detail=JSON.stringify({serverId,changes});updates.push("updated_at=?");values.push(timestamp);
+      // Re-check capacity inside the UPDATE itself so a concurrent subscription
+      // activation cannot make a previously valid lower limit stale before commit.
+      const hasCapacityChange=Object.prototype.hasOwnProperty.call(changes,"capacity_limit");
+      const capacityGuard=hasCapacityChange
+        ? " AND ( ? = 0 OR ? >= (SELECT COUNT(*) FROM subscriptions WHERE server_id=vpn_servers.id AND status='active'))"
+        : "";
+      const updateValues=[...values,serverId];
+      if(hasCapacityChange)updateValues.push(changes.capacity_limit,changes.capacity_limit);
       try{
         const result=await env.DB.batch([
-          env.DB.prepare("UPDATE vpn_servers SET "+updates.join(", ")+" WHERE id=?").bind(...values),
+          env.DB.prepare("UPDATE vpn_servers SET "+updates.join(", ")+" WHERE id=?"+capacityGuard).bind(...updateValues),
           env.DB.prepare("INSERT INTO audit(ts,actor,action,detail) SELECT ?,'OWNER','VPN_SERVER_UPDATED',? WHERE changes()=1").bind(timestamp,detail),
           env.DB.prepare("INSERT INTO security_events(id,actor_type,actor_id,event_type,detail,created_at) SELECT ?,'OWNER','OWNER','VPN_SERVER_UPDATED',?,? WHERE EXISTS(SELECT 1 FROM audit WHERE ts=? AND actor='OWNER' AND action='VPN_SERVER_UPDATED' AND detail=?)").bind(crypto.randomUUID(),detail,timestamp,timestamp,detail)
         ]);
-        if(Number(result?.[0]?.meta?.changes||0)!==1)return json({success:false,message:"سرور پیدا نشد یا تغییر نکرد"},404);
+        if(Number(result?.[0]?.meta?.changes||0)!==1){
+          if(hasCapacityChange)return json({success:false,message:"ظرفیت تغییر کرده است؛ تعداد اشتراک‌های فعال را دوباره بررسی کنید"},409);
+          return json({success:false,message:"سرور پیدا نشد یا تغییر نکرد"},404);
+        }
         return json({success:true,server:{id:serverId,...changes,updated_at:timestamp}});
       }catch(error){console.error("Update server:",error);return json({success:false,message:"ویرایش سرور انجام نشد"},500);}
     }
