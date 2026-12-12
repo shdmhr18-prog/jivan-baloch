@@ -56,6 +56,8 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Owner server inventory and order-management paths were reviewed: Owner session gate applies before these routes, mutations require same-origin, server status is explicitly labeled as manually recorded, and Owner cancellation refuses paid orders and attempts to cancel grouped unpaid orders atomically.
 - Checkout remains pending and the code does not currently write subscription activations, WireGuard credentials, or verified payment events. This is intentional fail-closed behavior until the official seller API and gateway callback contract are supplied.
 
+- Customer-facing catalog, cart addition and checkout now require each purchasable plan to be assigned to an Owner-marked online WireGuard server. Existing stale cart lines remain visible for removal; checkout rejects them with a clear readiness message. This is a metadata readiness gate, not a live health check or provisioning integration.
+
 ## Not represented as live yet
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
