@@ -1332,6 +1332,21 @@ for (const required of [
   'safePublicHref(settings.promo_link,"#plans")',
   'safePublicHref(settings.hero_cta_link,cta.getAttribute("href")||"#plans")'
 ]) assert.ok(publicHrefGuard.includes(required), `Public owner-managed links must reject unsafe URL schemes and credentials: missing ${required}`);
+const publicHrefFunction = homepage.match(/function safePublicHref\\(value,fallback="#plans"\\)\\s*\\{[\\s\\S]*?\\n\\}/)?.[0];
+assert.ok(publicHrefFunction, "Public homepage must define its URL validation helper");
+const checkPublicHref = vm.runInNewContext(
+  publicHrefFunction + "; safePublicHref",
+  { URL, window: { location: { origin: "https://nexping.example" } } }
+);
+assert.equal(checkPublicHref("javascript:alert(1)"), "#plans");
+assert.equal(checkPublicHref("data:text/html,unsafe"), "#plans");
+assert.equal(checkPublicHref("http://outside.example/path"), "#plans");
+assert.equal(checkPublicHref("https://user:pass@outside.example/path"), "#plans");
+assert.equal(checkPublicHref("https://outside.example/path"), "https://outside.example/path");
+assert.equal(checkPublicHref("/customer.html"), "https://nexping.example/customer.html");
+assert.equal(checkPublicHref("#plans"), "https://nexping.example/#plans");
+console.log("PASS: public URL helper rejects executable/data schemes, external HTTP, and embedded credentials while allowing HTTPS and internal links");
+
 console.log("PASS: public announcement and hero links reject unsafe URL schemes and embedded credentials");
 
 console.log("PASS: same-origin guards remain present across the Worker");
