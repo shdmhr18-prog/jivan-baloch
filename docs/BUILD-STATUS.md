@@ -349,3 +349,9 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Expanded server-edit checks to require same-origin protection, reject manual `online` status until provider verification, validate capacity bounds, preserve compatibility with every assigned plan, prevent capacity reductions below active subscriptions, and dual-audit changes.
 - The first CI run on the initial test edit exposed incorrect expected source fragments in the new assertions. Those assertions were corrected in the follow-up commit; CI run 49042725814 passed all eight validation stages on the corrected branch head.
 - These are source-level regression checks plus the existing disposable SQLite migration fixture; they are not live Cloudflare, production D1, seller-panel, payment-gateway, or real-browser tests. No Production resource or `main` branch was changed.
+
+## Owner scheduled plan pricing regression coverage — December 2026
+
+- Added source-level regression checks for special TOMAN price bounds, automatic discount percentage bounds, mutually exclusive special-price/percentage rules, positive integer schedule timestamps, end-after-start windows, active flag validation, and preservation of omitted fields during partial edits.
+- Confirmed the Worker writes the pricing rule plus audit and security-event records in one D1 batch. The corrected regression suite passed all eight CI stages in run 49042811531.
+- This does not activate a payment provider or verify real checkout settlement. No Cloudflare runtime or production database test is claimed; no Production resources or `main` branch were changed.
