@@ -1858,6 +1858,8 @@ assert.ok(homepage.includes('fetch("/api/health"') && homepage.includes('data.da
 console.log("PASS: public system-status panel reports real API/database reachability and does not misrepresent payment or VPN provisioning");
 
 // Search indexing must use the active canonical host and exclude preview Workers.
+assert.ok(!homepage.includes('<meta name="robots"'),
+  "Homepage must not hardcode robots directives; the Worker selects preview noindex or public indexing by hostname");
 const robotsRoute = section(
   '// ROBOTS + SITEMAP:',
   '// UNKNOWN API'
