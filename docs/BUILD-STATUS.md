@@ -103,7 +103,8 @@ The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but t
 
 - Hardened the shared Worker pagination parser so fractional, infinite, and unsafe `limit`/`page` values fall back to safe defaults before reaching SQLite/D1. Integer limits remain capped at 50, page numbers at 10,000, and explicit offsets at 500,000.
 - Added executable regression cases for fractional values, empty values, upper bounds, and offset clamping in `scripts/validate-security.mjs`.
-- Worker commit: `128eb6114637b83f5bdc942691a503078080c08c`; test commit: `a68704319565217abbbb79f819466c74288783e8`.
+- Worker commit: `128eb6114637b83f5bdc942691a503078080c08c`; test commit: `a68704319565217abbbb79f819466c74288783e8`; test matcher correction: `508dd55a538638e8d14410255457febd4657bebe`.
+- GitHub Actions validation run `49027267130` (run 664) passed after the test matcher correction.
 - This protects API pagination from malformed numeric inputs; it does not replace live D1/API testing.
 
 ## Owner server UI regression checks
