@@ -54,6 +54,7 @@ for (const required of [
   "sameOrigin(request)",
   "VPN_SERVER_CREATED",
   "VPN_SERVER_UPDATED",
+  'if(v==="online")return json({success:false,message:"وضعیت آنلاین فقط پس از اتصال و تأیید واقعی پنل تأمین‌کننده فعال می‌شود"},409)',
   "FROM subscriptions s WHERE s.server_id=v.id"
 ]) {
   assert.ok(source.includes(required), `Owner server API missing: ${required}`);
