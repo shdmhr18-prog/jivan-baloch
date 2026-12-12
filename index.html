@@ -149,6 +149,15 @@ async function loadSystemStatus(){
   setState(overall,"اختلال در بررسی وضعیت","error");
  }
 }
+function safePublicHref(value,fallback="#plans"){
+ const raw=String(value??"").trim();if(!raw)return fallback;
+ try{
+  const parsed=new URL(raw,window.location.origin);
+  if(!["https:","http:"].includes(parsed.protocol)||parsed.username||parsed.password)return fallback;
+  if(parsed.origin!==window.location.origin&&parsed.protocol!=="https:")return fallback;
+  return parsed.href;
+ }catch{return fallback}
+}
 const NEX_CUSTOM_ANNOUNCEMENT="announcement_text";
 async function loadSiteSettings(){
  try{
@@ -165,14 +174,14 @@ async function loadSiteSettings(){
   let promo=document.getElementById("ownerPromoBar");
   if(promoEnabled){
    if(!promo){promo=document.createElement("div");promo.id="ownerPromoBar";promo.className="announcement";const content=document.createElement("div");content.className="container";const link=document.createElement("a");link.id="ownerPromoLink";link.style.color="inherit";link.style.fontWeight="800";content.appendChild(link);promo.appendChild(content);document.getElementById("announcementBar").insertAdjacentElement("afterend",promo)}
-   const link=document.getElementById("ownerPromoLink");link.textContent=settings.promo_text;link.href=settings.promo_link||"#plans";
+   const link=document.getElementById("ownerPromoLink");link.textContent=settings.promo_text;link.href=safePublicHref(settings.promo_link,"#plans");
   }else if(promo){promo.remove()}
   if(settings.announcement_enabled==="true"&&settings[NEX_CUSTOM_ANNOUNCEMENT]){document.getElementById("announcementText").textContent=settings[NEX_CUSTOM_ANNOUNCEMENT];document.getElementById("announcementBar").hidden=false}
   if(settings.hero_badge)document.getElementById("heroBadge").textContent=settings.hero_badge;
   if(settings.hero_title)document.getElementById("heroTitle").textContent=settings.hero_title;
   if(settings.hero_subtitle)document.getElementById("heroSubtitle").textContent=settings.hero_subtitle;
   if(settings.hero_cta_text)document.getElementById("heroCtaText").textContent=settings.hero_cta_text;
-  if(settings.hero_cta_link)document.getElementById("heroCta").href=settings.hero_cta_link;
+  if(settings.hero_cta_link){const cta=document.getElementById("heroCta");cta.href=safePublicHref(settings.hero_cta_link,cta.getAttribute("href")||"#plans");}
   if(settings.hero_secondary_text)document.getElementById("heroSecondaryText").textContent=settings.hero_secondary_text;
  }catch(error){}
 }
