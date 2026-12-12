@@ -52,13 +52,13 @@ This document is a release gate for the feature branch. It is intentionally a te
 - Confirm the interface clearly states that order creation is not payment.
 
 ### 5A. Server inventory, protocol compatibility and capacity guards
-- Apply migrations 0002 through 0005 to the isolated staging database in the documented order; reconcile the manually bootstrapped D1 migration history first. Never run these statements against Production.
-- Verify `vpn_servers.supported_protocols` exists and that existing server rows have an empty capability list until the Owner records verified support.
-- Create a staging server with V2Ray/Xray only; verify a V2Ray plan can be assigned and a WireGuard plan is rejected for that server.
+- The current isolated staging D1 was previously bootstrapped manually through migrations `0001`–`0007`. **Do not rerun any of them** and do not apply them blindly; inspect the live schema first and prepare a new forward-only migration only if a verified schema gap exists.
+- Verify `vpn_servers.supported_protocols` exists and that server rows remain unconfigured until the Owner records verified WireGuard support.
+- WireGuard is the only supported protocol. Create a staging server with `WIREGUARD`, assign a WireGuard plan, and verify unsupported protocol values are rejected by both the Worker and database triggers.
 - Change the server region or supported protocol list; verify the API rejects changes that would invalidate an assigned plan.
-- Verify a server cannot be marked `online` without at least one declared protocol.
-- Create active test subscriptions, then try lowering a positive capacity limit below the active count; expect rejection. Verify zero is treated as no configured ceiling.
-- Verify the Owner UI displays active-subscription count versus configured limit and that the protocol checkboxes work on a phone.
+- Verify a server cannot be marked `online` without declared WireGuard capability.
+- The current schema has no live provisioning/usage integration; do not fabricate active subscriptions merely to simulate provider capacity. Test capacity guards only with clearly marked disposable staging fixtures and remove them afterward.
+- Verify the Owner UI displays active-subscription count versus configured limit and that the WireGuard capability control works on a phone.
 - Remember: `online` and supported protocols are Owner-maintained metadata, not live provider health or verified provisioning.
 
 ### 5B. Welcome credit ledger
