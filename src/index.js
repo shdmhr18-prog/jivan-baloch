@@ -3139,7 +3139,7 @@ export default {
             recordedTrafficExpensesMinor: recordedTrafficExpenses,
             nonTrafficExpensesMinor: nonTrafficExpenses,
             ordersWithoutCostRate: missingCostRateOrders,
-            residualAfterNonTrafficExpensesAndEstimatedTrafficCost: paidAmount - nonTrafficExpenses - knownTrafficCost
+            residualAfterNonTrafficExpensesAndEstimatedTrafficCost: missingCostRateOrders > 0 ? null : paidAmount - nonTrafficExpenses - knownTrafficCost
           },
           refundEvidence: "order_status_only",
           paymentProviderSettlementVerified: false,
