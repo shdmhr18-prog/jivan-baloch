@@ -52,7 +52,7 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 ## Latest validation checkpoint
 
-- GitHub Actions validation run **653** for commit `36c9964e1567d124a658e98ea48e84484cf7cb67` completed successfully on `nex-ping-reimagined`. It validates Worker/page JavaScript syntax and static authorization/security regression checks; it is not a live Cloudflare deployment or end-to-end VPN test.
+- GitHub Actions validation run **701** for commit `21f3ee62790f4952efeaffc4c437c9a463214013` completed successfully on `nex-ping-reimagined`. It validates Worker and page JavaScript syntax, static authorization/security regression checks, grouped-order migrations `0008`–`0012` against disposable in-memory SQLite fixtures, and inline scripts across all five site pages. It is not a live Cloudflare deployment, a D1 migration run, or an end-to-end VPN/payment test.
 - Added a response-level regression test for the HTML cache policy: HTML application shells receive `Cache-Control: no-store` and `Pragma: no-cache`, while non-HTML static assets retain their configured cache policy. The Worker applies the same security-header baseline to API and static asset responses.
 - Public owner-managed promotional and hero links are constrained to safe HTTP(S) destinations; external HTTP, credential-bearing URLs, and executable/data schemes fall back to the safe plans anchor.
 - Owner server inventory and order-management paths remain gated by Owner authentication; server readiness is manually recorded metadata, not a live health check. Owner cancellation refuses paid orders and grouped unpaid cancellation is guarded against partial group changes.
