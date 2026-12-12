@@ -9,7 +9,7 @@ const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
 const gitignore = fs.readFileSync(".gitignore", "utf8");
 for (const pattern of [".dev.vars", ".dev.vars.*", ".env", ".env.*", ".wrangler/", "node_modules/"]) {
-  assert.ok(gitignore.split("\\n").includes(pattern), "Repository must ignore local secret/tooling path " + pattern);
+  assert.ok(gitignore.split(String.fromCharCode(10)).includes(pattern), "Repository must ignore local secret/tooling path " + pattern);
 }
 assert.ok(gitignore.includes("!.env.example") && gitignore.includes("!.dev.vars.example"),
   "Safe environment-variable templates must remain eligible for version control");
