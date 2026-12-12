@@ -544,12 +544,11 @@ const financeUi = ownerPage.slice(ownerPage.indexOf('id="tab-reports"'), ownerPa
 for (const required of [
   'id="financeFailed"',
   'id="financeFailedCount"',
-  '$("financeFailed").textContent=toman(o.failed_amount)',
   "نه سود حسابداری نهایی",
   "تأیید تسویه بانکی",
   "هزینه‌های سرور، کارمزد و سایر مخارج جدا هستند"
 ]) assert.ok(financeUi.includes(required), `Owner finance UI must disclose report limitations: missing ${required}`);
-for (const required of ["orders_without_cost_rate", "estimated_traffic_cost_minor"]) {
+for (const required of ["orders_without_cost_rate", "estimated_traffic_cost_minor", '$("financeFailed").textContent=toman(o.failed_amount)']) {
   assert.ok(ownerPage.includes(required), `Owner finance renderer must display cost coverage transparently: missing ${required}`);
 }
 console.log("PASS: finance reporting labels paid/pending/refund evidence, estimated traffic cost coverage, and settlement limitations");
