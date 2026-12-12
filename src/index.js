@@ -2005,17 +2005,22 @@ export default {
         const staff = await staffAuth(request, env);
         if (!staff || !["MANAGER","ADMIN"].includes(staff.role)) return managerDenied();
         const assignmentScope = staff.role === "MANAGER" ? "manager_id" : "admin_id";
+        const isManagerTicketPath = path.startsWith("/api/manager/tickets/");
+        const isManagerTicketMessagePath = isManagerTicketPath && path.endsWith("/messages");
         const requiredPermission =
-          path === "/api/manager/overview" ? "dashboard.view" :
-          path === "/api/manager/orders" ? "orders.view" :
-          path === "/api/manager/customers" ? "customers.view" :
-          path === "/api/manager/subscriptions" ? "subscriptions.view" :
-          path === "/api/manager/tickets" ? "tickets.view" :
-          path.startsWith("/api/manager/tickets/") && path.endsWith("/messages") ? "tickets.reply" :
-          path.startsWith("/api/manager/tickets/") && method === "PATCH" ? "tickets.manage" :
-          path.startsWith("/api/manager/tickets/") ? "tickets.view" :
-          path === "/api/manager/reports" ? "reports.view" : null;
-        if (requiredPermission && !(await staffHasPermission(env, staff.id, requiredPermission, staff.role)))
+          path === "/api/manager/overview" && method === "GET" ? "dashboard.view" :
+          path === "/api/manager/orders" && method === "GET" ? "orders.view" :
+          path === "/api/manager/customers" && method === "GET" ? "customers.view" :
+          path === "/api/manager/subscriptions" && method === "GET" ? "subscriptions.view" :
+          path === "/api/manager/tickets" && method === "GET" ? "tickets.view" :
+          isManagerTicketMessagePath && method === "POST" ? "tickets.reply" :
+          isManagerTicketPath && !isManagerTicketMessagePath && method === "PATCH" ? "tickets.manage" :
+          isManagerTicketPath && !isManagerTicketMessagePath && method === "GET" ? "tickets.view" :
+          path === "/api/manager/reports" && method === "GET" ? "reports.view" : null;
+        // Every endpoint under this namespace must have an explicit method + permission mapping.
+        if (!requiredPermission)
+          return json({success:false,message:"مسیر یا روش درخواست مجاز نیست"},404);
+        if (!(await staffHasPermission(env, staff.id, requiredPermission, staff.role)))
           return json({success:false,message:"این دسترسی توسط مالک برای حساب شما فعال نشده است"},403);
 
 
