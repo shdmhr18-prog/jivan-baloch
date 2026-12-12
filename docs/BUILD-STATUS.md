@@ -167,3 +167,9 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added forward-only migration `0012_checkout_idempotency_immutability.sql` to prevent updates or deletes of stored customer checkout idempotency responses. The current Worker only inserts and reads these records; no existing application workflow requires mutation or deletion.
 - Extended the disposable SQLite migration regression to execute migration 0012 and verify both mutation paths are rejected. Static validation also checks the Worker does not mutate these records and that the staging runbook applies 0012 only after 0011.
 - Migration 0012 is not applied to Cloudflare D1. Verify migrations 0008–0011 on isolated staging before considering it; Production remains untouched.
+
+
+## Latest validation after checkout replay guard
+
+- GitHub Actions validation run **684** (`49029823693`) passed on commit `76451a67038c98aaf2f28a7c620b4c471abafa27`. It includes Worker/page JavaScript syntax, static authorization/security checks, execution of migrations 0008–0012 against disposable in-memory SQLite fixtures, and inline scripts across all site pages.
+- The SQLite test confirms the migration SQL behavior on a disposable database only. It does not verify the live staging D1 schema, deploy the Worker, or activate payment/VPN integrations. Migrations 0008–0012 remain unconfirmed on Cloudflare staging and must not be applied until the runbook preflight is completed.
