@@ -2370,12 +2370,34 @@ export default {
 
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
 
+          // Re-check the live assignment while reading messages. A reassignment can
+          // happen after the ticket lookup above; never return a stale conversation.
           const messages = await env.DB.prepare(`
             SELECT id, ticket_id, sender_type, sender_id, body, created_at
             FROM support_messages
             WHERE ticket_id=?
+              AND EXISTS (
+                SELECT 1
+                FROM support_tickets current_ticket
+                JOIN staff_customer_assignments a
+                  ON a.customer_id=current_ticket.customer_id
+                WHERE current_ticket.id=support_messages.ticket_id
+                  AND a.${assignmentScope}=?
+              )
             ORDER BY created_at ASC
-          `).bind(id).all();
+          `).bind(id,staff.id).all();
+
+          const stillAssigned = await env.DB.prepare(`
+            SELECT 1 AS allowed
+            FROM support_tickets current_ticket
+            WHERE current_ticket.id=?
+              AND EXISTS (
+                SELECT 1 FROM staff_customer_assignments a
+                WHERE a.customer_id=current_ticket.customer_id
+                  AND a.${assignmentScope}=?
+              )
+          `).bind(id,staff.id).first();
+          if (!stillAssigned) return json({ success: false, message: "Ticket not found" }, 404);
 
           return json({ success: true, ticket, messages: messages.results || [] });
         }
