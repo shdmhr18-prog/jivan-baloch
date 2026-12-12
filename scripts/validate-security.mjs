@@ -1665,6 +1665,23 @@ for (const required of [
   `Customer subscription readiness must require a non-expired subscription, online server, and non-revoked credential: missing ${required}`);
 assert.ok(!customerSubscriptions.includes("encrypted_config"),
   "Customer subscription status must never expose encrypted VPN configuration material");
+assert.ok(customerSubscriptions.includes("SELECT s.id, s.order_id, s.plan_id, s.status AS stored_status"),
+  "Customer subscription API must use an explicit, minimized field list rather than SELECT *");
+assert.ok(!/SELECT\\s+\\*/i.test(customerSubscriptions),
+  "Customer subscription API must not expose unreviewed subscription or credential columns");
+assert.ok(!/\\b(?:private_key|public_key|encrypted_config|config_blob|subscription_url|qr_payload)\\b/i.test(customerSubscriptions),
+  "Customer subscription status must not return private keys, raw configs, subscription links, or QR payloads");
+assert.ok(!/\\b(?:INSERT|UPDATE|DELETE)\\s+(?:INTO\\s+)?(?:subscriptions|vpn_credentials)\\b/i.test(customerSubscriptions),
+  "Customer subscription history must remain read-only");
+const ownerSubscriptions = section(
+  'if (path === "/api/owner/subscriptions" && method === "GET")',
+  '// OWNER FINANCIAL REPORT'
+);
+assert.ok(ownerSubscriptions.includes("read_only:true") && ownerSubscriptions.includes("FROM subscriptions s"),
+  "Owner subscription inventory must explicitly remain read-only");
+assert.ok(!/\\b(?:INSERT|UPDATE|DELETE)\\s+(?:INTO\\s+)?(?:subscriptions|vpn_credentials)\\b/i.test(ownerSubscriptions),
+  "Owner subscription inventory must not mutate subscriptions or credentials");
+
 assert.ok(customerPage.includes('s.connection_state==="ready"?"آماده اتصال"'),
   "Customer dashboard must only label a subscription ready when the API confirms the online server and valid credential");
 
