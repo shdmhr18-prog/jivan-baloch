@@ -60,6 +60,14 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 
 - Customer-facing catalog, cart addition and checkout require each purchasable plan to be assigned to an Owner-marked online WireGuard server. Existing stale cart lines remain visible for removal; checkout rejects them with a clear readiness message. This is a metadata readiness gate, not a live health check or provisioning integration.
 
+## Order and payment lifecycle audit
+
+- Re-audited the customer checkout path: the server prices the cart from active database plans, rejects any cart containing unavailable/unassigned/incompatible plans, and stores a customer-scoped idempotency response before creating the grouped pending order in one D1 batch.
+- Re-audited grouped cancellation: Owner cancellation is limited to unpaid orders; for a grouped order the Worker checks every child order, transitions the whole pending group, writes audit/security events, and releases the coupon reservation in the same D1 batch. Stale or partially paid groups are rejected rather than partially cancelled.
+- Customer order history derives paid/pending/cancelled item counts from the child order records. Customer subscription history is read-only and computes expiry without changing stored lifecycle state.
+- Payment event history is read-only. There is no verified payment callback/settlement path, and no subscription or VPN credential mutation is enabled. These remain deliberate fail-closed release blockers until the official payment gateway and VPN seller API are documented and integrated.
+- Static source review does not replace concurrency testing against the actual staging D1 database. The documented staging test plan must still verify duplicate checkout requests, simultaneous cancellation/payment transitions, and customer isolation using disposable accounts.
+
 ## Mobile and accessibility hardening
 
 - Shared portal CSS enforces 44px minimum touch targets and 16px form-control text on mobile.
