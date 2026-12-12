@@ -2307,3 +2307,24 @@ assert.ok(customerRegistrationRoute.includes("env.DB.batch") &&
   customerRegistrationRoute.indexOf("INSERT INTO security_events") < customerRegistrationRoute.indexOf("DELETE FROM owner_login_limits"),
   "Customer registration security event must be committed in the same atomic batch as account/session/credit creation");
 console.log("PASS: customer registration creates an atomic typed security event with account, session, and welcome credit");
+
+
+// Successful checkout creation must leave both audit streams in the same order transaction.
+const customerCheckoutRoute = section(
+  'if (path === "/api/customer/checkout" && method === "POST")',
+  "// CUSTOMER ORDER HISTORY"
+);
+assert.ok(customerCheckoutRoute.includes("CUSTOMER_ORDER_CREATED") &&
+  customerCheckoutRoute.includes("INSERT INTO audit") &&
+  customerCheckoutRoute.includes("INSERT INTO security_events"),
+  "Customer checkout must record a typed security event and audit-ledger event");
+assert.ok(customerCheckoutRoute.includes("SELECT ?, ?, 'CUSTOMER_ORDER_CREATED', ?") &&
+  customerCheckoutRoute.includes("SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_ORDER_CREATED', ?, ?") &&
+  customerCheckoutRoute.includes("FROM customer_order_groups") &&
+  customerCheckoutRoute.includes("statements.push(groupInsert)") &&
+  customerCheckoutRoute.indexOf("INSERT INTO audit") < customerCheckoutRoute.indexOf("for (const item of items)"),
+  "Checkout audit entries must be conditional on the authenticated customer's pending order group and included in the atomic batch before child order rows");
+assert.ok(customerCheckoutRoute.includes("payment_configured: false") &&
+  customerCheckoutRoute.includes("payment_required: true"),
+  "Checkout must remain pending and must not imply that payment has been configured or confirmed");
+console.log("PASS: customer checkout emits atomic audit and security events and cannot claim payment completion");
