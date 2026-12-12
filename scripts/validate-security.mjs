@@ -471,6 +471,50 @@ assert.ok(ownerPermissionUpdate.includes("staff.role===\"ADMIN\" && item.key===\
 assert.ok(ownerPermissionUpdate.includes("STAFF_PERMISSIONS_UPDATED"));
 console.log("PASS: Owner/Manager/Admin hierarchy and staff-management permissions are enforced server-side");
 
+const managerAdminListRoute = section(
+  'if (path === "/api/manager/admins" && method === "GET")',
+  'if (path === "/api/manager/admins" && method === "POST")'
+);
+for (const required of [
+  'staff.role !== "MANAGER"',
+  '"staff.admins.manage"',
+  "FROM staff_accounts WHERE role = 'ADMIN' AND manager_id = ?"
+]) assert.ok(managerAdminListRoute.includes(required),
+  `Manager Admin listing authorization/scope missing: ${required}`);
+
+const managerAdminCreateRoute = section(
+  'if (path === "/api/manager/admins" && method === "POST")',
+  'if (path.startsWith("/api/manager/admins/") && method === "PATCH")'
+);
+for (const required of [
+  "sameOrigin(request)",
+  "staffAuth(request, env)",
+  'staff.role !== "MANAGER"',
+  '"staff.admins.manage"',
+  "VALUES (?, ?, ?, 'ADMIN', ?, 'active', ?, ?)",
+  "staff.id"
+]) assert.ok(managerAdminCreateRoute.includes(required),
+  `Manager Admin creation authorization/hierarchy missing: ${required}`);
+assert.ok(!managerAdminCreateRoute.includes("'MANAGER'"),
+  "Manager Admin creation must never create or promote a Manager");
+
+const managerAdminStatusRoute = section(
+  'if (path.startsWith("/api/manager/admins/") && method === "PATCH")',
+  "// MANAGER OPERATIONAL DASHBOARD"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "staffAuth(request, env)",
+  'staff.role !== "MANAGER"',
+  '"staff.admins.manage"',
+  "WHERE id = ? AND role = 'ADMIN' AND manager_id = ?",
+  "UPDATE staff_sessions SET revoked=1",
+  "ADMIN_STATUS_CHANGED"
+]) assert.ok(managerAdminStatusRoute.includes(required),
+  `Manager Admin status authorization/ownership/revocation missing: ${required}`);
+console.log("PASS: Manager Admin list/create/block routes each enforce Manager role, explicit permission, own-team scope and session revocation");
+
+
 const finance = section(
   '// OWNER FINANCIAL REPORT',
   '// OWNER COST-RATE HISTORY'
