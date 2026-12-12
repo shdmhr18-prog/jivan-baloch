@@ -162,6 +162,8 @@ assert.ok(customerPage.includes("statusName(s.effective_status||s.status)"),
   "Customer portal must display time-derived subscription expiry status");
 assert.ok(customerPage.includes("همگام‌سازی خودکار مصرف از پنل فروشنده هنوز فعال نیست"),
   "Customer portal must disclose that usage is not live-synced from the provider");
+assert.ok(customerPage.includes("let checkoutInProgress=false") && customerPage.includes("if(checkoutInProgress)return") && customerPage.includes("await loadCart()}finally{checkoutInProgress=false"),
+  "Customer checkout must guard re-entrant submits and refresh the cart after uncertain failures to prevent accidental duplicate orders");
 assert.ok(customerPage.includes("درخواست تمدید پس از اتصال درگاه پرداخت و پنل تأمین‌کننده فعال می‌شود"),
   "Customer portal must not offer renewal as operational before payment and provider integrations exist");
 
