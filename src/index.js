@@ -2594,7 +2594,7 @@ export default {
           created_at INTEGER NOT NULL
         )`).run();
         await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_owner_cost_rates_effective ON owner_cost_rates(effective_from DESC)`).run();
-        const [orders, discounts, expenses, planSales, customerSales] = await Promise.all([
+        const [orders, discounts, expenses, planSales, customerSales, costCoverage] = await Promise.all([
           env.DB.prepare(`
             SELECT
               COUNT(*) AS total_orders,
@@ -2691,9 +2691,26 @@ export default {
             JOIN customers c ON c.id=paid_lines.customer_id
             GROUP BY c.id,c.email,c.display_name
             ORDER BY revenue_minor DESC LIMIT 100
-          `).bind(fromTs, fromTs, toExclusive, toExclusive).all()
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).all(),
+          env.DB.prepare(`
+            SELECT COUNT(DISTINCT o.id) AS orders_without_cost_rate
+            FROM orders o
+            LEFT JOIN customer_order_group_items gi ON gi.order_id=o.id
+            LEFT JOIN plans p ON p.id=COALESCE(gi.plan_id,o.plan_id)
+            WHERE o.status='paid' AND o.paid_at IS NOT NULL AND o.currency='TOMAN'
+              AND (? IS NULL OR o.paid_at>=?) AND (? IS NULL OR o.paid_at<?)
+              AND NOT EXISTS (
+                SELECT 1 FROM owner_cost_rates r
+                WHERE r.effective_from<=o.paid_at
+              )
+          `).bind(fromTs, fromTs, toExclusive, toExclusive).first()
         ]);
         const paidAmount = Number(orders?.paid_amount || 0);
+        const knownTrafficCost = (planSales.results || []).reduce(
+          (sum, row) => sum + Number(row.estimated_traffic_cost_minor || 0), 0
+        );
+        const missingCostRateOrders = Number(costCoverage?.orders_without_cost_rate || 0);
+        const recordedExpenses = Number(expenses?.expense_amount || 0);
         return json({
           success: true,
           currency: "TOMAN",
@@ -2705,7 +2722,10 @@ export default {
           salesByCustomer: customerSales.results || [],
           recorded: {
             paidOrderAmountExcludingRefundMarkedStatus: paidAmount,
-            operatingProfitBeforeUnrecordedCosts: paidAmount - Number(expenses?.expense_amount || 0)
+            operatingProfitBeforeUnrecordedCosts: paidAmount - recordedExpenses,
+            knownTrafficCostMinor: knownTrafficCost,
+            ordersWithoutCostRate: missingCostRateOrders,
+            residualAfterRecordedExpensesAndKnownTrafficCost: paidAmount - recordedExpenses - knownTrafficCost
           },
           refundEvidence: "order_status_only",
           paymentProviderSettlementVerified: false,
