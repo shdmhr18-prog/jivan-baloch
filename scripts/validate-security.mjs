@@ -23,7 +23,7 @@ console.log("PASS: public, Owner, staff and customer pages have unique static ID
 const ownerEscape = ownerPage.match(/function safe\(value\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
 
 const ownerOrderDetailUi = ownerPage.slice(ownerPage.indexOf("async function loadOrderDetail"), ownerPage.indexOf("async function cancelOwnerOrder"));
-for (const field of ["order.id","order.email||order.customer_id","order.plan_title","data.group.id","event.provider","event.status","event.action","event.actor","item.plan_title"]) {
+for (const field of ["order.id","order.email||order.customer_id","order.plan_title||order.plan_id","data.group.id","event.provider","event.status","event.action","event.actor","item.plan_title"]) {
   assert.ok(ownerOrderDetailUi.includes("safe("+field+")"), `Owner order detail must HTML-escape API field ${field}`);
 }
 assert.ok(ownerOrderDetailUi.includes("data.payment_events||[]") && ownerOrderDetailUi.includes("data.history||[]"), "Owner order detail UI must display recorded payment events and cancellation history");
