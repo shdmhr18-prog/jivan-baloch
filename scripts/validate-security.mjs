@@ -256,6 +256,10 @@ assert.ok(source.includes('v.length>1||(v.length===1&&v[0]!=="WIREGUARD")'));
 console.log("PASS: WireGuard-only catalog and server capability are enforced by migration triggers and Owner API validation");
 assert.ok(source.includes("SELECT COUNT(*) AS total FROM subscriptions WHERE server_id=? AND status='active'"));
 assert.ok(source.includes("activeCount > changes.capacity_limit"));
+assert.ok(source.includes("AND ( ? = 0 OR ? >= (SELECT COUNT(*) FROM subscriptions WHERE server_id=vpn_servers.id AND status='active'))"),
+  "Owner capacity limit must be rechecked atomically in the server UPDATE to prevent stale pre-check races");
+assert.ok(source.includes("ظرفیت تغییر کرده است؛ تعداد اشتراک‌های فعال را دوباره بررسی کنید"),
+  "A concurrent capacity change must return a conflict instead of a misleading not-found response");
 assert.ok(ownerServers.includes("اشتراک فعال / سقف"));
 assert.ok(ownerServers.includes("عدد صفر یعنی سقف تعریف نشده است."));
 assert.ok(ownerServers.includes('api("/owner/plans")'));
