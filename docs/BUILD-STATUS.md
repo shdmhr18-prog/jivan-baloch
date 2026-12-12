@@ -173,3 +173,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 
 - GitHub Actions validation run **684** (`49029823693`) passed on commit `76451a67038c98aaf2f28a7c620b4c471abafa27`. It includes Worker/page JavaScript syntax, static authorization/security checks, execution of migrations 0008–0012 against disposable in-memory SQLite fixtures, and inline scripts across all site pages.
 - The SQLite test confirms the migration SQL behavior on a disposable database only. It does not verify the live staging D1 schema, deploy the Worker, or activate payment/VPN integrations. Migrations 0008–0012 remain unconfirmed on Cloudflare staging and must not be applied until the runbook preflight is completed.
+
+
+## Latest append-only checkout regression
+
+- Extended the disposable SQLite regression to prove migration 0012 rejects updates and deletes while still allowing a new valid checkout idempotency record to be inserted.
+- Corrected the fixture to use a customer that owns the referenced order group; the final test run is green.
+- GitHub Actions validation run **687** completed successfully on commit `82db89547fcc90e67df349ee93624a2b436f2c33`. All workflow steps passed, including Worker syntax, security/authorization assertions, migrations 0008–0012 in disposable SQLite, and inline scripts for all site pages.
+- This remains a source/fixture validation result. It does not confirm staging D1 migrations, live payment settlement, seller-panel provisioning, or production readiness.
