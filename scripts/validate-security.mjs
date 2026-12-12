@@ -921,6 +921,18 @@ for (const required of [
   assert.ok(checkout.includes(required), `Coupon checkout reservation must be concurrency-safe and atomic: missing ${required}`);
 }
 assert.ok(checkout.includes("INSERT INTO discount_redemptions"), "Coupon checkout must persist a redemption record");
+for (const required of [
+  "const total = baseTotal - discountAmount",
+  "INSERT INTO customer_order_groups",
+  "INSERT INTO orders",
+  "INSERT INTO customer_order_group_items",
+  "const lineTotal = pricedItem ? pricedItem.lineTotal - pricedItem.discountShare",
+  "WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)",
+  "const reservationOffset = expectedRedemptionId ? 2 : 0",
+  "Number(checkoutResults[reservationOffset]?.meta?.changes || 0) !== 1"
+]) assert.ok(checkout.includes(required), `Grouped checkout must bind one group total to its order lines and clear cart only after group creation: missing ${required}`);
+assert.ok(checkout.includes("item_count: items.length"), "Checkout response must report the number of grouped child orders");
+
 // Until a real signed gateway and seller API are integrated, checkout must never activate or provision a VPN service.
 assert.ok(checkout.includes('status: "pending"') && checkout.includes("payment_configured: false"),
   "Checkout must remain pending until a real payment integration is verified");
