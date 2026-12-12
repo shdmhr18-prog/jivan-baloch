@@ -157,7 +157,7 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 
 ## Executable grouped-order migration regression
 
-- Added `scripts/validate-migrations.py`, which creates a disposable in-memory SQLite schema and executes migrations 0008–0011 in order. It verifies valid idempotency writes, uniqueness, cross-customer/plan rejection, parent-row mutation/deletion guards, immutable order/group/item financial snapshots, and the allowed lifecycle updates.
+- Added `scripts/validate-migrations.py`, which creates a disposable in-memory SQLite schema and executes migrations 0008–0012 in order. It verifies valid idempotency writes, uniqueness, cross-customer/plan rejection, parent-row mutation/deletion guards, immutable order/group/item financial snapshots, allowed lifecycle updates, and append-only checkout replay records.
 - GitHub Actions now runs this SQLite regression independently of the static JavaScript security checks. The test uses only an in-memory database and never connects to Cloudflare D1; it does not establish which migrations are currently applied to staging.
 - This closes a source-test gap for SQL trigger behavior, but staging schema reconciliation and live checkout/payment/provider acceptance remain release blockers.
 
@@ -177,7 +177,7 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 
 ## Latest append-only checkout regression
 
-- Extended the disposable SQLite regression to prove migration 0012 rejects updates and deletes while still allowing a new valid checkout idempotency record to be inserted.
+- Extended the disposable SQLite regression to prove migration 0012 rejects updates and deletes while still allowing a new valid checkout idempotency record to be inserted. The complete 0008–0012 sequence is executed in the same test run.
 - Corrected the fixture to use a customer that owns the referenced order group; the final test run is green.
 - GitHub Actions validation run **687** completed successfully on commit `82db89547fcc90e67df349ee93624a2b436f2c33`. All workflow steps passed, including Worker syntax, security/authorization assertions, migrations 0008–0012 in disposable SQLite, and inline scripts for all site pages.
 - This remains a source/fixture validation result. It does not confirm staging D1 migrations, live payment settlement, seller-panel provisioning, or production readiness.
