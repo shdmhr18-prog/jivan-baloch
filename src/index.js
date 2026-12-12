@@ -1070,7 +1070,30 @@ export default {
         if (!checkoutBody || typeof checkoutBody !== "object" || Array.isArray(checkoutBody)) {
           return json({ success: false, message: "درخواست ثبت سفارش نامعتبر است؛ دوباره تلاش کنید" }, 400);
         }
+        const idempotencyKey = String(checkoutBody.idempotency_key || "").trim();
+        if (!/^[a-f0-9-]{36}$/i.test(idempotencyKey)) {
+          return json({ success: false, message: "شناسه یکتای ثبت سفارش معتبر نیست؛ صفحه را تازه‌سازی کنید" }, 400);
+        }
         const couponCode = String(checkoutBody.coupon_code || "").trim().toUpperCase();
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS customer_checkout_idempotency (
+            id TEXT PRIMARY KEY,
+            customer_id TEXT NOT NULL,
+            idempotency_key TEXT NOT NULL,
+            group_id TEXT NOT NULL,
+            response_json TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            UNIQUE(customer_id, idempotency_key)
+          )
+        `).run();
+        const priorCheckout = await env.DB.prepare(`
+          SELECT response_json FROM customer_checkout_idempotency
+          WHERE customer_id=? AND idempotency_key=?
+        `).bind(customer.id, idempotencyKey).first();
+        if (priorCheckout?.response_json) {
+          try { return json(JSON.parse(priorCheckout.response_json), 201); }
+          catch { return json({ success: false, message: "نتیجه سفارش قبلی قابل بازیابی نیست؛ با پشتیبانی تماس بگیرید" }, 500); }
+        }
         await env.DB.prepare(`
           CREATE TABLE IF NOT EXISTS customer_order_groups (
             id TEXT PRIMARY KEY,
@@ -1273,17 +1296,45 @@ export default {
         }
 
         const statements = [...pendingReservationStatements];
+        const idempotencyGroupResponse = {
+          success: true,
+          message: "سفارش ثبت شد و در انتظار پرداخت است",
+          order: { id: groupId, total_amount: total, currency: "TOMAN", status: "pending", item_count: items.length },
+          discount: appliedDiscount ? { code: appliedDiscount.code, amount_minor: discountAmount } : null,
+          payment_required: true,
+          payment_configured: false
+        };
+        const idempotencyInsertIndex = statements.length;
+        statements.push(env.DB.prepare(`
+          INSERT INTO customer_checkout_idempotency
+            (id, customer_id, idempotency_key, group_id, response_json, created_at)
+          SELECT ?, ?, ?, ?, ?, ?
+          WHERE ${expectedRedemptionId
+            ? "EXISTS (SELECT 1 FROM discount_redemptions WHERE id=?)"
+            : "EXISTS (SELECT 1 FROM customer_cart_items WHERE customer_id=?)"}
+        `).bind(
+          crypto.randomUUID(), customer.id, idempotencyKey, groupId,
+          JSON.stringify(idempotencyGroupResponse), timestamp,
+          expectedRedemptionId || customer.id
+        ));
+        const groupInsertIndex = statements.length;
         const groupInsert = expectedRedemptionId
           ? env.DB.prepare(`
               INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
               SELECT ?, ?, ?, 'TOMAN', 'pending', ?
-              WHERE EXISTS (SELECT 1 FROM discount_redemptions WHERE id=?)
-            `).bind(groupId, customer.id, total, timestamp, expectedRedemptionId)
+              WHERE EXISTS (
+                SELECT 1 FROM customer_checkout_idempotency
+                WHERE customer_id=? AND idempotency_key=? AND group_id=?
+              )
+            `).bind(groupId, customer.id, total, timestamp, customer.id, idempotencyKey, groupId)
           : env.DB.prepare(`
               INSERT INTO customer_order_groups (id, customer_id, total_amount, currency, status, created_at)
               SELECT ?, ?, ?, 'TOMAN', 'pending', ?
-              WHERE EXISTS (SELECT 1 FROM customer_cart_items WHERE customer_id=?)
-            `).bind(groupId, customer.id, total, timestamp, customer.id);
+              WHERE EXISTS (
+                SELECT 1 FROM customer_checkout_idempotency
+                WHERE customer_id=? AND idempotency_key=? AND group_id=?
+              )
+            `).bind(groupId, customer.id, total, timestamp, customer.id, idempotencyKey, groupId);
         statements.push(groupInsert);
 
         for (const item of items) {
@@ -1331,23 +1382,28 @@ export default {
             (!checkoutResults[0]?.meta?.changes || !checkoutResults[1]?.meta?.changes)) {
           return json({ success: false, message: "ظرفیت این کد یا سقف استفاده شما هم‌اکنون تکمیل شده است؛ دوباره تلاش کنید" }, 409);
         }
-        if (Number(checkoutResults[reservationOffset]?.meta?.changes || 0) !== 1) {
+        if (Number(checkoutResults[idempotencyInsertIndex]?.meta?.changes || 0) !== 1) {
+          return json({ success: false, message: "ثبت امن درخواست سفارش انجام نشد؛ دوباره تلاش کنید" }, 409);
+        }
+        if (Number(checkoutResults[groupInsertIndex]?.meta?.changes || 0) !== 1) {
           return json({ success: false, message: "ثبت گروه سفارش انجام نشد؛ دوباره تلاش کنید" }, 409);
         }
 
-        return json({
-          success: true,
-          message: "سفارش ثبت شد و در انتظار پرداخت است",
-          order: { id: groupId, total_amount: total, currency: "TOMAN", status: "pending", item_count: items.length },
-          discount: appliedDiscount ? { code: appliedDiscount.code, amount_minor: discountAmount } : null,
-          payment_required: true,
-          payment_configured: false
-        }, 201);
+        return json(idempotencyGroupResponse, 201);
       } catch (error) {
         // Coupon reservation and order creation share one D1 batch transaction,
         // so a failed batch rolls both back without a separate compensating write.
         console.error("Customer checkout:", error);
-        return json({ success: false, message: "ثبت سفارش انجام نشد؛ سبد خرید شما حفظ شده است" }, 500);
+        try {
+          const saved = await env.DB.prepare(`
+            SELECT response_json FROM customer_checkout_idempotency
+            WHERE customer_id=? AND idempotency_key=?
+          `).bind(customer.id, String((await request.clone().json().catch(() => ({}))).idempotency_key || "")).first();
+          if (saved?.response_json) return json(JSON.parse(saved.response_json), 201);
+        } catch (replayError) {
+          console.error("Customer checkout replay:", replayError);
+        }
+        return json({ success: false, message: "ثبت سفارش انجام نشد؛ سبد خرید شما حفظ شده است. در صورت قطع ارتباط، دوباره تلاش کنید تا سفارش تکراری ساخته نشود." }, 500);
       }
     }
 
