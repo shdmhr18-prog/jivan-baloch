@@ -335,3 +335,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Customer order and wallet views remain explicitly transparent: pending is not paid, wallet funding is unavailable until a verified gateway exists, and VPN usage sync remains unavailable until the seller-panel integration is configured.
 - GitHub Actions run 49042301113 passed the customer theme cleanup and all eight validation stages. Run 49042445328 passed the expanded customer account/order regression suite and all eight validation stages.
 - These are source-level, syntax, security assertion, and disposable SQLite fixture checks. They are not live Cloudflare Worker/D1, real-browser, payment gateway, or VPN provider acceptance tests. Production and main were not changed; no migrations were applied.
+
+## Owner permission normalization for Admin accounts — December 2026
+
+- Owner permission reads now force `staff.admins.manage` to disabled for Admin accounts, even if a stale legacy `staff_permissions` row contains an enabled value. This keeps the Owner permission editor consistent with the server-side rule that Admins cannot manage staff and prevents a stale checked/disabled control from making a full permission save fail.
+- Added regression assertions for the API normalization and the disabled Owner UI control. The save endpoint continues to reject any attempt to enable this permission for an Admin.
+- GitHub Actions run 49042554417 passed after the Worker change; run 49042564717 passed after the regression assertions. Both runs completed all eight validation stages, including Worker/Owner syntax, authorization/security assertions, disposable SQLite migration fixtures, and inline page-script validation.
+- No live Cloudflare runtime, real-browser, or D1 deployment test is claimed. No migration, Production resource, or `main` branch was changed.
