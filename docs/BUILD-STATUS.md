@@ -153,3 +153,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - The index is created idempotently by the existing login-table ensure routine; no separate migration is required.
 - Worker commit: `b92343b54984dd7c77d3a072a6997c45df67dd3f`; regression test commit: `785fb628d3686a21785627dfa4e9758d651a102d`.
 - GitHub Actions run **673** (`49029309856`) passed for the Worker change. The test-file-only commit did not return a separate workflow run in the connector; do not treat that as an independently confirmed test execution. No live Cloudflare D1 deployment or runtime check was performed.
+
+
+## Executable grouped-order migration regression
+
+- Added `scripts/validate-migrations.py`, which creates a disposable in-memory SQLite schema and executes migrations 0008–0011 in order. It verifies valid idempotency writes, uniqueness, cross-customer/plan rejection, parent-row mutation/deletion guards, immutable order/group/item financial snapshots, and the allowed lifecycle updates.
+- GitHub Actions now runs this SQLite regression independently of the static JavaScript security checks. The test uses only an in-memory database and never connects to Cloudflare D1; it does not establish which migrations are currently applied to staging.
+- This closes a source-test gap for SQL trigger behavior, but staging schema reconciliation and live checkout/payment/provider acceptance remain release blockers.
