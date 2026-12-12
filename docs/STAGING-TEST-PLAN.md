@@ -74,6 +74,14 @@ This document is a release gate for the feature branch. It is intentionally a te
 - Verify financial totals are labeled as recorded database values; do not treat an order marked refunded as proof of a provider/bank refund.
 - Verify traffic cost is labeled as an estimate based on plan quota and the effective rate, not actual traffic consumption.
 
+### 6A. Public system-status panel
+- Open the staging homepage and verify the status panel is visible unless the Owner has disabled the Network section.
+- Confirm API status reflects the actual `/api/health` HTTP response.
+- Confirm database status is shown as connected only when the health response reports `database="connected"`.
+- Simulate an unavailable health endpoint in a disposable test environment and verify the panel shows an error state rather than a green/online claim.
+- Confirm the payment and automatic WireGuard provisioning cards remain marked pending until their real integrations are configured and end-to-end tested.
+- Confirm the disclaimer states that the health check does not verify VPN-node health or ping quality.
+
 ### 7. Browser and mobile checks
 - Test the public site, customer page, staff page and Owner dashboard in a desktop browser and on a mobile viewport.
 - Check Persian RTL layout, navigation, empty/loading/error states, forms, pagination, tables, confirmation dialogs and logout.
