@@ -373,6 +373,14 @@ assert.ok(customerPage.includes("let checkoutInProgress=false") && customerPage.
   "Customer checkout must guard re-entrant submits and refresh the cart after uncertain failures to prevent accidental duplicate orders");
 assert.ok(customerPage.includes("درخواست تمدید پس از اتصال درگاه پرداخت و پنل تأمین‌کننده فعال می‌شود"),
   "Customer portal must not offer renewal as operational before payment and provider integrations exist");
+const coreSchema = fs.readFileSync("migrations/0001_staging_schema.sql", "utf8");
+assert.match(coreSchema, /CREATE TABLE vpn_credentials\s*\([^;]*subscription_id TEXT NOT NULL UNIQUE/s,
+  "A subscription must never have more than one VPN credential record");
+assert.ok(!/INSERT\s+INTO\s+subscriptions/i.test(source) &&
+  !/UPDATE\s+subscriptions/i.test(source) &&
+  !/INSERT\s+INTO\s+vpn_credentials/i.test(source) &&
+  !/UPDATE\s+vpn_credentials/i.test(source),
+  "Renewal and provisioning mutations must remain disabled until verified payment and seller-provider adapters exist");
 
 assert.ok(!/UPDATE\\s+subscriptions/i.test(ownerSubscriptionRoute) &&
   !/INSERT\\s+INTO\\s+vpn_credentials/i.test(ownerSubscriptionRoute),
