@@ -963,6 +963,8 @@ for (const required of [
   "discountId.includes(\"/\")",
   "[0, 1, true, false]",
   "UPDATE discount_codes SET is_active=?",
+  "AND is_active<>?",
+  "WHERE changes()=1",
   '"DISCOUNT_STATUS_CHANGED"',
   "INSERT INTO security_events",
   "crypto.randomUUID()",
