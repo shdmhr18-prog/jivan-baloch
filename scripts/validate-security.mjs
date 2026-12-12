@@ -120,6 +120,11 @@ for (const required of [
 ]) assert.ok(ownerSubscriptions.includes(required), `Owner subscription interface missing: ${required}`);
 assert.ok(ownerPage.includes('/owner-subscriptions.js?v=1'),
   "Owner page must load the subscription lifecycle interface");
+assert.ok(ownerSubscriptions.includes("رمزنگاری واقعی، مدیریت کلید و صدور/ابطال کانفیگ هنوز در Worker پیاده‌سازی نشده‌اند"),
+  "Owner subscription UI must not claim VPN credentials are encrypted or operational before encryption and provider issuance are implemented");
+assert.ok(!/encrypted_config|encryption_key_id|config_hash|crypto\\.subtle\\.(encrypt|decrypt)/.test(source),
+  "Worker must not be described as encrypting or decrypting VPN credentials until an actual implementation exists");
+
 const ownerSubscriptionRoute = section(
   'if (path === "/api/owner/subscriptions" && method === "GET")',
   "// OWNER FINANCIAL REPORT"
