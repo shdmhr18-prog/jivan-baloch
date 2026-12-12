@@ -355,3 +355,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added source-level regression checks for special TOMAN price bounds, automatic discount percentage bounds, mutually exclusive special-price/percentage rules, positive integer schedule timestamps, end-after-start windows, active flag validation, and preservation of omitted fields during partial edits.
 - Confirmed the Worker writes the pricing rule plus audit and security-event records in one D1 batch. The corrected regression suite passed all eight CI stages in run 49042811531.
 - This does not activate a payment provider or verify real checkout settlement. No Cloudflare runtime or production database test is claimed; no Production resources or `main` branch were changed.
+
+## Payment lifecycle migration fixture coverage — December 2026
+
+- Extended `scripts/validate-migrations.py` so the disposable in-memory SQLite fixture now executes migration `0013_order_payment_state_integrity.sql` after migrations 0008–0012.
+- Added executable positive/negative cases: reject paid orders without `paid_at`; reject pending orders with `paid_at`; reject illegal paid-to-cancelled and refunded-to-paid transitions; reject edits to an existing settlement timestamp; allow the legal paid-to-refunded transition; reject malformed paid/pending inserts; and allow a valid pending order without a settlement timestamp.
+- GitHub Actions run 49042951871 passed all eight validation stages, including the updated disposable SQLite migration fixture.
+- This remains a local disposable SQLite regression fixture, not a Cloudflare D1 migration or staging deployment. Migration 0013 remains unapplied to staging and Production pending the documented preflight/review. No payment provider or VPN provisioning integration is enabled; no Production resources or `main` branch were changed.
