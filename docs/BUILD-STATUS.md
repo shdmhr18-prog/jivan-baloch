@@ -285,3 +285,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added regression checks for the existing Content Security Policy's same-origin default, base URI, frame, form, and network restrictions.
 - The test also guards against adding `unsafe-eval` or wildcard network connections. Inline scripts remain permitted because the current static pages still use inline scripts; a future nonce/hash migration would require coordinated page refactoring.
 - GitHub Actions run **49033857144** passed with Worker and Owner syntax, authorization/security assertions, disposable SQLite migrations 0008–0012, and inline scripts across all site pages.
+
+
+## Customer support security-event audit — December 2026
+
+- Customer ticket creation and customer replies now write a typed security_events record alongside the existing audit-ledger entry in the same D1 batch as the support mutation.
+- Each security event is conditional on the corresponding audit entry, and the support mutation remains conditional on the authenticated customer's ticket ownership and open status.
+- Regression assertions verify both customer support paths retain the audit entry and include the typed security event in the same atomic batch.
+- This is source-level and CI verification only; no live Cloudflare D1 or browser runtime test is claimed.
