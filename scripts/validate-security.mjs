@@ -2266,3 +2266,27 @@ assert.ok(checkoutMigrationRunbook.indexOf("## 6. Apply migration 0011") < check
   checkoutMigrationRunbook.indexOf("## 7. Apply migration 0012") < checkoutMigrationRunbook.indexOf("## 8. Record and verify"),
   "Staging runbook must apply migration 0012 after 0011");
 console.log("PASS: checkout idempotency replay records are append-only and staging runbook sequences migration 0012 safely");
+
+
+// Customer support creation and replies must be recorded in both audit streams atomically.
+const customerTicketCreateRoute = source.slice(
+  source.indexOf('if (path === "/api/customer/tickets" && method === "POST")'),
+  source.indexOf('if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")')
+);
+const customerTicketReplyRoute = source.slice(
+  source.indexOf('if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")'),
+  source.indexOf("// CUSTOMER PASSWORD CHANGE")
+);
+for (const [label, route, action] of [
+  ["creation", customerTicketCreateRoute, "CUSTOMER_TICKET_CREATED"],
+  ["reply", customerTicketReplyRoute, "CUSTOMER_TICKET_MESSAGE_SENT"]
+]) {
+  assert.ok(route.includes("INSERT INTO audit") && route.includes(action),
+    "Customer ticket " + label + " must retain its audit ledger event");
+  assert.ok(route.includes("INSERT INTO security_events") && route.includes("'CUSTOMER', ?, '" + action + "'"),
+    "Customer ticket " + label + " must write a typed security event");
+  assert.ok(route.includes("env.DB.batch") &&
+    route.indexOf("INSERT INTO audit") < route.indexOf("INSERT INTO security_events"),
+    "Customer ticket " + label + " audit and security event must be in the same atomic batch");
+}
+console.log("PASS: customer ticket creation and replies write atomic audit-ledger and typed security events");
