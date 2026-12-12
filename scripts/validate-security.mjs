@@ -102,6 +102,16 @@ for (const header of ["X-Content-Type-Options","X-Frame-Options","Referrer-Polic
 assert.ok(source.includes('"Cache-Control": "no-store"') &&
   source.includes('headers.set("Cache-Control", "no-store")'),
   "Authenticated JSON and HTML shells must not be stored in shared/browser caches");
+
+const csp = source.match(/"Content-Security-Policy": "([^"]+)"/)?.[1] || "";
+for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'none'",
+  "frame-ancestors 'self'", "form-action 'self'", "connect-src 'self'"]) {
+  assert.ok(csp.includes(directive), "Content Security Policy must retain restrictive directive " + directive);
+}
+assert.ok(!csp.includes("unsafe-eval") && !csp.includes("connect-src *"),
+  "Content Security Policy must not enable eval or wildcard network connections");
+console.log("PASS: CSP restricts script execution, framing, forms, and network connections without eval");
+
 console.log("PASS: password hashing parameters, session cookie flags, baseline browser headers, and no-store policy are guarded");
 
 for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staff:staffPage, customer:customerPage})) {
