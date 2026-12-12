@@ -997,3 +997,29 @@ assert.ok(networkSection.includes("وضعیت آنلاین سرور VPN") && net
 assert.ok(homepage.includes('fetch("/api/health"') && homepage.includes('data.database==="connected"'),
   "Public status must derive API and database state from the real health endpoint");
 console.log("PASS: public system-status panel reports real API/database reachability and does not misrepresent payment or VPN provisioning");
+
+// Search indexing must use the active canonical host and exclude preview Workers.
+const robotsRoute = section(
+  '// ROBOTS + SITEMAP:',
+  '// UNKNOWN API'
+);
+for (const required of [
+  'host.endsWith(".workers.dev")',
+  'host.endsWith(".pages.dev")',
+  'path === "/robots.txt"',
+  '"Disallow: /"',
+  '"Sitemap: " + url.origin + "/sitemap.xml"',
+  'path === "/sitemap.xml"',
+  'url.origin + '/</loc>',
+  'method === "HEAD"'
+]) assert.ok(robotsRoute.includes(required), `Robots/sitemap SEO boundary missing: ${required}`);
+const previewSeo = section(
+  'if (path === "/" || path === "/index.html")',
+  '// WEBSITE FILES:'
+);
+assert.ok(previewSeo.includes('meta name="robots" content="noindex,nofollow"'),
+  "Preview hosts must not be indexed");
+assert.ok(previewSeo.includes('rel="canonical" href="'),
+  "Public custom domains must receive a host-matched canonical URL");
+console.log("PASS: preview hosts are excluded from indexing; public custom domains receive dynamic robots, sitemap and canonical URLs");
+
