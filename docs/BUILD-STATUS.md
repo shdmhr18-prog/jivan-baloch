@@ -50,6 +50,12 @@ A Persian RTL gaming-network storefront and one integrated operating system for 
 - Staff authorization regression coverage also verifies that login sessions are created only for active staff under an active Manager, Managers can change only their own Admins, blocking an Admin revokes that Admin's sessions, blocking a Manager revokes the Manager and subordinate Admin sessions, and Admins cannot receive staff-management permission. GitHub Actions run `48618961156` passed all validation steps for this coverage.
 - Static security regression validation now inventories all mutating API routes (POST/PUT/PATCH/DELETE) and verifies each enforces same-origin requests; it also checks the Origin comparison helper. GitHub Actions run `48619563905` passed Worker syntax, Owner extension syntax, authorization/session checks, and inline scripts for all site pages.
 
+## Latest validation checkpoint
+
+- GitHub Actions validation run **448** for commit `371fc5426edf7e8c96ace76ac8951d38ff279613` completed successfully on `nex-ping-reimagined`. It validates Worker/page JavaScript syntax and static authorization/security regression checks; it is not a live Cloudflare deployment or end-to-end VPN test.
+- Owner server inventory and order-management paths were reviewed: Owner session gate applies before these routes, mutations require same-origin, server status is explicitly labeled as manually recorded, and Owner cancellation refuses paid orders and attempts to cancel grouped unpaid orders atomically.
+- Checkout remains pending and the code does not currently write subscription activations, WireGuard credentials, or verified payment events. This is intentional fail-closed behavior until the official seller API and gateway callback contract are supplied.
+
 ## Not represented as live yet
 
 These features must not be advertised as active until the required provider credentials, API contract, and end-to-end tests exist:
