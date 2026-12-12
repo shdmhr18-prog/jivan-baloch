@@ -350,6 +350,27 @@ assert.ok(source.includes('headers.get("Content-Type")') &&
   "HTML application shells must not be cached after session or access changes");
 assert.ok(source.includes('headers.set("Pragma", "no-cache")'),
   "HTML application shells must carry a no-cache compatibility directive");
+
+const applySecurityHeadersSource = section(
+  "function applySecurityHeaders(response) {",
+  "function json("
+);
+const applySecurityHeaders = vm.runInNewContext(
+  `${securityHeaders}; ${applySecurityHeadersSource}; applySecurityHeaders`,
+  { Headers, Response }
+);
+const htmlResponse = applySecurityHeaders(new Response("private shell", {
+  headers: { "Content-Type": "text/html; charset=utf-8" }
+}));
+assert.equal(htmlResponse.headers.get("Cache-Control"), "no-store");
+assert.equal(htmlResponse.headers.get("Pragma"), "no-cache");
+assert.equal(htmlResponse.headers.get("X-Content-Type-Options"), "nosniff");
+const assetResponse = applySecurityHeaders(new Response("asset", {
+  headers: { "Content-Type": "text/css" }
+}));
+assert.equal(assetResponse.headers.get("Cache-Control"), null,
+  "Static non-HTML assets must retain their configured cache policy");
+console.log("PASS: HTML responses are no-store while non-HTML assets retain their cache policy");
 console.log("PASS: API and static asset responses include the browser security baseline");
 
 const mutatingApiRoutes = [...source.matchAll(/^\s{4}if\s*\(path[^\n]*method[^\n]*(?:POST|PUT|PATCH|DELETE)[^\n]*\)\s*\{/gm)];
