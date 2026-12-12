@@ -864,6 +864,14 @@ for (const required of [
 ]) {
   assert.ok(managerAdminManagement.includes(required), `Manager must only manage own admins with permission and audit: missing ${required}`);
 }
+const ownerStaffPermissionRead = section(
+  'if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "GET")',
+  'if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "PUT")'
+);
+assert.ok(ownerStaffPermissionRead.includes('staff.role==="ADMIN"&&p.key==="staff.admins.manage"?false:'),
+  "Owner permission reads must normalize staff.admins.manage to false for every Admin, even if a legacy row says enabled");
+assert.ok(ownerPage.includes('data.staff.role==="ADMIN"&&p.key==="staff.admins.manage"') && ownerPage.includes('(restricted?"disabled":"")'),
+  "Owner permission UI must keep Admin staff-management control visibly disabled");
 const ownerPermissionUpdate = section(
   'if (path.startsWith("/api/owner/staff/") && path.endsWith("/permissions") && method === "PUT")',
   'if (path.startsWith("/api/owner/staff/") && method === "PATCH")'
