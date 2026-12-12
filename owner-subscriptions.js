@@ -29,7 +29,7 @@ async function load(){
  const quota=Number(r.quota_bytes||0),used=Number(r.usage_bytes||0),usage=quota>0?fmtBytes(used)+" از "+fmtBytes(quota)+" ("+Number(r.usage_percent||0)+"%)":"مصرف نامشخص";
  const expiry=r.expires_at?fmtDate(r.expires_at)+(r.status==="active"&&Number(r.days_until_expiry)<=7?" · "+(Number(r.days_until_expiry)<0?"گذشته":Number(r.days_until_expiry)+" روز"):""):"ثبت‌نشده";
  const credential=r.credential_state==="stored"?"رکورد ذخیره‌شده":r.credential_state==="revoked"?"ابطال‌شده":"وجود ندارد";
- return '<tr><td>'+esc(r.customer_email)+'<br><small>'+esc(r.id)+'</small></td><td>'+esc(r.plan_title||"—")+'<br><small>'+esc(r.server_label||"بدون سرور تخصیص‌یافته")+'</small></td><td>'+esc(statusLabel(r.status))+'</td><td>'+esc(expiry)+'</td><td>'+esc(usage)+'<br><small>باقی‌مانده: '+esc(fmtBytes(r.remaining_bytes))+'</small></td><td>'+esc(credential)+'</td></tr>';
+ return '<tr><td>'+esc(r.customer_email)+'<br><small>'+esc(r.id)+'</small></td><td>'+esc(r.plan_title||"—")+'<br><small>'+esc(r.server_label||"بدون سرور تخصیص‌یافته")+'</small></td><td>'+esc(statusLabel(r.effective_status))+'</td><td>'+esc(expiry)+'</td><td>'+esc(usage)+'<br><small>باقی‌مانده: '+esc(fmtBytes(r.remaining_bytes))+'</small></td><td>'+esc(credential)+'</td></tr>';
  }).join("")+'</tbody></table>';
  }catch(error){$("subTable").innerHTML='<div class="empty">'+esc(error.message||"دریافت اطلاعات ناموفق بود")+'</div>';}
 }
