@@ -1,4 +1,4 @@
-# NEX PING — safe staging application of migrations 0008–0011
+# NEX PING — safe staging application of migrations 0008–0012
 
 This is an operator checklist, not an automated migration runner. It applies only to the isolated `nex-ping-staging` D1 database. Never select the production database or run these instructions against it.
 
@@ -149,10 +149,29 @@ ORDER BY name;
 
 Expected: exactly four rows. If an existing workflow unexpectedly requires editing or deleting a grouped-order snapshot, stop and review that workflow before applying this migration.
 
-## 7. Record and verify
+## 7. Apply migration 0012
+
+Apply `migrations/0012_checkout_idempotency_immutability.sql` only after migrations 0008–0011 have been verified on staging. The Worker currently inserts and reads checkout idempotency records but does not update or delete them. This migration makes those replay records append-only so a retry cannot silently receive a rewritten stored response.
+
+Verify both triggers exist:
+
+```sql
+SELECT name
+FROM sqlite_master
+WHERE type='trigger'
+  AND name IN (
+    'customer_checkout_idempotency_restrict_update',
+    'customer_checkout_idempotency_restrict_delete'
+  )
+ORDER BY name;
+```
+
+Expected: exactly two rows. If a future retention or repair workflow needs to remove these records, design and review a separate controlled policy before changing this guard.
+
+## 8. Record and verify
 
 - Record the staging database name/UUID, date, operator, and which migrations were confirmed.
-- Re-run both 0009 preflight queries; they should still return zero rows. Confirm the five 0010 and four 0011 triggers are present.
+- Re-run both 0009 preflight queries; they should still return zero rows. Confirm the five 0010, four 0011, and two 0012 triggers are present.
 - Run the staging health check and the checkout/order-history test plan in `docs/STAGING-TEST-PLAN.md`.
 - Do not test destructive DELETE statements against real staging customer/order records. Use disposable fixtures only if a controlled SQL behavior test is separately approved.
 - Do not mark payment or VPN provisioning as operational based on migration success.
