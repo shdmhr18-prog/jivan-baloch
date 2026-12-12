@@ -1015,8 +1015,8 @@ for (const required of [
   'method === "HEAD"'
 ]) assert.ok(robotsRoute.includes(required), `Robots/sitemap SEO boundary missing: ${required}`);
 const previewSeo = section(
-  'if (path === "/" || path === "/index.html")',
-  '// WEBSITE FILES:'
+  'if ((path === "/" || path === "/index.html") && assetResponse.ok)',
+  'return applySecurityHeaders(assetResponse);'
 );
 assert.ok(previewSeo.includes('meta name="robots" content="noindex,nofollow"'),
   "Preview hosts must not be indexed");
