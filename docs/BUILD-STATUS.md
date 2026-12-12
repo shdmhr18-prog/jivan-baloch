@@ -64,6 +64,7 @@ These features must not be advertised as active until the required provider cred
 - The isolated `nex-ping-staging` D1 database was manually bootstrapped with migrations `0001` through `0007`. The migration history table `d1_migrations` was not created during that manual process.
 - **Do not rerun migrations `0001`–`0007` blindly.** Before any future schema change, inspect the live staging schema and reconcile the existing tables, indexes, and triggers with the intended migration. Apply only a verified, not-yet-applied migration to the staging database.
 - GitHub Actions on `nex-ping-reimagined` performs syntax and static regression validation only; it does not deploy the Cloudflare Worker.
+- The documentation alignment commit `d2567ffe276db451fea35deefece53b93aab9b72` passed GitHub Actions validation run `48903290258` on 2026-12-12. This confirms repository checks only; it does not confirm a Cloudflare deployment or runtime acceptance.
 - The latest recorded staging Worker deployment known to this project predates commit `8b672bfc9d26a659aed854e997957fa76cf0596d`. Therefore, a successful GitHub Actions run does not prove that the latest branch code is running on the staging Worker. Confirm the deployed Worker version in Cloudflare before browser/API acceptance testing.
 - Keep `main`, the Production Worker, and the Production D1 database unchanged.
 
