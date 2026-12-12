@@ -1869,3 +1869,16 @@ assert.ok(updatedMigrationRunbook.indexOf("## 5. Apply migration 0010") < update
   updatedMigrationRunbook.indexOf("## 6. Apply migration 0011") < updatedMigrationRunbook.indexOf("## 7. Record and verify"),
   "Staging migration runbook must apply 0011 only after 0010");
 console.log("PASS: staging runbook sequences migration 0011 after 0010 and preserves lifecycle updates");
+
+
+// Password-hash iteration changes must preserve existing customer/staff/Owner access.
+const passwordHashing = section("async function passwordHash", "async function tokenHash");
+assert.ok(passwordHashing.includes("const PBKDF2_ITERATIONS = 100000"),
+  "PBKDF2 iteration count must remain explicit and tested");
+assert.ok(passwordHashing.includes("Number(parts[1]) !== PBKDF2_ITERATIONS"),
+  "Stored PBKDF2 hashes must be checked against the active iteration policy");
+assert.ok(passwordHashing.includes("hash: \"SHA-256\""),
+  "Password hashing must continue using PBKDF2-HMAC-SHA-256");
+assert.ok(passwordHashing.includes("! /^[0-9a-f]{32}$/i.test(parts[2])") || passwordHashing.includes("!/^[0-9a-f]{32}$/i.test(parts[2])"),
+  "Stored password salt must remain strictly validated");
+console.log("PASS: password hash format and iteration compatibility policy are explicit");
