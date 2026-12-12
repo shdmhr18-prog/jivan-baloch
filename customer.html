@@ -185,7 +185,7 @@ body{background:radial-gradient(ellipse at 86% 0%,#183e7655,transparent 38%),rad
  </div>
  <section class="card"><div class="card-head"><h2>امنیت و عیب‌یابی</h2><span class="icon">⌑</span></div><ul class="guide-list"><li>فایل پیکربندی، لینک اشتراک و QR را برای دیگران ارسال نکن.</li><li>اگر اتصال برقرار نشد، ابتدا اینترنت دستگاه و وضعیت اشتراک را بررسی کن.</li><li>برای پشتیبانی، نام دستگاه، سیستم‌عامل، پروتکل و متن خطا را ارسال کن؛ کلید خصوصی یا لینک محرمانه را نفرست.</li><li>پینگ و کیفیت بازی به اپراتور، مسیر و وضعیت سرور وابسته است و عدد ثابتی برای همه تضمین نمی‌شود.</li></ul><button class="btn primary" data-go="support">ارتباط با پشتیبانی ←</button></section>
 </section>
-<section class="view" id="view-orders"><div class="heading"><div class="eyebrow">ORDER HISTORY</div><h1>سفارش‌های من</h1><p>تاریخچه سفارش‌ها و وضعیت فعلی آن‌ها را اینجا مشاهده کن.</p></div><section class="card"><div class="card-head"><h2>تاریخچه سفارش‌ها</h2><span class="icon">▤</span></div><div class="grid" id="orders"><div class="empty">در حال دریافت سفارش‌ها...</div></div></section></section>
+<section class="view" id="view-orders"><div class="heading"><div class="eyebrow">ORDER HISTORY</div><h1>سفارش‌های من</h1><p>تاریخچه سفارش‌ها و وضعیت فعلی آن‌ها را اینجا مشاهده کن.</p></div><section class="card"><div class="card-head"><h2>تاریخچه سفارش‌ها</h2><span class="icon">▤</span></div><div class="grid" id="orders"><div class="empty">در حال دریافت سفارش‌ها...</div></div><section class="card" id="customerOrderDetail" hidden style="margin-top:16px"><div class="card-head"><h2>جزئیات سفارش</h2><button class="btn" type="button" id="closeCustomerOrderDetail">بستن</button></div><div id="customerOrderDetailBody" aria-live="polite"></div></section></section></section>
 <section class="view" id="view-wallet"><div class="heading"><div class="eyebrow">YOUR WALLET</div><h1>کیف پول</h1><p>موجودی و سوابق مالی ثبت‌شده در حساب تو.</p></div><section class="card"><div class="wallet"><span class="wallet-icon">◈</span><div><b>موجودی دفترکل</b><p>این مبلغ فقط از تراکنش‌های ثبت‌شده در پایگاه داده محاسبه می‌شود.</p><strong id="walletBalance" class="price">در حال دریافت...</strong></div></div><div class="card-head" style="margin-top:20px"><h2>تراکنش‌های اخیر</h2><button class="btn" type="button" id="refreshWallet">به‌روزرسانی</button></div><div id="walletTransactions"><div class="empty">در حال دریافت تراکنش‌ها...</div></div><div class="notice" id="walletNotice" role="status" style="display:none"></div><p class="muted" id="walletStatus">درگاه پرداخت آنلاین هنوز متصل نیست؛ امکان شارژ یا برداشت آنلاین فعال نشده است.</p></section></section>
 <section class="view" id="view-account"><div class="heading"><div class="eyebrow">ACCOUNT SETTINGS</div><h1>حساب کاربری من</h1><p>اطلاعات حساب و نام نمایشی خود را مدیریت کن.</p></div><section class="card">
  <div class="profile"><span class="avatar" id="avatar">J</span><div><b id="customerName">در حال بارگذاری...</b><small id="customerEmail">...</small></div></div>
@@ -324,7 +324,57 @@ async function loadCart(){if(!isLoggedIn)return;try{const data=await request("/a
 async function removeCartItem(planId){try{await request("/api/customer/cart",{method:"DELETE",body:JSON.stringify({plan_id:planId})});await loadCart()}catch(error){notice("حذف پلن از سبد انجام نشد: "+error.message)}}
 async function checkoutCart(){hideNotice();if(!cartItems.length){notice("سبد خرید خالی است.");return}const button=$("checkoutCartButton");const coupon=$("couponCode").value.trim().toUpperCase();button.disabled=true;button.textContent="در حال ثبت سفارش...";try{const data=await request("/api/customer/checkout",{method:"POST",body:JSON.stringify({coupon_code:coupon})});$("couponCode").value="";sessionStorage.removeItem("nexping_selected_plan");selectedPlanId="";const savedTotal=Number(data.order?.total_amount||0);const discount=Number(data.discount?.amount_minor||0);notice(`سفارش با موفقیت ثبت شد. مبلغ نهایی: ${toman(savedTotal)}${discount? " · تخفیف اعمال‌شده: "+toman(discount):""} · پرداخت هنوز انجام نشده است.`,true);await Promise.all([loadOrders(),loadCart()]);showView("orders")}catch(error){notice("ثبت سفارش انجام نشد: "+error.message)}finally{button.disabled=!cartItems.length;button.textContent="ثبت سفارش و اعمال کد تخفیف"}}
 $("checkoutCartButton").addEventListener("click",checkoutCart);
-function renderOrders(items){const root=$("orders");root.replaceChildren();if(!Array.isArray(items))items=[];$("orderCount").textContent=items.length.toLocaleString("fa-IR");if(!items.length){root.append(make("div","empty","هنوز سفارشی در حساب تو ثبت نشده است."));return}items.forEach(o=>{const card=make("article","item");card.append(make("h3","",o.plan_title||"سفارش سرویس"));card.append(make("span","tag "+statusClass(o.status),statusName(o.status)));card.append(make("p","","تاریخ ثبت: "+date(o.created_at)));card.append(make("div","price",toman(o.total_amount??o.amount_minor)));if(o.item_count)card.append(make("p","","تعداد اقلام: "+Number(o.item_count).toLocaleString("fa-IR")));card.append(make("p","","شناسه سفارش: "+(o.id||"—")));if(String(o.status).toLowerCase()==="pending")card.append(make("p","waiting","این سفارش هنوز پرداخت نشده است."));root.append(card)})}
+function renderOrders(items){
+ const root=$("orders");root.replaceChildren();if(!Array.isArray(items))items=[];
+ $("orderCount").textContent=items.length.toLocaleString("fa-IR");
+ if(!items.length){root.append(make("div","empty","هنوز سفارشی در حساب تو ثبت نشده است."));return}
+ items.forEach(o=>{
+  const card=make("article","item");
+  card.append(make("h3","","سفارش گروهی"));
+  card.append(make("span","tag "+statusClass(o.status),statusName(o.status)));
+  card.append(make("p","","تاریخ ثبت: "+date(o.created_at)));
+  card.append(make("div","price",toman(o.total_amount??0)));
+  card.append(make("p","","تعداد اقلام: "+Number(o.item_count||0).toLocaleString("fa-IR")));
+  if(Number(o.paid_item_count||0)>0)card.append(make("p","good","اقلام پرداخت‌شده با زمان پرداخت ثبت‌شده: "+Number(o.paid_item_count).toLocaleString("fa-IR")));
+  if(Number(o.pending_item_count||0)>0)card.append(make("p","waiting","اقلام در انتظار پرداخت: "+Number(o.pending_item_count).toLocaleString("fa-IR")));
+  if(Number(o.cancelled_item_count||0)>0)card.append(make("p","","اقلام لغوشده: "+Number(o.cancelled_item_count).toLocaleString("fa-IR")));
+  card.append(make("p","","شناسه سفارش: "+(o.id||"—")));
+  if(String(o.status).toLowerCase()==="pending")card.append(make("p","waiting","وضعیت سفارش در انتظار است؛ این وضعیت به معنی پرداخت موفق نیست."));
+  const detail=make("button","btn","مشاهده جزئیات");detail.type="button";
+  detail.addEventListener("click",()=>openCustomerOrder(o.id));card.append(detail);
+  root.append(card);
+ });
+}
+async function openCustomerOrder(id){
+ const panel=$("customerOrderDetail"),body=$("customerOrderDetailBody");
+ panel.hidden=false;body.replaceChildren(make("div","empty","در حال دریافت جزئیات سفارش..."));
+ panel.scrollIntoView({behavior:"smooth",block:"start"});
+ try{
+  const data=await request("/api/customer/orders/"+encodeURIComponent(id));
+  if(!data.order)throw new Error("جزئیات سفارش در دسترس نیست.");
+  const order=data.order;
+  body.replaceChildren();
+  body.append(make("h3","","سفارش "+String(order.id||"")));
+  body.append(make("p","","وضعیت سفارش: "+statusName(order.status)));
+  body.append(make("p","","مبلغ کل: "+toman(order.total_amount??0)));
+  body.append(make("p","","تاریخ ثبت: "+date(order.created_at)));
+  body.append(make("p","muted","فقط وضعیت پرداخت تأییدشده توسط درگاه معتبر، پرداخت موفق محسوب می‌شود. درگاه آنلاین هنوز متصل نشده است."));
+  const items=Array.isArray(data.items)?data.items:[];
+  if(!items.length)body.append(make("div","empty","اقلامی برای این سفارش ثبت نشده است."));
+  items.forEach(item=>{
+   const row=make("article","item");
+   row.append(make("h4","",item.plan_title||"پلن سرویس"));
+   row.append(make("p","","تعداد: "+Number(item.quantity||0).toLocaleString("fa-IR")));
+   row.append(make("p","","قیمت واحد: "+toman(item.unit_price||0)));
+   row.append(make("p","","جمع قلم: "+toman(item.line_total||0)));
+   const paid=String(item.order_status||"").toLowerCase()==="paid"&&item.paid_at!==null&&item.paid_at!==undefined;
+   row.append(make("span","tag "+statusClass(item.order_status),paid?"پرداخت ثبت‌شده":statusName(item.order_status||"pending")));
+   if(String(item.order_status||"").toLowerCase()==="pending")row.append(make("p","waiting","این قلم هنوز پرداخت تأییدشده ندارد."));
+   body.append(row);
+  });
+ }catch(error){body.replaceChildren(make("div","empty",error.message||"دریافت جزئیات ناموفق بود."));}
+}
+$("closeCustomerOrderDetail").addEventListener("click",()=>{$("customerOrderDetail").hidden=true;$("customerOrderDetailBody").replaceChildren()});
 function renderSubscriptions(items){const root=$("subscriptions");root.replaceChildren();if(!Array.isArray(items))items=[];$("subscriptionCount").textContent=items.length.toLocaleString("fa-IR");if(!items.length){root.append(make("div","empty","هنوز اشتراکی برای حساب تو ثبت نشده است."));return}items.forEach(s=>{const card=make("article","item");card.append(make("h3","",s.plan_title||"اشتراک شبکه"));card.append(make("span","tag "+statusClass(s.status),statusName(s.status)));card.append(make("p","","حجم کل: "+(gb(s.quota_bytes)||"نامشخص")));card.append(make("p","","مصرف‌شده: "+(gb(s.usage_bytes)||"۰ گیگابایت")));card.append(make("p","","شروع: "+date(s.starts_at)));card.append(make("p","","پایان: "+date(s.expires_at)));root.append(card)})}
 async function loadOrders(){try{const data=await request("/api/customer/orders");renderOrders(data.orders||[])}catch(error){$("orders").replaceChildren(make("div","empty",error.message));$("orderCount").textContent="—"}}
 async function loadSubscriptions(){try{const data=await request("/api/customer/subscriptions");renderSubscriptions(data.subscriptions||[])}catch(error){$("subscriptions").replaceChildren(make("div","empty",error.message));$("subscriptionCount").textContent="—"}}
