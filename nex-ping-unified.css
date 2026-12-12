@@ -24,6 +24,13 @@ a{color:inherit}button,input,select,textarea{font:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--np-green)!important;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+/* Mobile accessibility: comfortable touch targets and no input focus zoom. */
+@media(max-width:700px){
+  :where(button,.btn,.button,.order-btn,[role="button"],.portal-actions a,.portal-links a,.nex-global-links a){min-height:44px}
+  :where(input:not([type="checkbox"]):not([type="radio"]),select,textarea){font-size:16px!important;min-height:44px}
+  :where(button,.btn,.button,.order-btn,[role="button"],a){touch-action:manipulation}
+}
+
 /* Shared portal layout refinements */
 .shell{width:min(1280px,100%);padding:18px 22px}
 .header{min-height:76px;padding:13px 18px;border:1px solid #b8f36a35!important;border-radius:18px;position:sticky;top:10px;z-index:25;box-shadow:0 12px 35px #0006}
