@@ -162,6 +162,16 @@ assert.ok(customerPage.includes("statusName(s.effective_status||s.status)"),
   "Customer portal must display time-derived subscription expiry status");
 assert.ok(customerPage.includes("همگام‌سازی خودکار مصرف از پنل فروشنده هنوز فعال نیست"),
   "Customer portal must disclose that usage is not live-synced from the provider");
+assert.ok(source.includes("customer_checkout_idempotency") && source.includes("UNIQUE(customer_id, idempotency_key)") &&
+  source.includes("SELECT response_json FROM customer_checkout_idempotency") &&
+  source.includes("idempotency_key=? AND group_id=?"),
+  "Checkout must atomically persist a customer-scoped idempotency key and replay the original order response");
+assert.ok(customerPage.includes("nexping_checkout_idempotency_key") && customerPage.includes("idempotency_key:checkoutKey"),
+  "Customer browser must reuse its checkout idempotency key after uncertain network failures");
+const checkoutIdempotencyMigration = fs.readFileSync("migrations/0008_customer_checkout_idempotency.sql", "utf8");
+assert.ok(checkoutIdempotencyMigration.includes("UNIQUE(customer_id, idempotency_key)") &&
+  checkoutIdempotencyMigration.includes("customer_checkout_idempotency"),
+  "Checkout idempotency migration must enforce a unique customer/key pair");
 assert.ok(customerPage.includes("let checkoutInProgress=false") && customerPage.includes("if(checkoutInProgress)return") && customerPage.includes("await loadCart()}finally{checkoutInProgress=false"),
   "Customer checkout must guard re-entrant submits and refresh the cart after uncertain failures to prevent accidental duplicate orders");
 assert.ok(customerPage.includes("درخواست تمدید پس از اتصال درگاه پرداخت و پنل تأمین‌کننده فعال می‌شود"),
