@@ -1353,7 +1353,7 @@ for (const required of [
 assert.ok(checkout.includes("INSERT INTO discount_redemptions"), "Coupon checkout must persist a redemption record");
 for (const required of [
   '["percent", "fixed"].includes(coupon.discount_type)',
-  'Number.isSafeInteger(couponValue) && couponValue <= 0',
+  '!Number.isSafeInteger(couponValue) || couponValue <= 0',
   '(coupon.discount_type === "percent" && couponValue > 100)',
   '(coupon.discount_type === "fixed" && couponValue > 1000000000)',
   'Number.isSafeInteger(couponMinOrder)',
