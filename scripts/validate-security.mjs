@@ -2065,3 +2065,28 @@ assertColumns(tableDefinition(groupedSnapshotIdempotencyMigration, "customer_che
   "customer_checkout_idempotency",
   ["id", "customer_id", "idempotency_key", "group_id", "response_json", "created_at"]);
 console.log("PASS: migration 0011 trigger columns match the actual schema and forward migrations");
+
+const checkoutReplayGuard = fs.readFileSync("migrations/0012_checkout_idempotency_immutability.sql", "utf8");
+for (const required of [
+  "customer_checkout_idempotency_restrict_update",
+  "customer_checkout_idempotency_restrict_delete",
+  "BEFORE UPDATE ON customer_checkout_idempotency",
+  "BEFORE DELETE ON customer_checkout_idempotency",
+  "SELECT RAISE(ABORT"
+]) assert.ok(checkoutReplayGuard.includes(required),
+  `Checkout idempotency immutability migration is missing a guard: ${required}`);
+assert.ok(!/UPDATE\\s+customer_checkout_idempotency/i.test(source) &&
+  !/DELETE\\s+FROM\\s+customer_checkout_idempotency/i.test(source),
+  "Worker must not update or delete immutable checkout replay records");
+const checkoutMigrationRunbook = fs.readFileSync("docs/STAGING-MIGRATION-0008-0010.md", "utf8");
+for (const required of [
+  "migrations/0012_checkout_idempotency_immutability.sql",
+  "customer_checkout_idempotency_restrict_update",
+  "customer_checkout_idempotency_restrict_delete",
+  "exactly two rows"
+]) assert.ok(checkoutMigrationRunbook.includes(required),
+  `Staging runbook is missing the 0012 idempotency guard step: ${required}`);
+assert.ok(checkoutMigrationRunbook.indexOf("## 6. Apply migration 0011") < checkoutMigrationRunbook.indexOf("## 7. Apply migration 0012") &&
+  checkoutMigrationRunbook.indexOf("## 7. Apply migration 0012") < checkoutMigrationRunbook.indexOf("## 8. Record and verify"),
+  "Staging runbook must apply migration 0012 after 0011");
+console.log("PASS: checkout idempotency replay records are append-only and staging runbook sequences migration 0012 safely");
