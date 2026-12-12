@@ -1347,6 +1347,25 @@ for (const required of [
 ]) assert.ok(walletRoute.includes(required), `Wallet must show only recorded ledger funds and disclose unavailable top-ups: missing ${required}`);
 assert.ok(customerPage.includes('request("/api/customer/wallet")'));
 assert.ok(customerPage.includes('data.wallet?.balance_minor'));
+
+for (const required of [
+  "WHERE customer_id=? AND currency='TOMAN' AND status='posted'",
+  "ORDER BY created_at DESC, id DESC LIMIT 50",
+  "SELECT COUNT(*) AS total",
+  "transaction_count: Number(count?.total || 0)",
+  "transactions_returned: (rows.results || []).length",
+  '"Cache-Control": "no-store"'
+]) assert.ok(walletRoute.includes(required),
+  `Wallet must return the customer's full transaction count separately from the latest 50 rows and prevent caching: missing ${required}`);
+const walletMigration = fs.readFileSync("migrations/0006_wallet_ledger.sql", "utf8");
+assert.ok(walletMigration.includes("CREATE TRIGGER IF NOT EXISTS wallet_transactions_no_update") &&
+  walletMigration.includes("CREATE TRIGGER IF NOT EXISTS wallet_transactions_no_delete") &&
+  walletMigration.includes("RAISE(ABORT, 'wallet ledger is append-only')"),
+  "Wallet ledger migration must prohibit editing and deleting posted transaction history");
+assert.ok(walletRoute.includes("customerAuth(request, env)") &&
+  walletRoute.includes("WHERE customer_id=?"),
+  "Wallet balance and transaction history must be scoped to the authenticated customer");
+
 console.log("PASS: customer wallet balance and history are sourced from the immutable ledger; no fake recharge is exposed");
 
 
