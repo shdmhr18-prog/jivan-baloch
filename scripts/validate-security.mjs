@@ -1831,3 +1831,41 @@ for (const required of [
 ]) assert.ok(ownerRecoverySecurity.includes(required),
   `Owner recovery must require the recovery secret, match the singleton account and revoke sessions: missing ${required}`);
 console.log("PASS: Owner setup is single-account only; recovery requires the out-of-band secret, matches the existing Owner email, and revokes prior sessions");
+
+
+// Financial order snapshots must remain immutable while lifecycle status remains mutable.
+const groupedOrderSnapshotMigration = fs.readFileSync("migrations/0011_grouped_order_snapshot_immutability.sql", "utf8");
+for (const required of [
+  "customer_order_group_items_restrict_update",
+  "customer_order_group_items_restrict_delete",
+  "customer_order_groups_snapshot_restrict_update",
+  "orders_snapshot_restrict_update",
+  "BEFORE UPDATE ON customer_order_group_items",
+  "BEFORE DELETE ON customer_order_group_items",
+  "BEFORE UPDATE OF id, total_amount, currency, created_at ON customer_order_groups",
+  "BEFORE UPDATE OF id, customer_id, plan_id, amount_minor, currency, created_at ON orders",
+  "SELECT RAISE(ABORT"
+]) assert.ok(groupedOrderSnapshotMigration.includes(required),
+  `Grouped-order snapshot migration is missing an immutability guard: ${required}`);
+assert.ok(!/DELETE\\s+FROM\\s+(?:orders|customer_order_groups|customer_order_group_items)/i.test(groupedOrderSnapshotMigration),
+  "Snapshot immutability migration must block destructive changes rather than erase history");
+assert.ok(!/UPDATE\\s+customer_order_group_items\\s+SET/i.test(source) &&
+  !/DELETE\\s+FROM\\s+customer_order_group_items/i.test(source),
+  "No current Worker workflow may mutate or delete immutable grouped-order line snapshots");
+assert.ok(!/UPDATE\\s+orders\\s+SET[\\s\\S]{0,160}\\b(amount_minor|currency|customer_id|plan_id)\\s*=/i.test(source),
+  "No current Worker workflow may rewrite immutable order financial identity fields");
+console.log("PASS: grouped-order line snapshots and order financial identity fields are immutable; lifecycle fields remain available");
+
+const updatedMigrationRunbook = fs.readFileSync("docs/STAGING-MIGRATION-0008-0010.md", "utf8");
+for (const required of [
+  "migrations/0011_grouped_order_snapshot_immutability.sql",
+  "exactly four rows",
+  "orders.status",
+  "orders.paid_at",
+  "customer_order_groups.status"
+]) assert.ok(updatedMigrationRunbook.includes(required),
+  `Staging migration runbook is missing the 0011 safety step: ${required}`);
+assert.ok(updatedMigrationRunbook.indexOf("## 5. Apply migration 0010") < updatedMigrationRunbook.indexOf("## 6. Apply migration 0011") &&
+  updatedMigrationRunbook.indexOf("## 6. Apply migration 0011") < updatedMigrationRunbook.indexOf("## 7. Record and verify"),
+  "Staging migration runbook must apply 0011 only after 0010");
+console.log("PASS: staging runbook sequences migration 0011 after 0010 and preserves lifecycle updates");
