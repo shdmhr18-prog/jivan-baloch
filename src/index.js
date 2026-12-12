@@ -379,7 +379,13 @@ function managerDenied() {
 }
 
 function pageParams(url) {
-  const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 20));
+  const rawLimit = url.searchParams.get("limit");
+  const parsedLimit = rawLimit === null || rawLimit.trim() === "" ? 20 : Number(rawLimit);
+  // SQLite LIMIT/OFFSET require integer values. Reject fractional, infinite,
+  // and unsafe numeric input instead of forwarding it into a D1 query.
+  const limit = Number.isSafeInteger(parsedLimit)
+    ? Math.max(1, Math.min(50, parsedLimit))
+    : 20;
   const rawOffset = url.searchParams.get("offset");
   if (rawOffset !== null) {
     const parsedOffset = Number(rawOffset);
@@ -388,7 +394,11 @@ function pageParams(url) {
       : 0;
     return { page: Math.floor(offset / limit) + 1, limit, offset };
   }
-  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
+  const rawPage = url.searchParams.get("page");
+  const parsedPage = rawPage === null || rawPage.trim() === "" ? 1 : Number(rawPage);
+  const page = Number.isSafeInteger(parsedPage)
+    ? Math.max(1, Math.min(10000, parsedPage))
+    : 1;
   return { page, limit, offset: (page - 1) * limit };
 }
 
