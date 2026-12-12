@@ -1324,6 +1324,8 @@ export default {
             ? null : Number(coupon.per_customer_limit);
           const couponMaxDiscount = coupon.max_discount_minor === null
             ? null : Number(coupon.max_discount_minor);
+          const couponStartsAt = coupon.starts_at === null ? null : Number(coupon.starts_at);
+          const couponExpiresAt = coupon.expires_at === null ? null : Number(coupon.expires_at);
           if (!["percent", "fixed"].includes(coupon.discount_type) ||
               !Number.isSafeInteger(couponValue) || couponValue <= 0 ||
               (coupon.discount_type === "percent" && couponValue > 100) ||
@@ -1332,12 +1334,15 @@ export default {
               !Number.isSafeInteger(couponUsage) || couponUsage < 0 ||
               (couponMaxUses !== null && (!Number.isSafeInteger(couponMaxUses) || couponMaxUses <= 0)) ||
               (couponPerCustomerLimit !== null && (!Number.isSafeInteger(couponPerCustomerLimit) || couponPerCustomerLimit <= 0)) ||
-              (couponMaxDiscount !== null && (!Number.isSafeInteger(couponMaxDiscount) || couponMaxDiscount <= 0))) {
+              (couponMaxDiscount !== null && (!Number.isSafeInteger(couponMaxDiscount) || couponMaxDiscount <= 0)) ||
+              (couponStartsAt !== null && (!Number.isSafeInteger(couponStartsAt) || couponStartsAt <= 0)) ||
+              (couponExpiresAt !== null && (!Number.isSafeInteger(couponExpiresAt) || couponExpiresAt <= 0)) ||
+              (couponStartsAt !== null && couponExpiresAt !== null && couponExpiresAt <= couponStartsAt)) {
             return json({ success: false, message: "تنظیمات این کد تخفیف معتبر نیست؛ با پشتیبانی تماس بگیرید" }, 409);
           }
-          if (coupon.starts_at && Number(coupon.starts_at) > timestamp)
+          if (couponStartsAt !== null && couponStartsAt > timestamp)
             return json({ success: false, message: "زمان استفاده از این کد هنوز شروع نشده است" }, 400);
-          if (coupon.expires_at && Number(coupon.expires_at) <= timestamp)
+          if (couponExpiresAt !== null && couponExpiresAt <= timestamp)
             return json({ success: false, message: "مهلت استفاده از این کد تمام شده است" }, 400);
           if (baseTotal < couponMinOrder)
             return json({ success: false, message: "مبلغ خرید به حداقل لازم برای این تخفیف نرسیده است" }, 400);
