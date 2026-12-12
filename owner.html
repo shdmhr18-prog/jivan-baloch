@@ -790,7 +790,7 @@ input,select,textarea{background:#091426!important;border-color:#345071!importan
      <div class="grid">
       <div class="stat span-3"><span>مبلغ سفارش‌های پرداخت‌شده</span><strong id="financePaid">—</strong><small id="financePaidCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های در انتظار</span><strong id="financePending">—</strong><small id="financePendingCount">—</small></div>
-      <div class="stat span-3"><span>تخفیف اعمال‌شده</span><strong id="financeDiscount">—</strong><small id="financeDiscountCount">—</small></div>
+      <div class="stat span-3"><span>تخفیف رزروشده در سفارش‌ها</span><strong id="financeDiscount">—</strong><small id="financeDiscountCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های علامت‌خورده بازپرداخت</span><strong id="financeRefunded">—</strong><small id="financeRefundedCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های لغوشده</span><strong id="financeCancelled">—</strong><small id="financeCancelledCount">—</small></div>
       <div class="stat span-3"><span>سفارش‌های ناموفق</span><strong id="financeFailed">—</strong><small id="financeFailedCount">—</small></div>
@@ -1859,8 +1859,8 @@ async function loadFinancialReport(){
   $("financePaidCount").textContent=number(o.paid_orders)+" سفارش با زمان پرداخت ثبت‌شده";
   $("financePending").textContent=toman(o.pending_amount);
   $("financePendingCount").textContent=number(o.pending_orders)+" سفارش در انتظار";
-  $("financeDiscount").textContent=toman(d.discount_amount);
-  $("financeDiscountCount").textContent=number(d.redemption_count)+" بار استفاده از تخفیف";
+  $("financeDiscount").textContent=toman(d.reserved_discount_amount);
+  $("financeDiscountCount").textContent=number(d.reserved_redemption_count)+" رزرو تخفیف؛ ممکن است سفارش هنوز پرداخت نشده باشد";
   $("financeRefunded").textContent=toman(o.refunded_marked_amount);
   $("financeRefundedCount").textContent=number(o.refunded_marked_orders)+" سفارش با وضعیت بازپرداخت‌شده";
   $("financeCancelled").textContent=toman(o.cancelled_amount);
