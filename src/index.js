@@ -2584,6 +2584,80 @@ export default {
       }catch(error){console.error("Update server:",error);return json({success:false,message:"ویرایش سرور انجام نشد"},500);}
     }
 
+    // OWNER SUBSCRIPTION LIFECYCLE VIEW: read-only inventory; no manual activation or quota edits.
+    if (path === "/api/owner/subscriptions" && method === "GET") {
+      const { page, limit, offset } = pageParams(url);
+      const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+      const status = String(url.searchParams.get("status") || "").trim().toLowerCase();
+      const allowedStatuses = ["", "pending", "active", "expired", "suspended", "revoked"];
+      if (!allowedStatuses.includes(status)) {
+        return json({ success:false, message:"فیلتر وضعیت اشتراک معتبر نیست" }, 400);
+      }
+      const expiringDaysRaw = url.searchParams.get("expiring_days");
+      const expiringDays = expiringDaysRaw === null || expiringDaysRaw === "" ? null : Number(expiringDaysRaw);
+      if (expiringDays !== null && (!Number.isSafeInteger(expiringDays) || expiringDays < 1 || expiringDays > 365)) {
+        return json({ success:false, message:"بازه انقضای انتخاب‌شده معتبر نیست" }, 400);
+      }
+      const pattern = "%" + q.replace(/[\\%_]/g, "\\    // OWNER FINANCIAL REPORT: database-recorded amounts only; no external settlement claim.") + "%";
+      const timestamp = now();
+      try {
+        const where = `
+          WHERE (?='' OR c.email LIKE ? ESCAPE '\\\\' OR s.id LIKE ? ESCAPE '\\\\'
+            OR s.order_id LIKE ? ESCAPE '\\\\' OR p.title LIKE ? ESCAPE '\\\\')
+            AND (?='' OR s.status=?)
+            AND (? IS NULL OR (s.status='active' AND s.expires_at IS NOT NULL
+              AND s.expires_at>? AND s.expires_at<=?))
+        `;
+        const params = [q, pattern, pattern, pattern, pattern, status, status,
+          expiringDays, timestamp, expiringDays === null ? timestamp : timestamp + expiringDays * 86400];
+        const [rows, count, summary] = await Promise.all([
+          env.DB.prepare(`
+            SELECT s.id,s.customer_id,c.email AS customer_email,s.order_id,s.plan_id,p.title AS plan_title,
+              s.server_id,v.label AS server_label,v.region AS server_region,
+              s.status,s.starts_at,s.expires_at,s.quota_bytes,s.usage_bytes,
+              CASE WHEN s.quota_bytes IS NULL THEN NULL
+                ELSE MAX(0,s.quota_bytes-s.usage_bytes) END AS remaining_bytes,
+              CASE WHEN s.quota_bytes IS NULL OR s.quota_bytes<=0 THEN NULL
+                ELSE ROUND(MIN(100.0,MAX(0.0,s.usage_bytes)*100.0/s.quota_bytes),1) END AS usage_percent,
+              CASE WHEN s.expires_at IS NULL THEN NULL
+                ELSE CAST((s.expires_at-?)/86400 AS INTEGER) END AS days_until_expiry,
+              CASE WHEN vc.revoked_at IS NOT NULL THEN 'revoked'
+                WHEN vc.id IS NOT NULL THEN 'stored'
+                ELSE 'missing' END AS credential_state,
+              s.created_at,s.updated_at
+            FROM subscriptions s
+            JOIN customers c ON c.id=s.customer_id
+            LEFT JOIN plans p ON p.id=s.plan_id
+            LEFT JOIN vpn_servers v ON v.id=s.server_id
+            LEFT JOIN vpn_credentials vc ON vc.subscription_id=s.id
+            ${where}
+            ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,
+              s.expires_at ASC,s.created_at DESC
+            LIMIT ? OFFSET ?
+          `).bind(timestamp, ...params, limit, offset).all(),
+          env.DB.prepare(`SELECT COUNT(*) AS total FROM subscriptions s
+            JOIN customers c ON c.id=s.customer_id LEFT JOIN plans p ON p.id=s.plan_id ${where}`)
+            .bind(...params).first(),
+          env.DB.prepare(`
+            SELECT COUNT(*) AS total,
+              SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active,
+              SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending,
+              SUM(CASE WHEN status='expired' THEN 1 ELSE 0 END) AS expired,
+              SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END) AS suspended,
+              SUM(CASE WHEN status='revoked' THEN 1 ELSE 0 END) AS revoked,
+              SUM(CASE WHEN status='active' AND expires_at IS NOT NULL AND expires_at>? AND expires_at<=? THEN 1 ELSE 0 END) AS expiring_7d
+            FROM subscriptions
+          `).bind(timestamp, timestamp + 7 * 86400).first()
+        ]);
+        return json({success:true,subscriptions:rows.results||[],total:Number(count?.total||0),
+          page,limit,offset,summary:summary||{total:0,active:0,pending:0,expired:0,suspended:0,revoked:0,expiring_7d:0},
+          filters:{q,status,expiring_days:expiringDays},read_only:true});
+      } catch(error) {
+        console.error("Owner subscriptions:",error);
+        return json({success:false,message:"دریافت فهرست اشتراک‌ها انجام نشد"},500);
+      }
+    }
+
     // OWNER FINANCIAL REPORT: database-recorded amounts only; no external settlement claim.
     if (path === "/api/owner/finance" && method === "GET") {
       const fromDate = url.searchParams.get("from") || "";
