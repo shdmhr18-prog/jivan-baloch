@@ -1774,6 +1774,21 @@ assert.ok(staffPage.includes('api("/api/staff/change-password"'),
 assert.ok(staffPage.includes('JSON.stringify({currentPassword,newPassword,confirmPassword})'),
   "Staff password form must send the exact fields required by the Worker endpoint");
 console.log("PASS: Manager/Admin password form matches its Worker endpoint; current session is preserved, other sessions are revoked, and changes are audited");
+for (const [label, route, update, revoke, audit, event] of [
+  ["Owner", ownerPasswordChange, "UPDATE owner_account SET password_hash=?", "DELETE FROM owner_sessions WHERE token_hash<>?", "OWNER_PASSWORD_CHANGED", "INSERT INTO security_events"],
+  ["Staff", staffPasswordChange, "UPDATE staff_accounts SET password_hash=?", "UPDATE staff_sessions SET revoked=1", "STAFF_PASSWORD_CHANGED", "INSERT INTO security_events"],
+  ["Customer", customerPasswordChange, "UPDATE customers SET password_hash=?", "UPDATE customer_sessions SET revoked=1", "CUSTOMER_PASSWORD_CHANGED", "INSERT INTO security_events"]
+]) {
+  assert.ok(route.includes("env.DB.batch"), `${label} password change must use one atomic D1 batch`);
+  assert.ok(route.indexOf(update) < route.indexOf(revoke) &&
+    route.indexOf(revoke) < route.indexOf(audit) &&
+    route.indexOf(audit) < route.indexOf(event),
+    `${label} password change must update credentials, revoke other sessions, and then record both audit streams in one batch`);
+  assert.ok(route.includes("revokedOtherSessions: true"),
+    `${label} password change audit must record that other sessions were revoked`);
+}
+console.log("PASS: Owner, staff, and customer password changes atomically update credentials, revoke other sessions, and write both audit streams");
+
 
 const staffMeRoute = section(
   'if (path === "/api/staff/me" && method === "GET")',
