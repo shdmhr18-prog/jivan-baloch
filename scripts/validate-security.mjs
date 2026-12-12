@@ -367,6 +367,21 @@ for (const required of [
   assert.ok(customerProfile.includes(required), `Customer profile guard missing: ${required}`);
 }
 
+const managerOrdersRoute = section(
+  'if (path === "/api/manager/orders" && method === "GET")',
+  "// Customers list"
+);
+for (const required of [
+  'staffHasPermission(env,staff.id,"reports.view",staff.role)',
+  'const visibleOrders = canSeeOrderFinancials',
+  '({amount_minor,currency,paid_at,...order})=>order',
+  'financialsVisible: canSeeOrderFinancials'
+]) assert.ok(managerOrdersRoute.includes(required),
+  `Manager order list must hide financial details without reports.view: missing ${required}`);
+assert.ok(staffPage.includes('Number.isSafeInteger(Number(o.amount_minor))?money(o.amount_minor):"—"'),
+  "Staff order list must show a neutral placeholder when financial fields are withheld");
+console.log("PASS: Manager/Admin order lists withhold order amount, currency and payment timestamp without reports.view");
+
 const managerRoute = section(
   "// MANAGER OPERATIONAL DASHBOARD",
   "// OWNER"
