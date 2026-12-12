@@ -1,0 +1,141 @@
+# NEX PING — safe staging application of migrations 0008–0010
+
+This is an operator checklist, not an automated migration runner. It applies only to the isolated `nex-ping-staging` D1 database. Never select the production database or run these instructions against it.
+
+## Known state and stop conditions
+
+- Migrations `0001`–`0007` were previously applied manually to staging.
+- Application of `0008` was not confirmed.
+- Migrations `0009` and `0010` are repository files and have **not** been confirmed on staging.
+- Do not rerun `0001`–`0007`.
+- Do not infer migration state from GitHub. Check the live staging D1 database before changing it.
+- If the Cloudflare console does not clearly identify database `nex-ping-staging` and its staging UUID, stop. Do not proceed.
+
+## 1. Verify the selected database and existing objects
+
+In Cloudflare Dashboard, open **Workers & Pages → D1 → nex-ping-staging → Console**. Confirm the database name and UUID against the staging environment record before running SQL.
+
+Run this read-only query:
+
+```sql
+SELECT name, type
+FROM sqlite_master
+WHERE type IN ('table', 'trigger')
+ORDER BY type, name;
+```
+
+Confirm the base tables exist: `customers`, `orders`, `customer_order_groups`, and `customer_order_group_items`.
+
+Check whether migration 0008's table exists:
+
+```sql
+SELECT name
+FROM sqlite_master
+WHERE type='table' AND name='customer_checkout_idempotency';
+```
+
+If the table exists, inspect its columns before deciding whether 0008 is already present:
+
+```sql
+PRAGMA table_info(customer_checkout_idempotency);
+```
+
+Expected columns: `id`, `customer_id`, `idempotency_key`, `group_id`, `response_json`, `created_at`. If the table exists with a different shape, stop and investigate; do not try to repair it by blindly rerunning migrations.
+
+## 2. Apply migration 0008 only if its table is absent
+
+Open `migrations/0008_customer_checkout_idempotency.sql` on the `nex-ping-reimagined` branch. Copy and execute its complete contents in the **staging D1 Console only**.
+
+Then rerun the table/column checks above. Confirm the unique index/constraint is present:
+
+```sql
+PRAGMA index_list(customer_checkout_idempotency);
+```
+
+If the table already existed with the expected columns and uniqueness constraint, record 0008 as present and do not needlessly rerun it.
+
+## 3. Run migration 0009 preflight queries
+
+Both queries must return **zero rows** before applying 0009.
+
+Grouped-order references:
+
+```sql
+SELECT i.id, i.group_id, i.order_id, i.plan_id
+FROM customer_order_group_items i
+LEFT JOIN customer_order_groups g ON g.id=i.group_id
+LEFT JOIN orders o ON o.id=i.order_id
+WHERE g.id IS NULL
+   OR o.id IS NULL
+   OR g.customer_id<>o.customer_id
+   OR i.plan_id<>o.plan_id;
+```
+
+Checkout idempotency references:
+
+```sql
+SELECT x.id, x.customer_id, x.group_id
+FROM customer_checkout_idempotency x
+LEFT JOIN customers c ON c.id=x.customer_id
+LEFT JOIN customer_order_groups g ON g.id=x.group_id
+WHERE c.id IS NULL
+   OR g.id IS NULL
+   OR g.customer_id<>x.customer_id;
+```
+
+If either query returns rows, stop. Do not delete or rewrite customer, order, payment, discount, or financial records to make the checks pass. Investigate the returned IDs and prepare a reviewed, forward-only repair plan first.
+
+## 4. Apply migration 0009
+
+Only after both preflight queries return zero rows, open `migrations/0009_grouped_order_integrity.sql` on the development branch, copy its complete contents, and execute them in staging D1.
+
+Verify all four triggers exist:
+
+```sql
+SELECT name
+FROM sqlite_master
+WHERE type='trigger'
+  AND name IN (
+    'customer_order_group_items_integrity_insert',
+    'customer_order_group_items_integrity_update',
+    'customer_checkout_idempotency_integrity_insert',
+    'customer_checkout_idempotency_integrity_update'
+  )
+ORDER BY name;
+```
+
+Expected: exactly four rows.
+
+## 5. Apply migration 0010
+
+Open `migrations/0010_grouped_order_parent_integrity.sql` on the development branch, copy its complete contents, and execute them in staging D1 only.
+
+Verify all five triggers exist:
+
+```sql
+SELECT name
+FROM sqlite_master
+WHERE type='trigger'
+  AND name IN (
+    'customer_order_groups_customer_integrity_update',
+    'orders_group_integrity_update',
+    'customer_order_groups_restrict_delete',
+    'orders_restrict_group_delete',
+    'customers_restrict_group_delete'
+  )
+ORDER BY name;
+```
+
+Expected: exactly five rows.
+
+## 6. Record and verify
+
+- Record the staging database name/UUID, date, operator, and which migrations were confirmed.
+- Re-run both 0009 preflight queries; they should still return zero rows.
+- Run the staging health check and the checkout/order-history test plan in `docs/STAGING-TEST-PLAN.md`.
+- Do not test destructive DELETE statements against real staging customer/order records. Use disposable fixtures only if a controlled SQL behavior test is separately approved.
+- Do not mark payment or VPN provisioning as operational based on migration success.
+
+## Important
+
+A successful GitHub Actions run validates source syntax and static security assertions; it does not execute SQL against Cloudflare D1. This guide does not claim that any migration has been applied. Production remains untouched unless the Owner separately approves a production migration plan.
