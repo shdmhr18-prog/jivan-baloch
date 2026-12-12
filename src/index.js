@@ -229,11 +229,44 @@ const STAFF_PERMISSION_CATALOG = [
 ];
 
 async function staffHasPermission(env, staffId, permissionKey, role) {
-  const row = await env.DB.prepare(
-    "SELECT enabled FROM staff_permissions WHERE staff_id=? AND permission_key=?"
-  ).bind(staffId, permissionKey).first();
-  // Preserve current manager behavior until the Owner explicitly configures this staff member.
-  return row ? Number(row.enabled) === 1 : role === "MANAGER";
+  const row = await env.DB.prepare(`
+    SELECT
+      a.role AS account_role,
+      own.enabled AS own_enabled,
+      m.id AS manager_id,
+      m.role AS manager_role,
+      m.status AS manager_status,
+      manager_permission.enabled AS manager_enabled
+    FROM staff_accounts a
+    LEFT JOIN staff_permissions own
+      ON own.staff_id=a.id AND own.permission_key=?
+    LEFT JOIN staff_accounts m
+      ON m.id=a.manager_id
+    LEFT JOIN staff_permissions manager_permission
+      ON manager_permission.staff_id=m.id AND manager_permission.permission_key=?
+    WHERE a.id=? AND a.status='active'
+  `).bind(permissionKey,permissionKey,staffId).first();
+
+  if (!row) return false;
+
+  if (row.account_role === "MANAGER") {
+    // Managers retain the existing default until the Owner explicitly configures them.
+    return row.own_enabled === null || row.own_enabled === undefined
+      ? true
+      : Number(row.own_enabled) === 1;
+  }
+
+  if (row.account_role !== "ADMIN") return false;
+
+  // An Admin can never exceed the active Manager's effective permission.
+  const managerAllows = row.manager_id
+    && row.manager_role === "MANAGER"
+    && row.manager_status === "active"
+    && (row.manager_enabled === null || row.manager_enabled === undefined
+      ? true
+      : Number(row.manager_enabled) === 1);
+
+  return Boolean(managerAllows) && Number(row.own_enabled) === 1;
 }
 
 async function readJson(request, maxBytes = 131072) {
