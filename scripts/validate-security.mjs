@@ -1655,6 +1655,43 @@ assert.ok(checkout.includes("DELETE FROM customer_cart_items\n            WHERE 
   checkout.includes("for (const item of items)"),
   "Checkout must remove only unchanged cart rows included in its order, preserving items added or edited while checkout is in flight");
 
+const customerOrderDetail = section(
+  'if (path.startsWith("/api/customer/orders/") && method === "GET")',
+  "// OWNER SETUP - ONE TIME ONLY"
+);
+for (const required of [
+  "customerAuth(request, env)",
+  "customer_order_groups WHERE id = ? AND customer_id = ?",
+  "if (!order) return json({ success: false, message: \"سفارش پیدا نشد\" }, 404)",
+  "customer_order_group_items",
+  "Cache-Control"
+]) assert.ok(customerOrderDetail.includes(required),
+  `Customer order detail must enforce authenticated ownership and return only the owner's order: missing ${required}`);
+
+const customerWalletRead = section(
+  'if (path === "/api/customer/wallet" && method === "GET")',
+  "// CUSTOMER CART"
+);
+for (const required of [
+  "customerAuth(request, env)",
+  "WHERE customer_id=? AND currency='TOMAN' AND status='posted'",
+  "SUM(amount_minor)",
+  "ORDER BY created_at DESC, id DESC LIMIT 50",
+  "Cache-Control",
+  "موجودی فقط از تراکنش‌های ثبت‌شده دفترکل محاسبه می‌شود"
+]) assert.ok(customerWalletRead.includes(required),
+  `Customer wallet must be authenticated, customer-scoped, and ledger-derived: missing ${required}`);
+assert.ok(!/INSERT INTO wallet_transactions|UPDATE wallet_transactions|DELETE FROM wallet_transactions/.test(customerWalletRead),
+  "Customer wallet GET must never create, alter, or delete ledger entries");
+
+const customerTicketDetail = section(
+  'if (path.startsWith("/api/customer/tickets/") && !path.endsWith("/messages") && method === "GET")',
+  'if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")'
+);
+assert.ok(customerTicketDetail.includes("support_tickets WHERE id = ? AND customer_id = ?") &&
+  customerTicketDetail.includes("if (!ticket) return json({ success: false, message: \"تیکت پیدا نشد\" }, 404)") &&
+  customerTicketDetail.includes("WHERE ticket_id = ?"),
+  "Customer ticket detail and messages must be hidden unless the ticket belongs to the authenticated customer");
 const customerTicketReply = section(
   'if (path.startsWith("/api/customer/tickets/") && path.endsWith("/messages") && method === "POST")',
   "// CUSTOMER PASSWORD CHANGE"
