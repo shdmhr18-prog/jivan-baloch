@@ -1169,8 +1169,8 @@ const noCouponGroupInsert = checkout.slice(
   checkout.indexOf(': env.DB.prepare(`\n              INSERT INTO customer_order_groups'),
   checkout.indexOf('statements.push(groupInsert)')
 );
-assert.ok(noCouponGroupInsert.includes("WHERE EXISTS (SELECT 1 FROM customer_cart_items WHERE customer_id=?)"),
-  "A no-coupon checkout must create a group only while the authenticated customer's cart still has items; this prevents duplicate concurrent checkouts after the first transaction clears the cart");
+assert.ok(noCouponGroupInsert.includes("WHERE EXISTS (\n                SELECT 1 FROM customer_checkout_idempotency") && noCouponGroupInsert.includes("idempotency_key=? AND group_id=?"),
+  "A no-coupon checkout must create a group only when its customer-scoped idempotency reservation exists");
 assert.ok(checkout.includes("DELETE FROM customer_cart_items\n            WHERE customer_id=? AND EXISTS (SELECT 1 FROM customer_order_groups WHERE id=?)"),
   "Checkout must clear only the authenticated customer's cart and only after its own order group was created");
 
