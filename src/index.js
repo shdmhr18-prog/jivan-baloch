@@ -2478,6 +2478,13 @@ export default {
           if (!ticket) return json({ success: false, message: "Ticket not found" }, 404);
           if (ticket.status !== "open") return json({ success: false, message: "Ticket is closed" }, 409);
 
+          await ensureLoginTable(env);
+          const staffReplyRateKey = await loginLimitAccountKey(staff.id, "STAFF_TICKET_REPLY");
+          const staffReplyReservation = await reserveLoginAttempt(env, staffReplyRateKey, now(), 60);
+          if (!staffReplyReservation) {
+            return json({ success: false, message: "تعداد پاسخ‌های پشتیبانی شما زیاد است؛ ۱۵ دقیقه دیگر دوباره تلاش کنید" }, 429);
+          }
+
           const messageId = crypto.randomUUID();
           const timestamp = now();
           const replyDetail = JSON.stringify({ ticketId: id, messageId });
