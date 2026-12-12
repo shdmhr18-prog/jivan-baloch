@@ -353,7 +353,7 @@ async function loadOrders(){
  const tb=$("orderRows");try{
  const items=await loadPaged("orders",$("orderSearch").value.trim());tb.replaceChildren();
  $("orderEmpty").classList.toggle("hidden",items.length>0);
- for(const o of items){const tr=document.createElement("tr");tr.append(cell(o.id),cell(o.display_name||o.phone),cell(o.plan_title),cell(money(o.amount_minor)));const st=document.createElement("td");st.append(statusBadge(o.status));tr.append(st,cell(dateValue(o.created_at)));tb.append(tr)}
+ for(const o of items){const tr=document.createElement("tr");tr.append(cell(o.id),cell(o.display_name||o.phone),cell(o.plan_title),cell(Number.isSafeInteger(Number(o.amount_minor))?money(o.amount_minor):"—"));const st=document.createElement("td");st.append(statusBadge(o.status));tr.append(st,cell(dateValue(o.created_at)));tb.append(tr)}
  if(!items.length)rowEmpty(tb,"سفارشی پیدا نشد.",6);
  }catch(e){dashboardMessage(e.message,"error")}
 }
