@@ -693,7 +693,11 @@ for (const required of [
   "operatingProfitBeforeUnrecordedCosts",
   "knownTrafficCostMinor",
   "ordersWithoutCostRate",
-  "residualAfterRecordedExpensesAndKnownTrafficCost",
+  "recorded_traffic_expense_minor",
+  "non_traffic_expense_minor",
+  "recordedTrafficExpensesMinor",
+  "nonTrafficExpensesMinor",
+  "residualAfterNonTrafficExpensesAndKnownTrafficCost",
   "COUNT(DISTINCT o.id) AS orders_without_cost_rate",
   "known_traffic_cost_minor",
   "COALESCE(SUM(CASE WHEN cr.cost_per_gb_minor IS NOT NULL",
@@ -715,11 +719,13 @@ for (const required of [
   'id="financeTrafficCost"',
   'id="financeTrafficCoverage"',
   'id="financeAdjustedProfit"',
+  'id="financeTrafficRecorded"',
+  "برای جلوگیری از دوباره‌شماری",
   "نه سود حسابداری نهایی",
   "تأیید تسویه بانکی",
   "هزینه‌های سرور، کارمزد و سایر مخارج جدا هستند"
 ]) assert.ok(financeUi.includes(required), `Owner finance UI must disclose report limitations: missing ${required}`);
-for (const required of ["orders_without_cost_rate", "estimated_traffic_cost_minor", "knownTrafficCostMinor", "residualAfterRecordedExpensesAndKnownTrafficCost", '$("financeTrafficCost").textContent=toman(r.knownTrafficCostMinor)', '$("financeAdjustedProfit").textContent=toman(r.residualAfterRecordedExpensesAndKnownTrafficCost)', '$("financeFailed").textContent=toman(o.failed_amount)']) {
+for (const required of ["orders_without_cost_rate", "estimated_traffic_cost_minor", "knownTrafficCostMinor", "residualAfterNonTrafficExpensesAndKnownTrafficCost", '$("financeTrafficCost").textContent=toman(r.knownTrafficCostMinor)', ' $("financeTrafficRecorded").textContent=toman(r.recordedTrafficExpensesMinor)', '$("financeAdjustedProfit").textContent=toman(r.residualAfterNonTrafficExpensesAndKnownTrafficCost)', '$("financeFailed").textContent=toman(o.failed_amount)']) {
   assert.ok(ownerPage.includes(required), `Owner finance renderer must display cost coverage transparently: missing ${required}`);
 }
 console.log("PASS: finance reporting labels paid/pending/refund evidence, estimated traffic cost coverage, and settlement limitations");
