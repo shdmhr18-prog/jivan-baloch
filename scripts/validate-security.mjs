@@ -697,8 +697,6 @@ for (const required of [
   "non_traffic_expense_minor",
   "recordedTrafficExpensesMinor",
   "nonTrafficExpensesMinor",
-  "trafficCostForAdjustedMinor",
-  "trafficCostBasis",
   "COUNT(DISTINCT o.id) AS orders_without_cost_rate",
   "known_traffic_cost_minor",
   "COALESCE(SUM(CASE WHEN cr.cost_per_gb_minor IS NOT NULL",
