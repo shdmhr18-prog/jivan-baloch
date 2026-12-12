@@ -87,7 +87,7 @@ assert.ok(homepage.includes('class="skip-link" href="#mainContent"') &&
 assert.ok(homepage.includes('<nav id="mainNav" aria-label="ناوبری اصلی" aria-hidden="true">') &&
   homepage.includes('aria-controls="mainNav"') &&
   homepage.includes("nav.setAttribute('aria-hidden',String(!open))") &&
-  homepage.includes("nav.setAttribute('aria-hidden','true')"),
+  homepage.includes("$('#mainNav').setAttribute('aria-hidden','true')"),
   "Mobile navigation must expose its controlled region and keep aria-hidden synchronized with its open state");
 assert.ok(sharedCss.includes(".skip-link:focus") &&
   sharedCss.includes("#menuBtn{min-width:44px;min-height:44px"),
