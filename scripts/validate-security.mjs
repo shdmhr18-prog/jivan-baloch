@@ -1079,6 +1079,38 @@ assert.ok(staffPage.includes('JSON.stringify({currentPassword,newPassword,confir
   "Staff password form must send the exact fields required by the Worker endpoint");
 console.log("PASS: Manager/Admin password form matches its Worker endpoint; current session is preserved, other sessions are revoked, and changes are audited");
 
+const managerOverviewRoute = section(
+  'if (path === "/api/manager/overview" && method === "GET")',
+  '// Orders list'
+);
+for (const required of [
+  'const permissionKeys = ["orders.view","customers.view","subscriptions.view","tickets.view","staff.admins.manage","reports.view"]',
+  'staffHasPermission(env,staff.id,key,staff.role)',
+  'canSee["orders.view"] ? env.DB.prepare',
+  'canSee["customers.view"] ? env.DB.prepare',
+  'canSee["subscriptions.view"] ? env.DB.prepare',
+  'canSee["tickets.view"] ? env.DB.prepare',
+  'canSee["staff.admins.manage"] ? env.DB.prepare',
+  'canSee["reports.view"] ? env.DB.prepare',
+  'permissions: canSee',
+  'orders: orders || null',
+  'paidRevenue: revenue ? revenue.total : null'
+]) assert.ok(managerOverviewRoute.includes(required),
+  `Manager overview must query and expose each metric only with its matching permission: missing ${required}`);
+for (const required of [
+  'data-permission="orders.view"',
+  'data-permission="customers.view"',
+  'data-permission="subscriptions.view"',
+  'data-permission="tickets.view"',
+  'data-permission="reports.view"',
+  'data-permission="staff.admins.manage"',
+  '#view-overview .stat[data-permission]',
+  'if(d.orders)',
+  'if(d.paidRevenue!==null)'
+]) assert.ok(staffPage.includes(required),
+  `Staff dashboard overview metric must be hidden and rendered only when authorized: missing ${required}`);
+console.log("PASS: Manager overview hides and withholds every metric unless its matching Owner-granted permission is enabled");
+
 const managerErrorBoundary = section(
   '// MANAGER OPERATIONAL DASHBOARD',
   '// OWNER-ONLY ROUTES'
