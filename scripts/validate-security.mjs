@@ -7,6 +7,7 @@ const homepage = fs.readFileSync("index.html", "utf8");
 const ownerPage = fs.readFileSync("owner.html", "utf8");
 const staffPage = fs.readFileSync("staff.html", "utf8");
 const customerPage = fs.readFileSync("customer.html", "utf8");
+const sharedCss = fs.readFileSync("nex-ping-unified.css", "utf8");
 
 const pageParamsSource = source.match(/function pageParams\(url\) \{[\s\S]*?\n\}/)?.[0];
 assert.ok(pageParamsSource, "Worker pagination parser must be present");
@@ -1857,6 +1858,12 @@ assert.ok(homepage.includes('fetch("/api/health"') && homepage.includes('data.da
   "Public status must derive API and database state from the real health endpoint");
 console.log("PASS: public system-status panel reports real API/database reachability and does not misrepresent payment or VPN provisioning");
 
+// Shared mobile accessibility baseline: usable touch targets and readable form controls.
+assert.ok(sharedCss.includes("@media(max-width:700px)"), "Shared stylesheet must include mobile accessibility rules");
+assert.ok(sharedCss.includes("min-height:44px"), "Mobile interactive controls must meet 44px minimum touch height");
+assert.ok(sharedCss.includes("font-size:16px!important;min-height:44px"), "Mobile form fields must remain readable and avoid browser focus zoom");
+console.log("PASS: shared mobile touch targets and form-field sizing are enforced");
+ 
 // Search indexing must use the active canonical host and exclude preview Workers.
 assert.ok(!homepage.includes('<meta name="robots"'),
   "Homepage must not hardcode robots directives; the Worker selects preview noindex or public indexing by hostname");
