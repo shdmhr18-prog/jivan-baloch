@@ -256,6 +256,26 @@ assert.ok(source.includes('if(v==="online")return json({success:false,message:"�
   "Owner server updates must reject manual online status until provider verification");
 assert.ok(source.includes("// OWNER SERVER REGISTRY — inventory only; provider connectivity is not implied."),
   "Provider reference must remain inventory metadata, not proof of a live provider connection");
+const ownerServerUpdate = section(
+  'if(path.startsWith("/api/owner/servers/")&&method==="PATCH")',
+  '// OWNER'
+);
+for (const required of [
+  'if(v==="online")return json({success:false,message:"وضعیت آنلاین فقط پس از اتصال و تأیید واقعی پنل تأمین‌کننده فعال می‌شود"},409)',
+  'if(!["unconfigured","offline","maintenance"].includes(v))',
+  "Number.isSafeInteger(v)||v<0||v>10000000",
+  "regionMatchesPlan(plan.region_code, nextRegion)",
+  "!nextProtocols.includes(String(plan.protocol || \"\").toUpperCase())",
+  "SELECT COUNT(*) AS total FROM subscriptions WHERE server_id=? AND status='active'",
+  "activeCount > changes.capacity_limit",
+  "Re-check capacity inside the UPDATE itself",
+  "hasCapacityChange"
+]) assert.ok(ownerServerUpdate.includes(required),
+  `Owner server edits must reject unverified online status and preserve assigned-plan/active-subscription compatibility: missing ${required}`);
+assert.ok(ownerServerUpdate.includes("VPN_SERVER_UPDATED") &&
+  ownerServerUpdate.includes("INSERT INTO audit") &&
+  ownerServerUpdate.includes("INSERT INTO security_events"),
+  "Owner server edits must be dual-audited");
 assert.ok(!/INSERT\\s+INTO\\s+subscriptions/i.test(source) && !/INSERT\\s+INTO\\s+vpn_credentials/i.test(source),
   "No live subscription provisioning or WireGuard credential creation may be exposed before a provider adapter is integrated");
 
@@ -1080,6 +1100,21 @@ assert.ok(ownerPlanCreateAudit.includes("PLAN_CREATED") &&
   ownerPlanCreateAudit.includes('INSERT INTO audit') &&
   ownerPlanCreateAudit.includes('INSERT INTO security_events'),
   "Owner plan creation must be recorded in both audit ledgers");
+for (const required of [
+  "Number.isInteger(duration) && duration < 1 && duration > 3650",
+  "Number.isFinite(quotaGb) || quotaGb <= 0 || quotaGb > 100000",
+  "Number.isInteger(deviceLimit) || deviceLimit < 1 || deviceLimit > 100",
+  "Number.isSafeInteger(price) || price < 0 || price > 1000000000",
+  "Number.isSafeInteger(quotaBytes) || quotaBytes <= 0",
+  'const protocol = "WIREGUARD"',
+  'const title = "NEX PING PRO "',
+  "regionMatchesPlan(regionCode, assignedServer.region)",
+  "serverSupportsProtocol(assignedServer, protocol)"
+]) assert.ok(ownerPlanCreateAudit.includes(required),
+  `Owner plan creation must validate bounded duration, quota, device count, TOMAN price, generated identity and server compatibility: missing ${required}`);
+assert.ok(ownerPlanCreateAudit.includes("crypto.randomUUID()") &&
+  ownerPlanCreateAudit.includes("await env.DB.batch"),
+  "Owner plan creation must use a server-generated identity and atomic audited writes");
 
 const ownerPlanUpdateAudit = section(
   'if (path.startsWith("/api/owner/plans/") && method === "PATCH")',
