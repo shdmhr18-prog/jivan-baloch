@@ -3463,16 +3463,17 @@ export default {
           FROM orders o
           LEFT JOIN customers c ON c.id=o.customer_id
           LEFT JOIN plans p ON p.id=o.plan_id
-          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\')
+          WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\' OR p.title LIKE ? ESCAPE '\\')
             AND (?='' OR o.status=?)
           ORDER BY o.created_at DESC LIMIT ? OFFSET ?
-        `).bind(q,pattern,pattern,status,status,limit,offset).all();
+        `).bind(q,pattern,pattern,pattern,status,status,limit,offset).all();
         const count = await env.DB.prepare(`
           SELECT COUNT(*) AS total FROM orders o
           LEFT JOIN customers c ON c.id=o.customer_id
+          LEFT JOIN plans p ON p.id=o.plan_id
           WHERE (?='' OR c.email LIKE ? ESCAPE '\\' OR o.id LIKE ? ESCAPE '\\')
             AND (?='' OR o.status=?)
-        `).bind(q,pattern,pattern,status,status).first();
+        `).bind(q,pattern,pattern,pattern,status,status).first();
         return json({success:true,orders:result.results||[],total:count?.total||0,limit,offset});
       } catch(error) {
         console.error("Owner orders:",error);
