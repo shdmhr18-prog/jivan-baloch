@@ -1007,7 +1007,7 @@ for (const required of [
   'host.endsWith(".workers.dev")',
   'host.endsWith(".pages.dev")',
   'path === "/robots.txt"',
-  '"Disallow: /"',
+  "Disallow: /",
   '"Sitemap: " + url.origin + "/sitemap.xml"',
   'path === "/sitemap.xml"',
   "url.origin + '</loc>",
