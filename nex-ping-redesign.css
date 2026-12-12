@@ -72,3 +72,8 @@ body:before{background-image:linear-gradient(#6ab9ff0a 1px,transparent 1px),line
  :where(.panel,.card,.stat,.feature,.plan){border-radius:15px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Public homepage keyboard navigation and responsive menu controls. */
+.skip-link{position:absolute;top:8px;inset-inline-start:8px;z-index:1000;transform:translateY(-160%);padding:10px 16px;border-radius:10px;background:var(--np-cyan);color:#07111d;font-weight:900}
+.skip-link:focus{transform:translateY(0);outline:3px solid var(--np-cyan);outline-offset:3px}
+@media(max-width:820px){#menuBtn{min-width:44px;min-height:44px;border:1px solid var(--np-line);border-radius:10px}#mainNav a{min-height:44px;display:flex;align-items:center;padding:8px 10px}}
