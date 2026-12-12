@@ -2635,10 +2635,10 @@ export default {
             LEFT JOIN vpn_servers v ON v.id=s.server_id
             LEFT JOIN vpn_credentials vc ON vc.subscription_id=s.id
             ${where}
-            ORDER BY CASE s.status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,
+            ORDER BY CASE WHEN s.status='active' AND s.expires_at IS NOT NULL AND s.expires_at<=? THEN 2 WHEN s.status='active' THEN 0 WHEN s.status='pending' THEN 1 ELSE 2 END,
               s.expires_at ASC,s.created_at DESC
             LIMIT ? OFFSET ?
-          `).bind(timestamp, timestamp, ...params, limit, offset).all(),
+          `).bind(timestamp, timestamp, timestamp, ...params, limit, offset).all(),
           env.DB.prepare(`SELECT COUNT(*) AS total FROM subscriptions s
             JOIN customers c ON c.id=s.customer_id LEFT JOIN plans p ON p.id=s.plan_id ${where}`)
             .bind(...params).first(),
