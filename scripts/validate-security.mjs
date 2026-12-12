@@ -905,3 +905,15 @@ assert.ok(source.includes('if (path === "/api/customer/orders" && method === "GE
 assert.ok(source.includes('if (path === "/api/customer/subscriptions" && method === "GET")'));
 assert.ok(source.includes('if (path === "/api/customer/checkout" && method === "POST")'));
 console.log("PASS: customer cart, orders, subscriptions, tickets and checkout use the Worker API");
+
+const networkSection = homepage.slice(homepage.indexOf('<section class="network-section"'), homepage.indexOf('<section class="section" id="plans"'));
+assert.ok(networkSection.includes('id="systemOverall"'), "Public system status panel must show an overall state");
+assert.ok(networkSection.includes('id="apiStatus"') && networkSection.includes('id="dbStatus"'),
+  "Public system status panel must separate API and database state");
+assert.ok(networkSection.includes("پس از اتصال درگاه") && networkSection.includes("پس از اتصال API پنل فروشنده"),
+  "Payment and vendor provisioning must remain clearly marked as pending");
+assert.ok(networkSection.includes("وضعیت آنلاین سرور VPN") && networkSection.includes("کیفیت پینگ"),
+  "Public status panel must disclaim that it does not verify VPN-node health or ping quality");
+assert.ok(homepage.includes('fetch("/api/health"') && homepage.includes('data.database==="connected"'),
+  "Public status must derive API and database state from the real health endpoint");
+console.log("PASS: public system-status panel reports real API/database reachability and does not misrepresent payment or VPN provisioning");
