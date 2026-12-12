@@ -327,7 +327,7 @@ const managerSubscriptionRoute = section(
   "// Support ticket list"
 );
 assert.ok(customerSubscriptionRoute.includes("AS effective_status") &&
-  customerSubscriptionRoute.includes("bind(now(), now(), now(), customer.id)"),
+  customerSubscriptionRoute.includes("bind(now(), now(), now(), now(), customer.id)"),
   "Customer subscription view must derive expiry from current time and remain customer-scoped");
 assert.ok(managerSubscriptionRoute.includes("AS effective_status") &&
   managerSubscriptionRoute.includes("bind(now(), staff.id, limit, offset)"),
