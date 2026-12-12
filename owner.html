@@ -1219,16 +1219,16 @@ async function loadPlans(){
     ${plans.map(p=>`
      <tr>
       <td><input type="text" maxlength="100" id="title-${safe(p.id)}" value="${safe(p.title||"")}" aria-label="نام پلن"><textarea id="description-${safe(p.id)}" maxlength="500" aria-label="توضیحات پلن" placeholder="توضیحات">${safe(p.description||"")}</textarea><small>${safe(p.id)}</small></td>
-      <td><input type="number" min="1" max="3650" id="duration-${safe(p.id)}" value="${Number(p.duration_days||30)}"></td>
-      <td><input type="number" min="0.1" max="100000" step="0.1" id="quota-${safe(p.id)}" value="${(Number(p.quota_bytes||0)/1073741824).toFixed(2)}"></td>
-      <td><input type="number" min="1" max="100" id="devices-${safe(p.id)}" value="${Number(p.device_limit||1)}"></td>
+      <td><input type="number" min="1" max="3650" id="duration-${safe(p.id)}" aria-label="مدت پلن به روز" value="${Number(p.duration_days||30)}"></td>
+      <td><input type="number" min="0.1" max="100000" step="0.1" id="quota-${safe(p.id)}" aria-label="حجم پلن به گیگابایت" value="${(Number(p.quota_bytes||0)/1073741824).toFixed(2)}"></td>
+      <td><input type="number" min="1" max="100" id="devices-${safe(p.id)}" aria-label="محدودیت دستگاه همزمان پلن" value="${Number(p.device_limit||1)}"></td>
       <td><span class="tag">WireGuard</span></td>
-      <td><select id="region-${safe(p.id)}">${[["GLOBAL","جهانی"],["TURKEY","ترکیه"],["GERMANY","آلمان"],["FRANCE","فرانسه"],["NETHERLANDS","هلند"],["FINLAND","فنلاند"]].map(([v,n])=>'<option value="'+v+'" '+((p.region_code||"GLOBAL")===v?"selected":"")+'>'+n+'</option>').join("")}</select></td>
-      <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" value="${Number(p.price_minor||0)}"></td>
-      <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
-      <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
-      <td><input type="datetime-local" id="pricestart-${safe(p.id)}" value="${p.price_starts_at?localDateTime(p.price_starts_at):""}"></td>
-      <td><input type="datetime-local" id="priceend-${safe(p.id)}" value="${p.price_ends_at?localDateTime(p.price_ends_at):""}"></td>
+      <td><select id="region-${safe(p.id)}" aria-label="منطقه سرور پلن">${[["GLOBAL","جهانی"],["TURKEY","ترکیه"],["GERMANY","آلمان"],["FRANCE","فرانسه"],["NETHERLANDS","هلند"],["FINLAND","فنلاند"]].map(([v,n])=>'<option value="'+v+'" '+((p.region_code||"GLOBAL")===v?"selected":"")+'>'+n+'</option>').join("")}</select></td>
+      <td><input type="number" min="0" max="1000000000" step="1000" id="price-${safe(p.id)}" aria-label="قیمت اصلی پلن به تومان" value="${Number(p.price_minor||0)}"></td>
+      <td><input type="number" min="0" max="1000000000" step="1000" id="special-${safe(p.id)}" aria-label="قیمت ویژه پلن به تومان" value="${p.special_price_minor==null?"":Number(p.special_price_minor)}" placeholder="بدون قیمت ویژه"></td>
+      <td><input type="number" min="0" max="90" step="1" id="autopercent-${safe(p.id)}" aria-label="درصد تخفیف خودکار پلن" value="${p.auto_discount_percent==null?"":Number(p.auto_discount_percent)}" placeholder="۰ تا ۹۰"></td>
+      <td><input type="datetime-local" id="pricestart-${safe(p.id)}" aria-label="زمان شروع قیمت ویژه پلن" value="${p.price_starts_at?localDateTime(p.price_starts_at):""}"></td>
+      <td><input type="datetime-local" id="priceend-${safe(p.id)}" aria-label="زمان پایان قیمت ویژه پلن" value="${p.price_ends_at?localDateTime(p.price_ends_at):""}"></td>
       <td>${Number(p.is_active)===1?'<span class="pill">فعال</span>':'<span class="pill off">غیرفعال</span>'}</td>
       <td>
        <div class="actions">
