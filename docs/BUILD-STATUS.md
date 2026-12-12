@@ -137,3 +137,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added regression cases for a conventional address, malformed input, the exact 254-character boundary, and a 255-character rejection.
 - Worker commit: `daded3184fd3e42310ce26b8ee07f7e9ec44adfe`; test commits: `2bc2fc65623bd502e2283d778588e0c9bceb8e7f` and boundary correction `88e1e6aa048b0cb4ad9f757e0d2f01b1ae6a3d12`.
 - GitHub Actions validation run **668** (`49029003805`) completed successfully. This is source-level CI validation only; no Cloudflare deployment or live account test was performed.
+
+
+## Login throttle storage retention
+
+- The shared login-throttle table is pruned during authentication-table maintenance: keys inactive for more than 24 hours are deleted. This is safely beyond the 15-minute throttle window and prevents stale IP/account hashes from accumulating indefinitely in D1.
+- Active/recent throttle keys remain intact; the existing account/IP limits and atomic 15-minute reservation logic are unchanged.
+- Worker commit: `bec9a4de0198f94c42194cdef0eddbdbdc12716c`; regression test commit: `3e7cddfc702623c3cb9f3d70a1f2b7151cb00f8d`.
+- GitHub Actions validation run **670** (`49029170583`) passed. This is source-level CI validation only; it does not confirm live Cloudflare D1 behavior or deployment.
