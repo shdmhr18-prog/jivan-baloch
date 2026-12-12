@@ -168,7 +168,42 @@ ORDER BY name;
 
 Expected: exactly two rows. If a future retention or repair workflow needs to remove these records, design and review a separate controlled policy before changing this guard.
 
-## 8. Record and verify
+## 8. Apply migration 0013
+
+Before applying, run this preflight query in staging D1. It must return **zero rows**:
+
+```sql
+SELECT id, status, paid_at
+FROM orders
+WHERE (status IN ('paid','refunded') AND paid_at IS NULL)
+   OR (status IN ('pending','cancelled','failed') AND paid_at IS NOT NULL);
+```
+
+If rows are returned, stop and review each order's payment history. Do not rewrite financial records merely to satisfy the migration.
+
+After confirming zero rows, apply `migrations/0013_order_payment_state_integrity.sql` in staging D1 only. It adds four database guards:
+- Payment/refund statuses require a non-null settlement timestamp; pending/cancelled/failed statuses require it to be null.
+- Only pending → paid/cancelled/failed and paid → refunded transitions are allowed.
+- Once set, `paid_at` cannot be changed or cleared.
+
+Verify exactly four triggers exist:
+
+```sql
+SELECT name
+FROM sqlite_master
+WHERE type='trigger'
+  AND name IN (
+    'orders_payment_state_insert',
+    'orders_payment_state_update',
+    'orders_status_transition_guard',
+    'orders_paid_at_immutable'
+  )
+ORDER BY name;
+```
+
+Expected: exactly four rows. This migration does not create a payment gateway or mark any order as paid; a future verified gateway webhook must perform the permitted pending → paid transition with its trusted settlement timestamp.
+
+## 9. Record and verify
 
 - Record the staging database name/UUID, date, operator, and which migrations were confirmed.
 - Re-run both 0009 preflight queries; they should still return zero rows. Confirm the five 0010, four 0011, and two 0012 triggers are present.
