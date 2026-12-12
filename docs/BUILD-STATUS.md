@@ -99,6 +99,13 @@ For payment, choose the gateway and obtain its official callback/signature docum
 The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but that workflow only runs checks; it does not deploy Cloudflare Workers. The isolated Cloudflare Worker must be configured to build from this branch with deploy command `npx wrangler deploy --config wrangler.staging.toml`. A new push to this branch is required to trigger a fresh Git-integrated build after changing the branch setting. This documentation-only commit is intended to trigger that staging build; it does not change application code, database schema, or Production.
 
 
+## Latest Owner server capacity concurrency guard
+
+- Owner server capacity changes are checked against the current active-subscription count before update and re-checked inside the SQL `UPDATE` predicate. This prevents a concurrent subscription activation from making a previously accepted lower capacity stale before the write.
+- If the atomic predicate no longer holds, the API returns HTTP 409 with a capacity-conflict message instead of reporting a missing server.
+- Worker commit: `702db317403c12a114bd08067565157934045b51`; validation run 656 passed. Regression assertion commit: `6e527d1868fa655b641d7232065fff970392881a`; validation run 657 passed.
+- These are repository syntax/static regression checks only. They do not test concurrent requests against live Cloudflare D1 and do not deploy the Worker.
+
 ## Latest grouped-order snapshot protection
 
 - Added forward-only migration `0011_grouped_order_snapshot_immutability.sql` on `nex-ping-reimagined`. It blocks updates/deletes to grouped-order line snapshots and blocks edits to immutable order/group financial identity fields; order/group lifecycle status and order paid timestamp remain mutable.
