@@ -82,6 +82,8 @@ for (const [name, html] of Object.entries({index:homepage, owner:ownerPage, staf
 }
 console.log("PASS: public, Owner, staff and customer pages have unique static IDs and valid in-page links");
 
+assert.ok(homepage.includes('href="/nex-ping-redesign.css?v=6"'),
+  "Public homepage must bust the cached stylesheet after accessibility changes");
 assert.ok(homepage.includes('class="skip-link" href="#mainContent"') &&
   homepage.includes('<main id="mainContent" tabindex="-1">'),
   "Public homepage must provide a keyboard skip link to the main content");
