@@ -295,3 +295,5 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - This is source-level and CI verification only; no live Cloudflare D1 or browser runtime test is claimed.
 
 - Customer registration now also emits a typed CUSTOMER_REGISTERED security event in the same atomic batch as account, session, and welcome-credit creation; regression coverage checks this transaction boundary.
+
+- Customer checkout now writes CUSTOMER_ORDER_CREATED to both the audit ledger and typed security_events stream in the same D1 batch as the pending order group, child orders, snapshots, idempotency record, coupon reservation, and cart-row cleanup. Both events are conditional on the authenticated customer's pending group existing. Regression checks preserve the pending-only, payment-not-configured boundary.
