@@ -102,3 +102,8 @@ The `nex-ping-reimagined` branch has a GitHub Actions validation workflow, but t
 - Added forward-only migration `0011_grouped_order_snapshot_immutability.sql` on `nex-ping-reimagined`. It blocks updates/deletes to grouped-order line snapshots and blocks edits to immutable order/group financial identity fields; order/group lifecycle status and order paid timestamp remain mutable.
 - The Worker was checked for existing updates/deletes to grouped-order line items and for edits to immutable order financial fields; no such application workflow was found at the inspected branch head.
 - Migration 0011 has **not** been applied to Cloudflare D1. Apply only on isolated staging after confirming 0008–0010, following `docs/STAGING-MIGRATION-0008-0010.md`. Production remains untouched.
+
+
+## Password hashing compatibility note
+
+The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a compatibility-sensitive setting: `verifyPassword` currently accepts only hashes encoded with the active iteration count. Do not raise the constant alone, because existing accounts would be unable to log in. A future hardening change must accept the existing format, rehash only after successful authentication, and be evaluated against Cloudflare Worker CPU limits before rollout. No password hashes or accounts were modified by this audit.
