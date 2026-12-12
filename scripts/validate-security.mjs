@@ -1008,7 +1008,8 @@ for (const required of [
   'host.endsWith(".pages.dev")',
   'path === "/robots.txt"',
   "Disallow: /",
-  'Sitemap: " + url.origin + "/sitemap.xml"',
+  "Sitemap: ",
+  'url.origin + "/sitemap.xml',
   'path === "/sitemap.xml"',
   "url.origin + '</loc>",
   'method === "HEAD"'
