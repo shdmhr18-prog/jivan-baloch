@@ -1199,6 +1199,18 @@ for (const required of [
   "sameOrigin(request)",
   "support_messages WHERE ticket_id=?"
 ]) assert.ok(ownerTicketRoutes.includes(required), `Owner support command-center safeguard missing: ${required}`);
+const ownerAssignmentStart = source.indexOf('// OWNER CUSTOMER ASSIGNMENT:');
+const ownerAssignmentEnd = source.indexOf('if (path.startsWith("/api/owner/assignments/")', ownerAssignmentStart);
+const ownerAssignmentRoute = source.slice(ownerAssignmentStart, ownerAssignmentEnd + 5000);
+for (const required of [
+  "INSERT INTO staff_customer_assignments",
+  "role='MANAGER' AND status='active'",
+  "role='ADMIN' AND status='active' AND manager_id=?",
+  "WHERE changes()=1",
+  "CUSTOMER_ASSIGNED",
+  "results?.[0]?.meta?.changes"
+]) assert.ok(ownerAssignmentRoute.includes(required), `Owner customer assignment must atomically revalidate the active Manager/Admin hierarchy and audit only successful writes: missing ${required}`);
+console.log("PASS: Owner customer assignment revalidates Manager/Admin status and hierarchy inside the database write");
 for (const required of [
   "staff_customer_assignments",
   "TICKET_REPLY",
