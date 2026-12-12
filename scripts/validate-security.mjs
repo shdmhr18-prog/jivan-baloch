@@ -485,6 +485,56 @@ for (const required of ["orders_without_cost_rate", "estimated_traffic_cost_mino
 }
 console.log("PASS: finance reporting labels paid/pending/refund evidence, estimated traffic cost coverage, and settlement limitations");
 
+// Owner discount-management regression contracts.
+const ownerDiscountGet = section(
+  'if (path === "/api/owner/discounts" && method === "GET")',
+  'if (path === "/api/owner/discounts" && method === "POST")'
+);
+for (const required of [
+  "FROM discount_codes d",
+  "LIMIT 200",
+  "discount_plan_rules",
+  "discount_customer_rules",
+  "redemption_rows",
+  "total_discount_minor"
+]) assert.ok(ownerDiscountGet.includes(required), `Owner discount reporting missing: ${required}`);
+
+const ownerDiscountCreate = section(
+  'if (path === "/api/owner/discounts" && method === "POST")',
+  'if (path.startsWith("/api/owner/discounts/") && method === "PATCH")'
+);
+for (const required of [
+  "sameOrigin(request)",
+  "/^[A-Z0-9_-]{3,32}$/",
+  '["percent", "fixed"]',
+  "Number.isSafeInteger(discountValue)",
+  "discountValue > 100",
+  "expiresAt <= startsAt",
+  "discount_plan_rules",
+  "discount_customer_rules",
+  "await env.DB.batch(statements)",
+  '"DISCOUNT_CREATED"'
+]) assert.ok(ownerDiscountCreate.includes(required), `Owner discount creation validation/audit missing: ${required}`);
+
+const ownerDiscountToggle = section(
+  'if (path.startsWith("/api/owner/discounts/") && method === "PATCH")',
+  "// OWNER FINANCIAL REPORT"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "discountId.includes(\"/\")",
+  "[0, 1, true, false]",
+  "UPDATE discount_codes SET is_active=?",
+  '"DISCOUNT_STATUS_CHANGED"',
+  "await env.DB.batch"
+]) assert.ok(ownerDiscountToggle.includes(required), `Owner discount activation/deactivation contract missing: ${required}`);
+
+const ownerGate = source.indexOf('const isOwnerRoute = path.startsWith("/api/owner/")');
+assert.ok(ownerGate >= 0 && ownerGate < source.indexOf('if (path === "/api/owner/discounts"'),
+  "All discount management endpoints must remain behind the shared Owner session gate");
+console.log("PASS: Owner discount listing, eligibility rules, validation, audit, activation and Owner-only authorization");
+
+
 const ownerLedgers = section(
   "// OWNER COST-RATE HISTORY",
   "// OWNER SUPPORT TICKET COMMAND CENTER"
