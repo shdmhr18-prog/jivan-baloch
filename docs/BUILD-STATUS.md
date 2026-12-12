@@ -263,3 +263,12 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - The public plan list now exposes a polite live region and updates `aria-busy` during fetch, successful render, and failure, so assistive technology receives the correct loading state.
 - CI run **49033521436** passed after adding the bounded-body regression test and correcting its source matcher. Worker/Owner syntax, authorization/security assertions, disposable SQLite migration fixtures, and all inline page scripts passed.
 - The source checks still do not substitute for live Cloudflare, visual browser, or real VPN provider acceptance tests.
+
+## Repository secret hygiene and homepage metadata — December 2026
+
+- Added a root `.gitignore` for local Cloudflare `.dev.vars`, local `.env*` files, Wrangler state, dependencies, build output, coverage, and logs; safe example templates remain eligible for version control.
+- Added a regression assertion so future changes cannot silently remove the local-secret ignore rules.
+- Reviewed the current tracked tree for environment/secret/key file names; none were present at this branch head. This filename scan is not a full secret-scanning service and does not prove the absence of secrets in arbitrary source text or Git history.
+- The public homepage now includes Persian search description metadata, a dark browser theme color, and Open Graph title/description metadata for link previews.
+- GitHub Actions run **49033714821** passed after correcting the regression test's newline handling. Worker/Owner syntax, authorization/security assertions, disposable SQLite migrations 0008–0012, and inline scripts across all site pages passed.
+- No credentials were added to the repository; Cloudflare secrets and Production resources remain unchanged.
