@@ -108,6 +108,8 @@ assert.ok(homepage.includes('id="planGrid" aria-live="polite" aria-busy="false"'
   homepage.includes("grid.setAttribute('aria-busy','true')") &&
   homepage.includes("grid.setAttribute('aria-busy','false')"),
   "Public plan loading and updates must be announced to assistive technology with an accurate busy state");
+assert.ok(homepage.includes('name="description"') && homepage.includes('name="theme-color" content="#05080d"') && homepage.includes('property="og:title"') && homepage.includes('property="og:description"'),
+  "Public homepage must expose descriptive search metadata, dark browser theme color, and social preview metadata");
 assert.ok(homepage.includes('href="/nex-ping-redesign.css?v=6"'),
   "Public homepage must bust the cached stylesheet after accessibility changes");
 assert.ok(homepage.includes('class="skip-link" href="#mainContent"') &&
