@@ -311,7 +311,7 @@ async function loadPaged(kind,query=""){
  if(kind==="tickets"&&$("ticketStatus").value)p.set("status",$("ticketStatus").value);
  const d=await api("/api/manager/"+kind+"?"+p.toString());
  const items=d[kind]||[],total=d.pagination?.total||0,max=Math.max(1,Math.ceil(total/pageSizes[kind]));
- const prefix=kind==="subscriptions"?"subscription":kind;
+ const prefix={orders:"order",customers:"customer",subscriptions:"subscription",tickets:"ticket"}[kind];
  $(prefix+"Prev").disabled=pages[kind]<=1;$(prefix+"Next").disabled=pages[kind]>=max;
  $(prefix+"Page").textContent="صفحه "+fa(pages[kind])+" از "+fa(max)+" · "+fa(total)+" مورد";
  return items;
@@ -431,7 +431,7 @@ $("ticketSearchButton").addEventListener("click",()=>{pages.tickets=1;loadTicket
 $("orderStatus").addEventListener("change",()=>{pages.orders=1;loadOrders()});
 $("ticketStatus").addEventListener("change",()=>{pages.tickets=1;loadTickets()});
 for(const kind of ["orders","customers","subscriptions","tickets"]){
- const prefix=kind==="subscriptions"?"subscription":kind;
+ const prefix={orders:"order",customers:"customer",subscriptions:"subscription",tickets:"ticket"}[kind];
  $(prefix+"Prev").addEventListener("click",()=>{if(pages[kind]>1){pages[kind]--;loadKind(kind)}});
  $(prefix+"Next").addEventListener("click",()=>{pages[kind]++;loadKind(kind)});
 }
