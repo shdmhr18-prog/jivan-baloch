@@ -2566,7 +2566,8 @@ export default {
           if (!id || id.includes("/")) return json({ success: false, message: "Invalid ticket ID" }, 400);
 
           const ticket = await env.DB.prepare(`
-            SELECT t.*, c.phone, c.display_name
+            SELECT t.id, t.customer_id, t.subject, t.category, t.status,
+              t.created_at, t.updated_at, c.phone, c.display_name
             FROM support_tickets t
             LEFT JOIN customers c ON c.id=t.customer_id
             WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments a WHERE a.customer_id=t.customer_id AND ${assignmentPredicate})
