@@ -24,6 +24,7 @@ let plans = [
 ];
 let homepagePlanReads = 0;
 const browserErrors = [];
+let siteSettings = {};
 let browser;
 
 try {
@@ -32,7 +33,7 @@ try {
   browser = await chromium.launch({ headless:true });
   const context = await browser.newContext({ viewport:{ width:390, height:844 }, deviceScaleFactor:1 });
   const page = await context.newPage();
-  page.on("pageerror", error => browserErrors.push(error.message));
+  page.on("pageerror", error => browserErrors.push({ page:"homepage", message:error.message }));
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url());
     const p = url.pathname;
@@ -41,7 +42,7 @@ try {
       return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, plans }) });
     }
     if (p === "/api/health") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, database:"connected" }) });
-    if (p === "/api/site-settings") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, settings:{} }) });
+    if (p === "/api/site-settings") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, settings:siteSettings }) });
     if (p === "/api/customer/me") return route.fulfill({ status:401, contentType:"application/json", body:JSON.stringify({ success:false }) });
     if (p === "/api/owner/me") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, owner:{ id:"test-owner" } }) });
     if (p === "/api/staff/me") return route.fulfill({ status:401, contentType:"application/json", body:JSON.stringify({ success:false }) });
@@ -57,7 +58,7 @@ try {
   console.log("PASS: public catalog renders and blocks purchase for unavailable plans");
 
   const owner = await context.newPage();
-  owner.on("pageerror", error => browserErrors.push(error.message));
+  owner.on("pageerror", error => browserErrors.push({ page:"owner-integration", message:error.message }));
   await owner.goto(`http://127.0.0.1:${address.port}/owner.html`, { waitUntil:"domcontentloaded" });
   await owner.evaluate(() => {
     if (typeof notifyPublicSiteChange !== "function") throw new Error("Owner catalog notifier is unavailable");
@@ -69,13 +70,18 @@ try {
   assert.ok(homepagePlanReads > readsBefore, "Owner catalog notification reloads public plan data");
   console.log("PASS: Owner catalog update notification refreshes the public homepage");
 
+  siteSettings = { hero_title:"Owner Updated Hero Smoke" };
+  await owner.evaluate(() => notifyPublicSiteChange("settings"));
+  await page.locator("#heroTitle").getByText("Owner Updated Hero Smoke").waitFor({ timeout:5000 });
+  console.log("PASS: Owner site-settings notification refreshes public homepage content");
+
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   assert.equal(mobileOverflow, false, "homepage must not overflow horizontally at a 390px mobile viewport");
   console.log("PASS: public homepage fits a 390px mobile viewport without horizontal overflow");
 
   for (const file of ["access.html", "customer.html", "staff.html", "owner.html"]) {
     const smoke = await context.newPage();
-    smoke.on("pageerror", error => browserErrors.push(error.message));
+    smoke.on("pageerror", error => browserErrors.push({ page:file, message:error.message }));
     const response = await smoke.goto(`http://127.0.0.1:${address.port}/${file}`, { waitUntil:"domcontentloaded" });
     assert.ok(response && response.ok(), `${file} must load successfully`);
     const direction = await smoke.locator("html").getAttribute("dir");
@@ -84,7 +90,7 @@ try {
     console.log(`PASS: ${file} loads with RTL document direction`);
   }
 
-  assert.deepEqual(browserErrors, [], "browser pages must not emit uncaught JavaScript errors");
+  assert.deepEqual(browserErrors, [], "browser pages must not emit uncaught JavaScript errors; inspect page/message entries above");
   console.log("PASS: no uncaught browser JavaScript errors on smoke-tested pages");
 } finally {
   if (browser) await browser.close();
