@@ -393,3 +393,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added source-level regression assertions for both response headers.
 - GitHub Actions code validation passed for the implementation; test commit validation is pending at the time of this documentation update.
 - This is source-level validation only; it does not represent a live Worker, browser, or Cloudflare runtime test.
+
+
+### Owner support ticket data minimization
+- Owner ticket detail no longer selects every support-ticket column; it returns only ticket ID, customer ID, subject, category, status, timestamps, and the customer email/display name needed by the console.
+- Owner ticket list and conversation detail responses now set `Cache-Control: no-store`.
+- Added source-level regression checks for the explicit projection and both no-store responses.
+- No live Worker, browser, or Cloudflare runtime test is implied by these checks.
