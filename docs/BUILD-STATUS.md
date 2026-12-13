@@ -369,3 +369,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added an explicit read-only assertion for the Owner subscription inventory API and prohibited subscription/credential mutations in that route.
 - GitHub Actions run 49043078101 passed all eight validation stages, including authorization/security assertions, disposable SQLite migration fixtures, and page-script syntax checks.
 - These are source-level and disposable-fixture checks, not browser or live Cloudflare tests. No provider integration, subscription issuance, credential creation, D1 deployment, Production change, or `main` merge occurred.
+
+
+## 2026-12-13 — Staff ticket detail data minimization
+- Manager/Admin ticket detail now selects only ticket identifiers, customer identifier, subject, category, status, timestamps, and the customer contact/display fields required by the support console. It no longer selects every ticket column.
+- Added a regression guard that rejects reintroduction of `SELECT t.*` in the manager ticket detail route and checks the explicit projection.
+- Code commit: `0861641fedf44aaf8d855428ba223c47c5d6905d`; CI run 852 succeeded.
+- Regression-test commit: `e29a47a4357ec8c5cb3563dded5a3fad54f4de5c`; CI run 853 succeeded.
+- This is source-level validation only; it does not replace Cloudflare runtime, D1 migration, or browser testing. No Production deployment or database migration was performed.
