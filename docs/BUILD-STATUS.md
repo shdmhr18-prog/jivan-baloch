@@ -385,3 +385,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Added regression coverage for valid pagination, fractional values, Infinity/NaN, negative values, and upper-bound clamping.
 - GitHub Actions validation run 49046065771 completed successfully for commit 42b405bc0247672ab6ce081534669c14c89da592.
 - This is source-level validation only. It does not represent a live Cloudflare Worker request, D1 runtime test, browser test, deployment, or migration application. Production and main remain untouched.
+
+
+### Staff support response caching protection
+- Manager/Admin ticket list responses contain assigned-customer contact fields; ticket detail responses contain support conversation content.
+- Both routes now return `Cache-Control: no-store` to prevent browser and intermediary caching of staff support data.
+- Added source-level regression assertions for both response headers.
+- GitHub Actions code validation passed for the implementation; test commit validation is pending at the time of this documentation update.
+- This is source-level validation only; it does not represent a live Worker, browser, or Cloudflare runtime test.
