@@ -2568,7 +2568,7 @@ export default {
             success: true,
             tickets: result.results || [],
             pagination: { page, limit, total: count?.total || 0 }
-          });
+          }, 200, { "Cache-Control": "no-store" });
         }
 
         // Ticket detail
@@ -2618,7 +2618,8 @@ export default {
           `).bind(id,staff.id).first();
           if (!stillAssigned) return json({ success: false, message: "Ticket not found" }, 404);
 
-          return json({ success: true, ticket, messages: messages.results || [] });
+          return json({ success: true, ticket, messages: messages.results || [] },
+            200, { "Cache-Control": "no-store" });
         }
 
         // Manager replies to ticket
