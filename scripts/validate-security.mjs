@@ -1515,6 +1515,26 @@ const ownerCustomerDirectory = section(
   '// OWNER CUSTOMER DETAIL'
 );
 assert.ok(ownerCustomerDirectory.includes("o.status='paid' AND o.paid_at IS NOT NULL"), "Customer lifetime paid totals must exclude paid records without a payment timestamp");
+const ownerDirectoryParamsSource = source.match(/function ownerCustomerDirectoryParams\(url\) \{[\s\S]*?\n\}/)?.[0];
+assert.ok(ownerDirectoryParamsSource, "Owner customer directory must use a dedicated bounded pagination parser");
+const parseOwnerDirectoryParams = vm.runInNewContext("(" + ownerDirectoryParamsSource + ")", {
+  Number, Math
+});
+const ownerDirectoryParams = query => parseOwnerDirectoryParams({
+  searchParams: new URLSearchParams(query)
+});
+assert.deepEqual({...ownerDirectoryParams("limit=25&offset=50")}, {limit:25,offset:50},
+  "Owner customer directory must preserve valid integer pagination");
+assert.deepEqual({...ownerDirectoryParams("limit=2.5&offset=1.5")}, {limit:50,offset:0},
+  "Fractional owner directory pagination must fall back safely");
+assert.deepEqual({...ownerDirectoryParams("limit=Infinity&offset=NaN")}, {limit:50,offset:0},
+  "Non-finite owner directory pagination must not reach D1");
+assert.deepEqual({...ownerDirectoryParams("limit=1000&offset=9999999")}, {limit:100,offset:500000},
+  "Owner directory pagination must enforce its documented upper bounds");
+assert.deepEqual({...ownerDirectoryParams("limit=-2&offset=-1")}, {limit:1,offset:0},
+  "Negative owner directory pagination must be clamped safely");
+console.log("PASS: Owner customer directory rejects fractional/unsafe pagination and caps integer LIMIT/OFFSET before D1");
+
 console.log("PASS: Owner order filters reject invalid status/pagination; customer paid totals require a recorded payment timestamp");
 
 
