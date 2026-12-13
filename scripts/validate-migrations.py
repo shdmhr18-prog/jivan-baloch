@@ -69,6 +69,9 @@ must_reject(
     "INSERT INTO vpn_servers(id,label,region,status,capacity_limit,created_at,updated_at,supported_protocols) VALUES ('s-v2','Legacy','GLOBAL','unconfigured',0,100,100,'V2RAY')",
 )
 
+must_allow("baseline schema accepts two isolated customer fixtures",
+           "INSERT INTO customers(id,email,created_at,updated_at) VALUES ('c1','c1@example.test',1,1),('c2','c2@example.test',1,1)")
+
 must_allow(
     "migration 0006 accepts a valid TOMAN wallet transaction",
     """INSERT INTO wallet_transactions
@@ -91,8 +94,6 @@ must_reject(
 )
 
 # Build linked customer/order fixtures after the complete base schema exists.
-must_allow("baseline schema accepts two isolated customer fixtures",
-           "INSERT INTO customers(id,email,created_at,updated_at) VALUES ('c1','c1@example.test',1,1),('c2','c2@example.test',1,1)")
 must_allow(
     "baseline schema accepts a pending order and its immutable grouped-order snapshot",
     "INSERT INTO orders(id,customer_id,plan_id,amount_minor,currency,created_at,status,paid_at) VALUES ('o1','c1','p1',1000,'TOMAN',100,'pending',NULL)",
