@@ -211,6 +211,15 @@ assert.ok(homepage.includes("function escapeHTML(value)") &&
   "Public plan cards must HTML-escape API-supplied plan titles and quota labels");
 assert.ok(homepage.includes("encodeURIComponent(String(id))"),
   "Public plan links must URL-encode API-supplied plan identifiers");
+
+assert.ok(homepage.includes("const available=p.is_available===true||Number(p.is_available)===1") &&
+  homepage.includes('aria-disabled="true">به‌زودی · سرور در دسترس نیست</span>') &&
+  homepage.includes('${action}'),
+  "Public plans must fail closed: unavailable or unverified server plans show a non-clickable coming-soon state");
+assert.ok(homepage.includes("plan-unavailable") && homepage.includes("p.is_available"),
+  "Public plan cards must visibly distinguish plans without a compatible online VPN server");
+console.log("PASS: public purchase links are shown only for plans with an explicit compatible online server flag");
+
 console.log("PASS: Owner, staff, customer, and public plan views safely render untrusted API values without HTML injection");
 
 const ownerServers = fs.readFileSync("owner-servers.js", "utf8");
