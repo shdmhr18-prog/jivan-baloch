@@ -1897,6 +1897,16 @@ assert.ok(managerTicketDetailWithMessages.includes('FROM support_messages') &&
   managerTicketDetailWithMessages.includes('const stillAssigned') &&
   managerTicketDetailWithMessages.includes('if (!stillAssigned)'),
   "Manager ticket detail must re-check live assignment for conversation messages and before returning the response");
+
+assert.ok(managerTicketDetail.includes('"Cache-Control": "no-store"'),
+  "Manager ticket detail containing customer contact data and support messages must not be cached");
+const managerTicketList = section(
+  'if (path === "/api/manager/tickets" && method === "GET")',
+  '// Ticket detail'
+);
+assert.ok(managerTicketList.includes('"Cache-Control": "no-store"'),
+  "Manager ticket list containing customer contact data must not be cached");
+
 const managerTicketReply = section(
   '// Manager replies to ticket',
   '// Close or reopen ticket'
