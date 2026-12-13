@@ -86,8 +86,13 @@ try {
     assert.ok(response && response.ok(), `${file} must load successfully`);
     const direction = await smoke.locator("html").getAttribute("dir");
     assert.equal(direction, "rtl", `${file} must declare RTL layout`);
+    const mobileOverflow = await smoke.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(mobileOverflow, false, `${file} must not overflow horizontally at a 390px mobile viewport`);
+    await smoke.setViewportSize({ width:1365, height:900 });
+    const desktopOverflow = await smoke.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(desktopOverflow, false, `${file} must not overflow horizontally at a desktop viewport`);
     await smoke.close();
-    console.log(`PASS: ${file} loads with RTL document direction`);
+    console.log(`PASS: ${file} loads RTL without horizontal overflow on mobile or desktop`);
   }
 
   assert.deepEqual(browserErrors, [], "browser pages must not emit uncaught JavaScript errors; inspect page/message entries above");
