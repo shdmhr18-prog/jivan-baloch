@@ -19,7 +19,7 @@ GitHub Actions runs the following checks on pushes to this branch:
 - Source-level authorization/session and security regression assertions.
 - The complete SQL migration chain 0001–0013 against a disposable in-memory SQLite database, including WireGuard capability restrictions, wallet append-only constraints, grouped-order/idempotency integrity and payment-state transitions.
 - Static inline-script syntax validation for the five site pages.
-- Playwright/Chromium browser smoke tests at a 390px mobile viewport, including public catalog availability states, RTL page loading, uncaught browser errors, and Owner-to-public catalog refresh via the actual BroadcastChannel notifier.
+- Playwright/Chromium browser smoke tests at mobile (390px) and desktop (1365px) widths, including public catalog availability states, healthy/failed/recovered health-panel states, RTL loading and horizontal-overflow checks on all portal pages, uncaught browser errors, and Owner-to-public catalog plus site-settings refresh via the actual BroadcastChannel notifier.
 
 These automated checks do not substitute for the live staging tests below. They do not execute the Worker inside Cloudflare, connect to staging D1, validate real cookies or secrets, or contact a VPN/payment provider.
 
