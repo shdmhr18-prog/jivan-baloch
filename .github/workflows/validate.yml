@@ -37,6 +37,14 @@ jobs:
       - name: Execute grouped-order migrations against disposable SQLite fixtures
         run: python3 scripts/validate-migrations.py
 
+      - name: Install Playwright browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run public and Owner browser integration smoke tests
+        run: node scripts/validate-browser.mjs
+
       - name: Validate inline scripts in all site pages
         run: |
           node <<'NODE'
