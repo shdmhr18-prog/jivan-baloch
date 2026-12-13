@@ -3408,7 +3408,8 @@ export default {
             ${clause}
           `).bind(...values).first()
         ]);
-        return json({ success: true, tickets: rows.results || [], total: Number(count?.total || 0), limit, offset });
+        return json({ success: true, tickets: rows.results || [], total: Number(count?.total || 0), limit, offset },
+          200, { "Cache-Control": "no-store" });
       } catch (error) {
         console.error("Owner ticket list:", error);
         return json({ success: false, message: "فهرست تیکت‌ها دریافت نشد" }, 500);
@@ -3471,7 +3472,9 @@ export default {
       if (!ticketId || ticketId.includes("/")) return json({ success: false, message: "شناسه تیکت معتبر نیست" }, 400);
       try {
         const ticket = await env.DB.prepare(`
-          SELECT t.*, c.email AS customer_email, c.display_name AS customer_name
+          SELECT t.id, t.customer_id, t.subject, t.category, t.status,
+            t.created_at, t.updated_at,
+            c.email AS customer_email, c.display_name AS customer_name
           FROM support_tickets t LEFT JOIN customers c ON c.id=t.customer_id
           WHERE t.id=?
         `).bind(ticketId).first();
@@ -3480,7 +3483,8 @@ export default {
           SELECT id, ticket_id, sender_type, sender_id, body, created_at
           FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC
         `).bind(ticketId).all();
-        return json({ success: true, ticket, messages: messages.results || [] });
+        return json({ success: true, ticket, messages: messages.results || [] },
+          200, { "Cache-Control": "no-store" });
       } catch (error) {
         console.error("Owner ticket detail:", error);
         return json({ success: false, message: "جزئیات تیکت دریافت نشد" }, 500);
