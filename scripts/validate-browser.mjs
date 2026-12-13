@@ -25,6 +25,7 @@ let plans = [
 let homepagePlanReads = 0;
 const browserErrors = [];
 let siteSettings = {};
+let healthAvailable = true;
 let browser;
 
 try {
@@ -41,7 +42,7 @@ try {
       homepagePlanReads++;
       return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, plans }) });
     }
-    if (p === "/api/health") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, database:"connected" }) });
+    if (p === "/api/health") return route.fulfill({ status:healthAvailable?200:503, contentType:"application/json", body:JSON.stringify({ success:healthAvailable, database:healthAvailable?"connected":"unavailable" }) });
     if (p === "/api/site-settings") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, settings:siteSettings }) });
     if (p === "/api/customer/me") return route.fulfill({ status:401, contentType:"application/json", body:JSON.stringify({ success:false }) });
     if (p === "/api/owner/me") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, owner:{ id:"test-owner" } }) });
@@ -51,6 +52,14 @@ try {
 
   await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil:"domcontentloaded" });
   await page.locator("#planGrid .plan").first().waitFor();
+  await page.locator("#systemOverall").getByText("هسته سایت در دسترس است").waitFor({ timeout:5000 });
+  healthAvailable = false;
+  await page.evaluate(() => loadSystemStatus());
+  assert.match(await page.locator("#systemOverall").innerText(), /نیازمند بررسی/, "health panel must show an error state when API health fails");
+  healthAvailable = true;
+  await page.evaluate(() => loadSystemStatus());
+  assert.match(await page.locator("#systemOverall").innerText(), /هسته سایت در دسترس است/, "health panel must recover after API health returns");
+  console.log("PASS: public health panel reflects healthy and failed API responses without false-green status");
   assert.equal(await page.locator("#planGrid .plan").count(), 2, "public plan catalog renders both plans");
   assert.equal(await page.locator("#planGrid .plan").nth(0).locator("a").count(), 1, "available plan has a purchase link");
   assert.equal(await page.locator("#planGrid .plan").nth(1).locator("a").count(), 0, "unavailable plan has no purchase link");
