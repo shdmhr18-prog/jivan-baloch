@@ -377,3 +377,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Code commit: `0861641fedf44aaf8d855428ba223c47c5d6905d`; CI run 852 succeeded.
 - Regression-test commit: `e29a47a4357ec8c5cb3563dded5a3fad54f4de5c`; CI run 853 succeeded.
 - This is source-level validation only; it does not replace Cloudflare runtime, D1 migration, or browser testing. No Production deployment or database migration was performed.
+
+
+### Owner customer directory pagination hardening — 2026-12-13
+
+- The Owner customer directory now parses its own pagination values before issuing D1 queries: integer limit is clamped to 1–100, and integer offset is clamped to 0–500,000. Fractional, non-finite, and unsafe values fall back to safe defaults.
+- Added regression coverage for valid pagination, fractional values, Infinity/NaN, negative values, and upper-bound clamping.
+- GitHub Actions validation run 49046065771 completed successfully for commit 42b405bc0247672ab6ce081534669c14c89da592.
+- This is source-level validation only. It does not represent a live Cloudflare Worker request, D1 runtime test, browser test, deployment, or migration application. Production and main remain untouched.
