@@ -400,3 +400,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Owner ticket list and conversation detail responses now set `Cache-Control: no-store`.
 - Added source-level regression checks for the explicit projection and both no-store responses.
 - No live Worker, browser, or Cloudflare runtime test is implied by these checks.
+
+
+### Public plan availability and customer-record cache protection
+- Public plan cards now require an explicit `is_available` value from the API before rendering a purchase link. Missing, false, or non-true availability is fail-closed and displayed as `به‌زودی · سرور در دسترس نیست`; no plan records are deleted or edited.
+- The API availability flag represents a compatible online WireGuard server. Backend checkout guards remain authoritative and reject unavailable plans.
+- Owner customer detail responses now set `Cache-Control: no-store` because they include customer identity, order/subscription history, and staff assignment information.
+- Added source-level regression checks for the public availability gate and Owner customer detail cache header.
+- GitHub Actions validates code and source assertions; this is not a live Cloudflare Worker, D1, or browser test.
