@@ -389,6 +389,20 @@ function managerDenied() {
   return json({ success: false, message: "Manager access required" }, 403);
 }
 
+function ownerCustomerDirectoryParams(url) {
+  const rawLimit = url.searchParams.get("limit");
+  const parsedLimit = rawLimit === null || rawLimit.trim() === "" ? 50 : Number(rawLimit);
+  const limit = Number.isSafeInteger(parsedLimit)
+    ? Math.max(1, Math.min(100, parsedLimit))
+    : 50;
+  const rawOffset = url.searchParams.get("offset");
+  const parsedOffset = rawOffset === null || rawOffset.trim() === "" ? 0 : Number(rawOffset);
+  const offset = Number.isSafeInteger(parsedOffset) && parsedOffset >= 0
+    ? Math.min(500000, parsedOffset)
+    : 0;
+  return { limit, offset };
+}
+
 function pageParams(url) {
   const rawLimit = url.searchParams.get("limit");
   const parsedLimit = rawLimit === null || rawLimit.trim() === "" ? 20 : Number(rawLimit);
@@ -3884,8 +3898,7 @@ export default {
     // OWNER CUSTOMER DIRECTORY: searchable, paginated, never exposes password hashes.
     if (path === "/api/owner/customers" && method === "GET") {
       const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
-      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
-      const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
+      const { limit, offset } = ownerCustomerDirectoryParams(url);
       try {
       const pattern = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
         const result = await env.DB.prepare(`
