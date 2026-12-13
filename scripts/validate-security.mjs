@@ -1844,6 +1844,10 @@ const managerTicketDetail = section(
 );
 assert.ok(managerTicketDetail.includes('WHERE t.id=? AND EXISTS (SELECT 1 FROM staff_customer_assignments'),
   "Manager ticket detail must be restricted to customers assigned to that manager/admin");
+assert.ok(managerTicketDetail.includes("SELECT t.id, t.customer_id, t.subject, t.category, t.status,") &&
+  managerTicketDetail.includes("t.created_at, t.updated_at, c.phone, c.display_name") &&
+  !managerTicketDetail.includes("SELECT t.*"),
+  "Manager ticket detail must return only the required ticket and assigned-customer contact fields");
 const managerTicketDetailWithMessages = section(
   'if (path.startsWith("/api/manager/tickets/") &&\n            !path.endsWith("/messages") && method === "GET")',
   '// Manager replies to ticket'
