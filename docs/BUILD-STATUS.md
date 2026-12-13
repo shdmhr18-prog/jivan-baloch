@@ -415,3 +415,11 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Browser smoke checks exercise the public plan catalogue with mocked API responses, verify that unavailable plans do not expose purchase links, verify RTL page loading, and verify that the Owner panel's real catalog notification refreshes the open public homepage through BroadcastChannel.
 - The SQLite migration regression fixture now starts from a clean database and applies migrations 0001–0013 in order. It exercises WireGuard-only database guards, wallet-ledger constraints/immutability, grouped-order and idempotency integrity, and payment-state transitions.
 - These automated tests are deterministic fixtures. They do not connect to Cloudflare, staging D1, a real payment provider, or a VPN vendor. Staging authentication, real API/database behavior, production-like mobile interaction, and release review remain manual gates.
+
+
+### Browser verification results and defect fixed
+- Playwright/Chromium run passed on commit `724940c47eb4b01b357f38bd37f7542fc8952202`: public, access, customer, staff and Owner pages loaded without uncaught browser errors; all portal pages declared RTL and had no horizontal overflow at 390px mobile and 1365px desktop viewports.
+- The browser test exposed a real Staff pagination defect: plural list names were being used to build DOM IDs, while the actual controls use singular IDs (`orderPrev`, `customerPrev`, `subscriptionPrev`, `ticketPrev`). Both pagination state rendering and event binding now use an explicit mapping. The source regression test checks all four mappings; the subsequent browser run passed.
+- Browser integration verifies both Owner catalog notifications and Owner site-settings notifications refresh an already-open public homepage through the actual BroadcastChannel notifier.
+- The public catalog test verifies only plans explicitly marked available by the API expose a purchase link. The mobile homepage test verifies the health/status surface and no horizontal overflow.
+- This remains a deterministic browser test with mocked API responses, not a live Cloudflare or staging-D1 test.
