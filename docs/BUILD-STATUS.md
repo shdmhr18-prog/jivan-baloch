@@ -408,3 +408,10 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Owner customer detail responses now set `Cache-Control: no-store` because they include customer identity, order/subscription history, and staff assignment information.
 - Added source-level regression checks for the public availability gate and Owner customer detail cache header.
 - GitHub Actions validates code and source assertions; this is not a live Cloudflare Worker, D1, or browser test.
+
+
+## Automated verification added for release workstreams 1, 2, 5 and 6
+- GitHub Actions now installs Playwright Chromium and runs a real headless browser smoke test against the static public, customer, staff, access and Owner pages at a mobile viewport.
+- Browser smoke checks exercise the public plan catalogue with mocked API responses, verify that unavailable plans do not expose purchase links, verify RTL page loading, and verify that the Owner panel's real catalog notification refreshes the open public homepage through BroadcastChannel.
+- The SQLite migration regression fixture now starts from a clean database and applies migrations 0001–0013 in order. It exercises WireGuard-only database guards, wallet-ledger constraints/immutability, grouped-order and idempotency integrity, and payment-state transitions.
+- These automated tests are deterministic fixtures. They do not connect to Cloudflare, staging D1, a real payment provider, or a VPN vendor. Staging authentication, real API/database behavior, production-like mobile interaction, and release review remain manual gates.
