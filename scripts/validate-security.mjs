@@ -1928,6 +1928,25 @@ assert.ok(managerTicketStatus.includes('a.customer_id=support_tickets.customer_i
 assert.ok(managerTicketStatus.includes("TICKET_STATUS_CHANGED"),
   "Manager ticket status changes must be audited");
 console.log("PASS: Manager/Admin ticket detail, reply and status changes are scoped to assigned customers and audited");
+
+const ownerTicketList = section(
+  'if (path === "/api/owner/tickets" && method === "GET")',
+  'if (path.startsWith("/api/owner/tickets/") && path.endsWith("/messages") && method === "POST")'
+);
+assert.ok(ownerTicketList.includes('"Cache-Control": "no-store"'),
+  "Owner support ticket list with customer identity data must not be cached");
+const ownerTicketDetail = section(
+  'if (path.startsWith("/api/owner/tickets/") && method === "GET" && !path.endsWith("/messages"))',
+  'if (path.startsWith("/api/owner/tickets/") && method === "PATCH"'
+);
+assert.ok(ownerTicketDetail.includes("SELECT t.id, t.customer_id, t.subject, t.category, t.status,") &&
+  ownerTicketDetail.includes("c.email AS customer_email, c.display_name AS customer_name") &&
+  !ownerTicketDetail.includes("SELECT t.*"),
+  "Owner ticket detail must use an explicit minimal ticket projection");
+assert.ok(ownerTicketDetail.includes('"Cache-Control": "no-store"'),
+  "Owner support ticket conversations must not be cached");
+console.log("PASS: Owner support list/detail use no-store and minimized ticket fields");
+
 assert.ok(staffPage.includes('event.data?.type!=="support"') && staffPage.includes('openTicket(ticketSelected.id)'),
   "Staff support console must refresh open conversations when support changes arrive");
 console.log("PASS: customer, Owner, and staff support threads refresh after changes; customer sees ticket status and cannot reply to closed tickets");
