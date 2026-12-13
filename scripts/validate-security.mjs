@@ -1562,6 +1562,9 @@ for (const sensitive of ["password_hash", "private_key", "public_key", "config_b
     `Owner customer detail must not expose credential material: ${sensitive}`);
 }
 console.log("PASS: Owner customer detail uses minimized explicit projections and excludes password/credential/config material");
+assert.ok(ownerCustomerDetail.includes('"Cache-Control":"no-store"'),
+  "Owner customer detail containing customer/order/assignment records must not be cached");
+
 
 
 console.log("PASS: Owner order filters reject invalid status/pagination; customer paid totals require a recorded payment timestamp");
