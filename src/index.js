@@ -3955,7 +3955,8 @@ export default {
           `).bind(customerId).first()
         ]);
         return json({success:true,customer,orders:orders.results||[],
-          subscriptions:subscriptions.results||[],assignment:assignment||null});
+          subscriptions:subscriptions.results||[],assignment:assignment||null},
+          200, {"Cache-Control":"no-store"});
       } catch(error) {
         console.error("Owner customer detail:",error);
         return json({success:false,message:"دریافت پرونده مشتری انجام نشد"},500);
