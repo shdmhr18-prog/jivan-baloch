@@ -11,6 +11,15 @@ assert.ok(!staffPage.includes('color-scheme:light') && !staffPage.includes('back
 assert.ok(staffPage.includes('--np-final-bg:#070b16') && staffPage.includes('color-scheme:dark!important'),
   "Staff workspace must retain the authoritative dark gaming palette");
 
+for (const [kind, prefix] of [["orders","order"],["customers","customer"],["subscriptions","subscription"],["tickets","ticket"]]) {
+  assert.ok(staffPage.includes(`id="${prefix}Prev"`) && staffPage.includes(`id="${prefix}Next"`) &&
+    staffPage.includes(`id="${prefix}Page"`), `Staff ${kind} pagination controls must exist`);
+}
+assert.ok((staffPage.match(/const prefix=\{orders:"order",customers:"customer",subscriptions:"subscription",tickets:"ticket"\}\[kind\];/g)||[]).length===2,
+  "Staff pagination render and event binding must use the matching singular control IDs for all four lists");
+console.log("PASS: Staff list pagination binds to the actual order/customer/subscription/ticket controls");
+
+
 const customerPage = fs.readFileSync("customer.html", "utf8");
 const robots = fs.readFileSync("robots.txt", "utf8");
 for (const path of ["/owner.html", "/staff.html", "/customer.html", "/access.html", "/api/", "/owner-servers.js"]) {
