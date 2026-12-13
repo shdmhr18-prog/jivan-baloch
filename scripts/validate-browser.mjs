@@ -84,9 +84,17 @@ try {
   await page.locator("#heroTitle").getByText("Owner Updated Hero Smoke").waitFor({ timeout:5000 });
   console.log("PASS: Owner site-settings notification refreshes public homepage content");
 
+  const menuButton = page.locator("#menuBtn");
+  await menuButton.click();
+  assert.equal(await menuButton.getAttribute("aria-expanded"), "true", "mobile navigation opens with an accurate expanded state");
+  await menuButton.click();
+  assert.equal(await menuButton.getAttribute("aria-expanded"), "false", "mobile navigation closes with an accurate expanded state");
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   assert.equal(mobileOverflow, false, "homepage must not overflow horizontally at a 390px mobile viewport");
-  console.log("PASS: public homepage fits a 390px mobile viewport without horizontal overflow");
+  await page.setViewportSize({ width:1365, height:900 });
+  const desktopHomepageOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  assert.equal(desktopHomepageOverflow, false, "homepage must not overflow horizontally at a desktop viewport");
+  console.log("PASS: public homepage navigation and layout work at mobile and desktop widths");
 
   for (const file of ["access.html", "customer.html", "staff.html", "owner.html"]) {
     const smoke = await context.newPage();
