@@ -1535,6 +1535,26 @@ assert.deepEqual({...ownerDirectoryParams("limit=-2&offset=-1")}, {limit:1,offse
   "Negative owner directory pagination must be clamped safely");
 console.log("PASS: Owner customer directory rejects fractional/unsafe pagination and caps integer LIMIT/OFFSET before D1");
 
+const ownerCustomerDetail = section(
+  'if (path.startsWith("/api/owner/customers/") && method === "GET")',
+  '// OWNER CUSTOMER ASSIGNMENT'
+);
+assert.ok(ownerCustomerDetail.includes("SELECT id,email,status,created_at FROM customers"),
+  "Owner customer detail must explicitly project only basic customer identity fields");
+assert.ok(ownerCustomerDetail.includes("SELECT id,amount_minor,currency,status,created_at,paid_at"),
+  "Owner customer detail must explicitly project order history fields");
+assert.ok(ownerCustomerDetail.includes("SELECT id,status,created_at"),
+  "Owner customer detail must explicitly project subscription history fields");
+assert.ok(!/SELECT\\s+(?:c\\.)?\\*/i.test(ownerCustomerDetail),
+  "Owner customer detail must not use wildcard customer/order/subscription projections");
+for (const sensitive of ["password_hash", "private_key", "public_key", "config_blob",
+  "encrypted_config", "subscription_url", "qr_payload", "vpn_credentials"]) {
+  assert.ok(!ownerCustomerDetail.toLowerCase().includes(sensitive),
+    `Owner customer detail must not expose credential material: ${sensitive}`);
+}
+console.log("PASS: Owner customer detail uses minimized explicit projections and excludes password/credential/config material");
+
+
 console.log("PASS: Owner order filters reject invalid status/pagination; customer paid totals require a recorded payment timestamp");
 
 
