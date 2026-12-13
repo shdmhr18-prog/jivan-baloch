@@ -12,6 +12,17 @@ This document is a release gate for the feature branch. It is intentionally a te
 - Use test email addresses and non-production credentials. Do not import production customer, order, password or VPN credential rows.
 - Keep the production Worker, production D1 and `main` unchanged during this plan.
 
+## Automated checks in the feature branch
+
+GitHub Actions runs the following checks on pushes to this branch:
+- Worker module and Owner extension JavaScript syntax.
+- Source-level authorization/session and security regression assertions.
+- The complete SQL migration chain 0001–0013 against a disposable in-memory SQLite database, including WireGuard capability restrictions, wallet append-only constraints, grouped-order/idempotency integrity and payment-state transitions.
+- Static inline-script syntax validation for the five site pages.
+- Playwright/Chromium browser smoke tests at a 390px mobile viewport, including public catalog availability states, RTL page loading, uncaught browser errors, and Owner-to-public catalog refresh via the actual BroadcastChannel notifier.
+
+These automated checks do not substitute for the live staging tests below. They do not execute the Worker inside Cloudflare, connect to staging D1, validate real cookies or secrets, or contact a VPN/payment provider.
+
 ## Test sequence and expected results
 
 ### 1. Health and schema bootstrap
