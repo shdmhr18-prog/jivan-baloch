@@ -1734,6 +1734,93 @@ export default {
       }
     }
 
+    // CUSTOMER ORDER CANCELLATION: only wholly unpaid pending groups may be cancelled.
+    if (path.startsWith("/api/customer/orders/") && path.endsWith("/cancel") && method === "POST") {
+      if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+      const customer = await customerAuth(request, env);
+      if (!customer) return json({ success: false, message: "برای ادامه وارد حساب خود شوید" }, 401);
+      let groupId;
+      try {
+        groupId = decodeURIComponent(path.slice("/api/customer/orders/".length, -"/cancel".length));
+      } catch {
+        return json({ success: false, message: "شناسه سفارش نامعتبر است" }, 400);
+      }
+      if (!groupId || groupId.includes("/")) return json({ success: false, message: "شناسه سفارش نامعتبر است" }, 400);
+      try {
+        const current = await env.DB.prepare(
+          "SELECT id, status FROM customer_order_groups WHERE id=? AND customer_id=?"
+        ).bind(groupId, customer.id).first();
+        if (!current) return json({ success: false, message: "سفارش پیدا نشد" }, 404);
+        if (current.status === "cancelled") {
+          return json({ success: true, message: "این سفارش قبلاً لغو شده است", status: "cancelled" });
+        }
+        if (current.status !== "pending") {
+          return json({ success: false, message: "فقط سفارش در انتظار پرداخت قابل لغو است" }, 409);
+        }
+        const timestamp = now();
+        await env.DB.batch([
+          env.DB.prepare(`
+            UPDATE orders
+            SET status='cancelled'
+            WHERE status='pending' AND paid_at IS NULL
+              AND id IN (
+                SELECT i.order_id
+                FROM customer_order_group_items i
+                JOIN customer_order_groups g ON g.id=i.group_id
+                WHERE i.group_id=? AND g.customer_id=? AND g.status='pending'
+              )
+              AND (
+                SELECT COUNT(*) FROM customer_order_group_items i
+                JOIN orders o ON o.id=i.order_id
+                WHERE i.group_id=? AND o.status='pending' AND o.paid_at IS NULL
+              ) = (
+                SELECT COUNT(*) FROM customer_order_group_items
+                WHERE group_id=?
+              )
+          `).bind(groupId, customer.id, groupId, groupId),
+          env.DB.prepare(`
+            UPDATE customer_order_groups
+            SET status='cancelled'
+            WHERE id=? AND customer_id=? AND status='pending'
+              AND EXISTS (SELECT 1 FROM customer_order_group_items WHERE group_id=?)
+              AND NOT EXISTS (
+                SELECT 1 FROM customer_order_group_items i
+                JOIN orders o ON o.id=i.order_id
+                WHERE i.group_id=? AND o.status<>'cancelled'
+              )
+          `).bind(groupId, customer.id, groupId, groupId),
+          env.DB.prepare(`
+            INSERT INTO audit (ts, actor, action, detail)
+            SELECT ?, ?, 'CUSTOMER_ORDER_CANCELLED', ?
+            WHERE EXISTS (
+              SELECT 1 FROM customer_order_groups
+              WHERE id=? AND customer_id=? AND status='cancelled'
+            )
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, JSON.stringify({ groupId }), groupId, customer.id),
+          env.DB.prepare(`
+            INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
+            SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_ORDER_CANCELLED', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM customer_order_groups
+              WHERE id=? AND customer_id=? AND status='cancelled'
+            )
+          `).bind(crypto.randomUUID(), customer.id, JSON.stringify({ groupId }), timestamp, groupId, customer.id)
+        ]);
+        const updated = await env.DB.prepare(
+          "SELECT status FROM customer_order_groups WHERE id=? AND customer_id=?"
+        ).bind(groupId, customer.id).first();
+        if (updated?.status !== "cancelled") {
+          return json({ success: false, message: "این سفارش قابل لغو نیست؛ ممکن است وضعیت پرداخت آن تغییر کرده باشد" }, 409);
+        }
+        return json({ success: true, message: "سفارش با موفقیت لغو شد", status: "cancelled" }, 200, {
+          "Cache-Control": "no-store"
+        });
+      } catch (error) {
+        console.error("Customer order cancellation:", error);
+        return json({ success: false, message: "لغو سفارش انجام نشد" }, 500);
+      }
+    }
+
     // OWNER SETUP - ONE TIME ONLY
     if (path === "/api/owner/setup" && method === "POST") {
       if (!sameOrigin(request)) return json({ success: false, message: "Origin check failed" }, 403);
