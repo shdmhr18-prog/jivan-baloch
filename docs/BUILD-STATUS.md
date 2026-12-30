@@ -423,3 +423,12 @@ The current Worker uses PBKDF2-HMAC-SHA-256 with 100,000 iterations. This is a c
 - Browser integration verifies both Owner catalog notifications and Owner site-settings notifications refresh an already-open public homepage through the actual BroadcastChannel notifier.
 - The public catalog test verifies only plans explicitly marked available by the API expose a purchase link. The mobile homepage test verifies the health/status surface and no horizontal overflow.
 - This remains a deterministic browser test with mocked API responses, not a live Cloudflare or staging-D1 test.
+
+
+## 2026-12-30 — unified portal layout and expanded browser verification
+
+- Added the shared `nex-ping-final-layout.css` stylesheet to the public homepage, access page, customer portal, staff workspace, and Owner command center to align the portal surfaces and responsive layout.
+- Expanded the Playwright browser checks to verify customer navigation between Buy, Account, and Orders; multi-plan cart behavior including quantity edits, individual removal, and clear-cart state; and navigation across all 11 Owner command-center sections.
+- GitHub Actions run `52738827136` for commit `689744528407bed69b286cce4fe7ce8613bbb921` completed successfully. The browser test passed the five-page RTL/no-horizontal-overflow checks at widths from 320px to 1365px, customer navigation and cart checks, all 11 Owner tabs, and the no-uncaught-browser-errors check. Worker/page syntax, security regression checks, and disposable SQLite migration fixtures also passed.
+- This run uses mocked browser APIs and disposable SQLite fixtures. It does not prove that the latest branch is deployed to Cloudflare, that staging D1 has migrations 0008–0013 applied, or that real customer/Owner sessions work against live staging.
+- Release blockers remain: verify and reconcile the live staging D1 schema before applying any migration; deploy the reviewed branch to the isolated staging Worker and perform the documented manual acceptance tests; integrate and verify the actual WireGuard seller API and payment gateway; complete email verification/abuse controls; and run end-to-end provisioning, payment, renewal, refund, and usage-sync tests. Production and `main` remain untouched.
