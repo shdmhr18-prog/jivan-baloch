@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const visualDir = path.join(root, "artifacts", "nex-ping-visual-review");
+fs.mkdirSync(visualDir, { recursive:true });
 const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml" };
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
@@ -77,6 +79,10 @@ try {
 
   await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil:"domcontentloaded" });
   await page.locator("#planGrid .plan").first().waitFor();
+  await page.screenshot({ path:path.join(visualDir,"homepage-mobile-390.png"), fullPage:true });
+  await page.setViewportSize({ width:1365, height:900 });
+  await page.screenshot({ path:path.join(visualDir,"homepage-desktop-1365.png"), fullPage:true });
+  await page.setViewportSize({ width:390, height:844 });
   await page.locator("#systemOverall").getByText("هسته سایت در دسترس است").waitFor({ timeout:5000 });
   healthAvailable = false;
   await page.evaluate(() => loadSystemStatus());
@@ -128,6 +134,10 @@ try {
     const response = await smoke.goto(`http://127.0.0.1:${address.port}/${file}`, { waitUntil:"domcontentloaded" });
     assert.ok(response && response.ok(), `${file} must load successfully`);
     const direction = await smoke.locator("html").getAttribute("dir");
+    await smoke.screenshot({ path:path.join(visualDir, `${file.replace(".html","")}-mobile-390.png`), fullPage:true });
+    await smoke.setViewportSize({ width:1365, height:900 });
+    await smoke.screenshot({ path:path.join(visualDir, `${file.replace(".html","")}-desktop-1365.png`), fullPage:true });
+    await smoke.setViewportSize({ width:390, height:844 });
     assert.equal(direction, "rtl", `${file} must declare RTL layout`);
     assert.equal(await smoke.locator('link[href^="/nex-ping-final-layout.css"]').count(), 1, `${file} must load the final shared responsive layout`);
     for (const width of responsiveWidths) {
@@ -194,6 +204,10 @@ try {
   ownerPortal.on("pageerror", error => browserErrors.push({ page:"owner-portal-navigation", message:error.message }));
   await ownerPortal.goto(`http://127.0.0.1:${address.port}/owner.html`, { waitUntil:"domcontentloaded" });
   await ownerPortal.locator("#dashboard:not(.hidden)").waitFor({ timeout:5000 });
+  await ownerPortal.screenshot({ path:path.join(visualDir,"owner-command-center-mobile-390.png"), fullPage:true });
+  await ownerPortal.setViewportSize({ width:1365, height:900 });
+  await ownerPortal.screenshot({ path:path.join(visualDir,"owner-command-center-desktop-1365.png"), fullPage:true });
+  await ownerPortal.setViewportSize({ width:390, height:844 });
   for (const tab of ["overview","preview","plans","discounts","customers","orders","tickets","staff","reports","site","security"]) {
     const button = ownerPortal.locator(`[data-tab="${tab}"]`);
     await button.click();
