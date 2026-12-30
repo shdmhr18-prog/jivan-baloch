@@ -129,6 +129,7 @@ try {
     assert.ok(response && response.ok(), `${file} must load successfully`);
     const direction = await smoke.locator("html").getAttribute("dir");
     assert.equal(direction, "rtl", `${file} must declare RTL layout`);
+    assert.equal(await smoke.locator('link[href^="/nex-ping-final-layout.css"]').count(), 1, `${file} must load the final shared responsive layout`);
     for (const width of responsiveWidths) {
       await smoke.setViewportSize({ width, height:900 });
       const overflow = await smoke.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -145,6 +146,14 @@ try {
   await customer.goto(`http://127.0.0.1:${address.port}/customer.html`, { waitUntil:"domcontentloaded" });
   await customer.locator("#customerArea:not([hidden])").waitFor({ timeout:5000 });
   await customer.locator("[data-view='buy']").first().click();
+  await customer.locator("#view-buy.active").waitFor();
+  await customer.locator("[data-view='account']").click();
+  await customer.locator("#view-account.active").waitFor();
+  await customer.locator("[data-view='orders']").click();
+  await customer.locator("#view-orders.active").waitFor();
+  await customer.locator("[data-view='buy']").click();
+  await customer.locator("#view-buy.active").waitFor();
+  console.log("PASS: customer portal navigation switches between Buy, Account and Orders views on mobile");
   await customer.locator("#plans [data-plan-id='cart-plan-a'] .order-btn").click();
   await customer.locator("#cartItems .cart-line").waitFor();
   await customer.locator("#plans [data-plan-id='cart-plan-b'] .order-btn").click();
