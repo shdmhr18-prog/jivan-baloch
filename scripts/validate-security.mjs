@@ -2907,7 +2907,11 @@ for (const required of [
   "SET status='cancelled'",
   "CUSTOMER_ORDER_CANCELLED",
   "INSERT INTO audit",
+  "WHERE changes()=1",
   "INSERT INTO security_events",
+  "UPDATE discount_codes",
+  "usage_count>0 THEN usage_count-1 ELSE 0",
+  "DELETE FROM discount_redemptions",
   '"Cache-Control": "no-store"'
 ]) assert.ok(customerOrderCancelRoute.includes(required),
   `Customer order cancellation must be customer-scoped, pending-only, unpaid-only and audited: missing ${required}`);
