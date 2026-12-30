@@ -406,3 +406,129 @@ body.nex-access-redesign .bar{
 @media(prefers-reduced-motion:reduce){
   body.nex-home-redesign *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* NEX PING — final portal color normalization after visual QA screenshots */
+body.nex-customer-redesign .auth-wrap .auth-card,
+body.nex-customer-redesign #customerArea .panel,
+body.nex-customer-redesign #customerArea .card,
+body.nex-customer-redesign #customerArea .wallet,
+body.nex-customer-redesign #customerArea .plan,
+body.nex-customer-redesign #customerArea .cart,
+body.nex-customer-redesign #customerArea .cart-panel{
+  background:linear-gradient(145deg,#1b170f,#100e0a)!important;
+  border:1px solid #6b5126!important;
+  color:#f8f2e5!important;
+  box-shadow:0 12px 30px #0008!important;
+}
+body.nex-customer-redesign .header,
+body.nex-customer-redesign .nav{
+  background:linear-gradient(110deg,#100e09,#1b160d)!important;
+  border-color:#6b5126!important;
+}
+body.nex-customer-redesign .auth-tabs button,
+body.nex-customer-redesign #customerArea .nav button{
+  background:#17130c!important;
+  border:1px solid #57431f!important;
+  color:#c8b994!important;
+}
+body.nex-customer-redesign .auth-tabs button.active,
+body.nex-customer-redesign #customerArea .nav button.active{
+  background:linear-gradient(110deg,#3b2b12,#21190d)!important;
+  border-color:#e0b65f!important;
+  color:#f5dfa5!important;
+}
+body.nex-customer-redesign .auth-form input,
+body.nex-customer-redesign #customerArea input,
+body.nex-customer-redesign #customerArea select,
+body.nex-customer-redesign #customerArea textarea{
+  background:#0b0906!important;
+  border:1px solid #6b5126!important;
+  color:#f8f2e5!important;
+}
+body.nex-customer-redesign .auth-form .btn,
+body.nex-customer-redesign #customerArea .btn.primary,
+body.nex-customer-redesign #customerArea button[type=submit]{
+  background:linear-gradient(110deg,#d7ad55,#f0d58a)!important;
+  border-color:#f5dfaa!important;
+  color:#171108!important;
+}
+body.nex-staff-redesign .wrap>header.brand,
+body.nex-staff-redesign #loginPanel,
+body.nex-staff-redesign #dashboard .top,
+body.nex-staff-redesign #managerArea>.nav,
+body.nex-staff-redesign #managerArea .panel,
+body.nex-staff-redesign #managerArea .card,
+body.nex-staff-redesign #managerArea .stat{
+  background:linear-gradient(145deg,#1b170f,#100e0a)!important;
+  border:1px solid #6b5126!important;
+  color:#f8f2e5!important;
+  box-shadow:0 12px 30px #0008!important;
+}
+body.nex-staff-redesign .wrap>header.brand .logo{
+  background:linear-gradient(140deg,#d7ad55,#f0d58a)!important;
+  color:#171108!important;
+}
+body.nex-staff-redesign #loginPanel input,
+body.nex-staff-redesign #dashboard input,
+body.nex-staff-redesign #dashboard select,
+body.nex-staff-redesign #dashboard textarea{
+  background:#0b0906!important;
+  border:1px solid #6b5126!important;
+  color:#f8f2e5!important;
+}
+body.nex-staff-redesign #loginPanel button[type=submit],
+body.nex-staff-redesign #dashboard button.primary,
+body.nex-staff-redesign #dashboard .btn.primary{
+  background:linear-gradient(110deg,#d7ad55,#f0d58a)!important;
+  border-color:#f5dfaa!important;
+  color:#171108!important;
+}
+body.nex-owner-redesign #login .login,
+body.nex-owner-redesign #dashboard .sidebar,
+body.nex-owner-redesign #dashboard .owner-card,
+body.nex-owner-redesign #dashboard .stat,
+body.nex-owner-redesign #dashboard .card,
+body.nex-owner-redesign #dashboard .panel,
+body.nex-owner-redesign #dashboard .owner-card,
+body.nex-owner-redesign #dashboard .table-wrap{
+  background:linear-gradient(145deg,#1b170f,#100e0a)!important;
+  border:1px solid #6b5126!important;
+  color:#f8f2e5!important;
+  box-shadow:0 12px 30px #0008!important;
+}
+body.nex-owner-redesign #dashboard .nav button,
+body.nex-owner-redesign #dashboard .nav a{
+  background:#17130c!important;
+  border-color:#57431f!important;
+  color:#c8b994!important;
+}
+body.nex-owner-redesign #dashboard .nav button.active,
+body.nex-owner-redesign #dashboard .nav a.active,
+body.nex-owner-redesign #dashboard .nav button:hover,
+body.nex-owner-redesign #dashboard .nav a:hover{
+  background:linear-gradient(110deg,#3b2b12,#21190d)!important;
+  border-color:#e0b65f!important;
+  color:#f5dfa5!important;
+}
+body.nex-owner-redesign #dashboard .nav-icon,
+body.nex-owner-redesign #dashboard .owner-chip{
+  background:#30230e!important;
+  border-color:#80612b!important;
+  color:#f5dfa5!important;
+}
+body.nex-owner-redesign #dashboard input,
+body.nex-owner-redesign #dashboard select,
+body.nex-owner-redesign #dashboard textarea,
+body.nex-owner-redesign #login input{
+  background:#0b0906!important;
+  border:1px solid #6b5126!important;
+  color:#f8f2e5!important;
+}
+body.nex-owner-redesign #dashboard button.primary,
+body.nex-owner-redesign #dashboard .btn.primary,
+body.nex-owner-redesign #login button[type=submit]{
+  background:linear-gradient(110deg,#d7ad55,#f0d58a)!important;
+  border-color:#f5dfaa!important;
+  color:#171108!important;
+}
