@@ -48,7 +48,7 @@ try {
     const p = url.pathname;
     if (p === "/api/plans") {
       homepagePlanReads++;
-      return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, plans }) });
+      return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, plans:customerSmokeMode?customerPlans:plans }) });
     }
     if (p === "/api/health") return route.fulfill({ status:healthAvailable?200:503, contentType:"application/json", body:JSON.stringify({ success:healthAvailable, database:healthAvailable?"connected":"unavailable" }) });
     if (p === "/api/site-settings") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, settings:siteSettings }) });
@@ -154,8 +154,8 @@ try {
   await customer.locator("#cartItems .cart-line").nth(1).getByRole("button",{name:"حذف"}).click();
   assert.equal(await customer.locator("#cartItems .cart-line").count(),1,"customer can remove an individual cart item");
   assert.match(await customer.locator("#cartItems").innerText(),/Cart Smoke 30 Day/,"remaining cart item stays visible after removal");
-  await customer.locator("#clearCartButton").click();
   customer.on("dialog", dialog => dialog.accept());
+  await customer.locator("#clearCartButton").click();
   await customer.locator("#cartItems .empty").waitFor();
   assert.equal(await customer.locator("#checkoutCartButton").isDisabled(),true,"checkout is disabled when the cart is empty");
   assert.equal(await customer.locator("#headerCartCount").innerText(),"۰","cart badge resets after clearing");
