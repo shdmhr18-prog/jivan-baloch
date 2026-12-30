@@ -1793,7 +1793,7 @@ export default {
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, ?, 'CUSTOMER_ORDER_CANCELLED', ?
             WHERE changes()=1
-          `).bind(timestamp, `CUSTOMER:${customer.id}`, JSON.stringify({ groupId }), groupId, customer.id),
+          `).bind(timestamp, `CUSTOMER:${customer.id}`, JSON.stringify({ groupId })),
           env.DB.prepare(`
             INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
             SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_ORDER_CANCELLED', ?, ?
