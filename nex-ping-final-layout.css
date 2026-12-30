@@ -563,3 +563,57 @@ body.nex-access-redesign :where(a,button,input,select,textarea):focus-visible{
   body.nex-home-redesign #home .art{width:100%;max-height:270px;object-fit:cover}
   body.nex-home-redesign #home .sub{font-size:14px}
 }
+
+
+/* NEX PING — unified redesign pass 2: clear hierarchy, responsive layouts, accessible controls */
+:root{--np-gold:#e0b65f;--np-gold-light:#f5dfa5;--np-ink:#080807;--np-panel:#15120d}
+body.nex-home-redesign{background:
+ radial-gradient(ellipse at 78% 12%,#b88b3524,transparent 34%),
+ radial-gradient(ellipse at 12% 72%,#5a421a18,transparent 32%),
+ linear-gradient(145deg,#050505 0%,#11100c 52%,#070707 100%)!important}
+body.nex-home-redesign #home{isolation:isolate}
+body.nex-home-redesign #home .hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:clamp(22px,4vw,64px);align-items:center}
+body.nex-home-redesign #home .hero-copy{max-width:680px}
+body.nex-home-redesign #home h1{font-size:clamp(2rem,5vw,4.6rem)!important;line-height:1.2!important;letter-spacing:-.04em;text-wrap:balance}
+body.nex-home-redesign #home .art{aspect-ratio:4/3;max-height:520px;object-fit:cover;object-position:center 30%;border-radius:26px!important;border:1px solid #d7ad5577!important;box-shadow:0 28px 80px #000b,0 0 42px #d7ad5515!important}
+body.nex-home-redesign #home .actions{display:flex;flex-wrap:wrap;gap:12px}
+body.nex-home-redesign #home .actions .btn{min-height:48px;padding-inline:22px;border-radius:13px}
+body.nex-home-redesign :is(.plan,.feature,.network-panel){border-radius:20px!important}
+body.nex-home-redesign #planGrid{align-items:stretch}
+body.nex-home-redesign #planGrid .plan{display:flex;flex-direction:column;min-height:100%;padding:22px!important}
+body.nex-home-redesign #planGrid .plan .btn{margin-top:auto;min-height:46px}
+body.nex-home-redesign :is(.section,.section-head){scroll-margin-top:92px}
+body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign{background-color:#080807!important}
+body.nex-customer-redesign :is(.shell,.wrap),body.nex-staff-redesign :is(.shell,.wrap),body.nex-owner-redesign :is(.shell,.app),body.nex-access-redesign .main{width:min(1240px,100%);margin-inline:auto}
+body.nex-customer-redesign :is(.header,.nav,.card,.panel,.auth-card),
+body.nex-staff-redesign :is(.header,.nav,.card,.panel,.login),
+body.nex-owner-redesign :is(.topbar,.sidebar,.owner-card,.stat,.card,.panel,.table-wrap),
+body.nex-access-redesign :is(.bar,.auth-card,.card,.panel){border-radius:18px!important}
+body.nex-customer-redesign :is(button,a.btn),body.nex-staff-redesign :is(button,a.btn),body.nex-owner-redesign :is(button,a.btn),body.nex-access-redesign :is(button,a.btn){min-height:44px}
+body.nex-customer-redesign :is(input,select,textarea),body.nex-staff-redesign :is(input,select,textarea),body.nex-owner-redesign :is(input,select,textarea),body.nex-access-redesign :is(input,select,textarea){min-height:44px;border-radius:10px!important}
+body.nex-customer-redesign :is(.card,.panel,.auth-card),body.nex-staff-redesign :is(.card,.panel,.login),body.nex-owner-redesign :is(.owner-card,.stat,.card,.panel,.table-wrap){box-shadow:0 14px 36px #0007!important}
+body.nex-owner-redesign #dashboard{gap:16px}
+body.nex-owner-redesign #dashboard .sidebar{border-radius:20px!important}
+body.nex-owner-redesign #dashboard .content{min-width:0}
+body.nex-owner-redesign #dashboard :is(.table-wrap,table){max-width:100%}
+body.nex-owner-redesign #dashboard .table-wrap{overflow-x:auto}
+:where(body.nex-home-redesign,body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(a,button,input,select,textarea){-webkit-tap-highlight-color:transparent}
+:where(body.nex-home-redesign,body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(a,button):focus-visible{outline:2px solid #f5dfa5!important;outline-offset:3px!important}
+@media(max-width:900px){
+ body.nex-home-redesign #home .hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+ body.nex-home-redesign #home .art{max-height:390px;aspect-ratio:16/10}
+ body.nex-owner-redesign #dashboard{display:block}
+ body.nex-owner-redesign #dashboard .sidebar{width:100%;position:relative}
+}
+@media(max-width:640px){
+ body.nex-home-redesign #home h1{font-size:clamp(1.9rem,9vw,2.8rem)!important}
+ body.nex-home-redesign #home .art{aspect-ratio:5/4;max-height:300px;border-radius:18px!important}
+ body.nex-home-redesign #home .actions{display:grid;grid-template-columns:1fr}
+ body.nex-home-redesign #home .actions .btn{width:100%;justify-content:center}
+ body.nex-customer-redesign :is(.shell,.wrap),body.nex-staff-redesign :is(.shell,.wrap),body.nex-owner-redesign :is(.shell,.app){padding-inline:10px}
+ body.nex-customer-redesign :is(.card,.panel),body.nex-staff-redesign :is(.card,.panel),body.nex-owner-redesign :is(.owner-card,.stat,.card,.panel){padding:14px!important}
+ body.nex-owner-redesign #dashboard .sidebar{padding:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ :where(body.nex-home-redesign,body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) *,:where(body.nex-home-redesign,body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) *::before,:where(body.nex-home-redesign,body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
