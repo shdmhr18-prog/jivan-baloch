@@ -89,12 +89,13 @@ try {
   assert.equal(await menuButton.getAttribute("aria-expanded"), "true", "mobile navigation opens with an accurate expanded state");
   await menuButton.click();
   assert.equal(await menuButton.getAttribute("aria-expanded"), "false", "mobile navigation closes with an accurate expanded state");
-  const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  assert.equal(mobileOverflow, false, "homepage must not overflow horizontally at a 390px mobile viewport");
-  await page.setViewportSize({ width:1365, height:900 });
-  const desktopHomepageOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  assert.equal(desktopHomepageOverflow, false, "homepage must not overflow horizontally at a desktop viewport");
-  console.log("PASS: public homepage navigation and layout work at mobile and desktop widths");
+  const responsiveWidths = [320, 360, 390, 430, 600, 768, 900, 1024, 1365];
+  for (const width of responsiveWidths) {
+    await page.setViewportSize({ width, height:900 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(overflow, false, `homepage must not overflow horizontally at ${width}px`);
+  }
+  console.log("PASS: public homepage has no horizontal overflow from 320px mobile through 1365px desktop");
 
   for (const file of ["access.html", "customer.html", "staff.html", "owner.html"]) {
     const smoke = await context.newPage();
@@ -103,13 +104,13 @@ try {
     assert.ok(response && response.ok(), `${file} must load successfully`);
     const direction = await smoke.locator("html").getAttribute("dir");
     assert.equal(direction, "rtl", `${file} must declare RTL layout`);
-    const mobileOverflow = await smoke.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-    assert.equal(mobileOverflow, false, `${file} must not overflow horizontally at a 390px mobile viewport`);
-    await smoke.setViewportSize({ width:1365, height:900 });
-    const desktopOverflow = await smoke.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-    assert.equal(desktopOverflow, false, `${file} must not overflow horizontally at a desktop viewport`);
+    for (const width of responsiveWidths) {
+      await smoke.setViewportSize({ width, height:900 });
+      const overflow = await smoke.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      assert.equal(overflow, false, `${file} must not overflow horizontally at ${width}px`);
+    }
     await smoke.close();
-    console.log(`PASS: ${file} loads RTL without horizontal overflow on mobile or desktop`);
+    console.log(`PASS: ${file} loads RTL without horizontal overflow from 320px to 1365px`);
   }
 
   assert.deepEqual(browserErrors, [], "browser pages must not emit uncaught JavaScript errors; inspect page/message entries above");
