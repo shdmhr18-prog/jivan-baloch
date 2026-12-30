@@ -148,6 +148,7 @@ try {
   await customer.locator("#plans [data-plan-id='cart-plan-a'] .order-btn").click();
   await customer.locator("#cartItems .cart-line").waitFor();
   await customer.locator("#plans [data-plan-id='cart-plan-b'] .order-btn").click();
+  await customer.locator("#cartItems .cart-line").nth(1).waitFor({ state:"attached", timeout:5000 });
   assert.equal(await customer.locator("#cartItems .cart-line").count(),2,"customer can add multiple distinct plans to the cart");
   await customer.locator("#cartItems .cart-line").first().getByRole("button",{name:"زیاد کردن تعداد"}).click();
   await customer.locator("#cartItems .cart-line").first().locator(".cart-quantity").getByText("۲").waitFor();
