@@ -338,10 +338,29 @@ function renderOrders(items){
   if(Number(o.cancelled_item_count||0)>0)card.append(make("p","","اقلام لغوشده: "+Number(o.cancelled_item_count).toLocaleString("fa-IR")));
   card.append(make("p","","شناسه سفارش: "+(o.id||"—")));
   if(String(o.status).toLowerCase()==="pending")card.append(make("p","waiting","وضعیت سفارش در انتظار است؛ این وضعیت به معنی پرداخت موفق نیست."));
+  if(String(o.status).toLowerCase()==="pending"){
+   const cancel=make("button","btn secondary","لغو سفارش");cancel.type="button";
+   cancel.addEventListener("click",()=>cancelCustomerOrder(o.id,cancel));card.append(cancel);
+  }
   const detail=make("button","btn","مشاهده جزئیات");detail.type="button";
   detail.addEventListener("click",()=>openCustomerOrder(o.id));card.append(detail);
   root.append(card);
  });
+}
+async function cancelCustomerOrder(id,button){
+ if(!id||button?.disabled)return;
+ const confirmed=window.confirm("آیا مطمئنی می‌خواهی این سفارشِ پرداخت‌نشده را لغو کنی؟");
+ if(!confirmed)return;
+ if(button){button.disabled=true;button.textContent="در حال لغو..."}
+ try{
+  const data=await request("/api/customer/orders/"+encodeURIComponent(id)+"/cancel",{method:"POST",body:JSON.stringify({})});
+  if(!data.success)throw new Error(data.message||"لغو سفارش انجام نشد");
+  notice(data.message||"سفارش لغو شد",true);
+  await loadOrders();
+ }catch(error){
+  notice(error.message||"لغو سفارش انجام نشد");
+  if(button){button.disabled=false;button.textContent="لغو سفارش"}
+ }
 }
 async function openCustomerOrder(id){
  const panel=$("customerOrderDetail"),body=$("customerOrderDetailBody");
