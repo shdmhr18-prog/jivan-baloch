@@ -176,6 +176,19 @@ try {
   await customer.close();
   customerSmokeMode = false;
 
+  const ownerPortal = await context.newPage();
+  ownerPortal.on("pageerror", error => browserErrors.push({ page:"owner-portal-navigation", message:error.message }));
+  await ownerPortal.goto(`http://127.0.0.1:${address.port}/owner.html`, { waitUntil:"domcontentloaded" });
+  await ownerPortal.locator("#dashboard:not(.hidden)").waitFor({ timeout:5000 });
+  for (const tab of ["overview","preview","plans","discounts","customers","orders","tickets","staff","reports","site","security"]) {
+    const button = ownerPortal.locator(`[data-tab="${tab}"]`);
+    await button.click();
+    await ownerPortal.locator(`#tab-${tab}.active`).waitFor({ timeout:5000 });
+    assert.equal(await button.getAttribute("class").then(v => (v||"").includes("active")), true, `owner tab ${tab} must show active state`);
+  }
+  console.log("PASS: owner command center navigates across all 11 management sections");
+  await ownerPortal.close();
+
   assert.deepEqual(browserErrors, [], "browser pages must not emit uncaught JavaScript errors; inspect page/message entries above");
   console.log("PASS: no uncaught browser JavaScript errors on smoke-tested pages");
 } finally {
