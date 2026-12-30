@@ -532,3 +532,34 @@ body.nex-owner-redesign #login button[type=submit]{
   border-color:#f5dfaa!important;
   color:#171108!important;
 }
+
+
+/* NEX PING — final storefront accessibility and visual polish */
+body.nex-home-redesign #home .hero-grid{align-items:center}
+body.nex-home-redesign #home .art{
+  display:block;width:100%;height:auto;object-fit:cover;object-position:center;
+  border:1px solid #b68b3d88;
+  background:linear-gradient(145deg,#19140a,#070707);
+  box-shadow:0 18px 48px #0009,0 0 0 1px #e0b65f18;
+}
+body.nex-home-redesign #home .art:hover{filter:saturate(1.06) contrast(1.03)}
+body.nex-home-redesign #home .sub{max-width:48ch;color:#d0c3a7}
+body.nex-home-redesign #home .actions .btn-primary{
+  background:linear-gradient(115deg,#f5dfa5,#d7ad55 68%,#986827);
+  color:#171108;border:1px solid #f5dfa5;
+}
+body.nex-home-redesign :where(a,button,input,select,textarea):focus-visible,
+body.nex-customer-redesign :where(a,button,input,select,textarea):focus-visible,
+body.nex-staff-redesign :where(a,button,input,select,textarea):focus-visible,
+body.nex-owner-redesign :where(a,button,input,select,textarea):focus-visible,
+body.nex-access-redesign :where(a,button,input,select,textarea):focus-visible{
+  outline:2px solid #f5dfa5!important;outline-offset:3px!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(button,a){
+  min-height:40px;
+}
+@media(max-width:700px){
+  body.nex-home-redesign #home .hero-grid{gap:17px}
+  body.nex-home-redesign #home .art{width:100%;max-height:270px;object-fit:cover}
+  body.nex-home-redesign #home .sub{font-size:14px}
+}
