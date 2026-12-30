@@ -62,6 +62,9 @@ These automated checks do not substitute for the live staging tests below. They 
 - Keep an unavailable plan already in a customer's cart; verify the cart line remains visible for removal and checkout rejects it with a readiness message.
 - Submit a valid cart checkout and verify exactly one pending order group is created and the cart is cleared.
 - Retry checkout with an empty cart and send two near-simultaneous checkout requests; verify no duplicate order group or duplicate coupon redemption is created.
+- Create a pending checkout using a test coupon, then cancel the whole unpaid order group as the customer. Verify every child order and the parent group become cancelled, the coupon redemption row is removed, and the coupon's global usage counter decreases exactly once.
+- Repeat the cancellation request and simulate two near-simultaneous cancellation requests; verify the already-cancelled order remains cancelled and the coupon usage counter is not decremented a second time.
+- Attempt to cancel a paid group and a group containing a non-pending child order; verify the API rejects the request and does not change coupon usage or write a successful-cancellation audit event.
 - Confirm the interface clearly states that order creation is not payment.
 
 ### 5A. Server inventory, protocol compatibility and capacity guards
