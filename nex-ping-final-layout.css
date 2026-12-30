@@ -266,3 +266,72 @@ body.nex-home-redesign>footer a{color:#cdbb95}
  body.nex-home-redesign #home .actions .btn:hover,
  body.nex-home-redesign #planGrid .plan:hover{transform:none!important}
 }
+
+
+/* NEX PING — matching portal skins. Layout remains page-owned; only
+   scoped visual tokens/surfaces are shared to avoid cross-page reflow. */
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign){
+ --portal-bg:#080807;--portal-surface:#15120d;--portal-surface2:#1d180f;
+ --portal-line:#765b2e;--portal-gold:#e0b65f;--portal-gold-hi:#f5dfa5;
+ --portal-ink:#f7f1e5;--portal-muted:#b8ad98;
+ background:
+  radial-gradient(ellipse at 86% 0%,#a77b2a1c,transparent 36%),
+  radial-gradient(ellipse at 5% 72%,#0b89971a,transparent 34%),
+  linear-gradient(150deg,#050505,#100e09 60%,#070707)!important;
+ color:var(--portal-ink)!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(h1,h2,h3,h4,strong,b,label,summary,th){color:var(--portal-ink)!important}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(p,small,.muted,.note,.description,.help,.sub,.meta){color:var(--portal-muted)}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.panel,.card,.stat,.stat-card,.dash-card,.ticket,.wallet,.plan,.auth-card,.login,.modal,.box,.feature,.protocol,.region-card,.server,.network-panel,.network-card,.owner-card,.table-wrap,.notice,.empty,.login-wrap){
+ background:linear-gradient(145deg,#1b170f,#0e0d0a 78%)!important;
+ border:1px solid #765b2e88!important;border-radius:17px!important;
+ color:var(--portal-ink)!important;box-shadow:0 16px 42px #0007!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.header,.brand,.top,.topbar,.bar,.nex-global-bar,.sidebar){
+ background:linear-gradient(110deg,#100e09f5,#1a150cf5 65%,#21190df2)!important;
+ border-color:#80633788!important;color:var(--portal-ink)!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.btn,.btn-primary,.primary,.full,.search-cta,.order-btn,button[type=submit]){
+ background:linear-gradient(120deg,#f0d48d,#c08a3b 70%,#986827)!important;
+ color:#171108!important;border:1px solid #f3dda0!important;
+ border-radius:11px!important;font-weight:900!important;
+ box-shadow:0 7px 22px #d7ad5520!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.btn.secondary,.btn-ghost,.secondary){
+ background:#292012!important;color:#f5dfaa!important;border:1px solid #806337!important;box-shadow:none!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(input,select,textarea){
+ background:#0c0b08!important;color:#f7f1e5!important;border:1px solid #765b2e!important;border-radius:10px!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(input,select,textarea):focus{
+ border-color:#f0d48d!important;box-shadow:0 0 0 3px #d7ad5522!important;outline:none!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.nav button,.nav a,.portal-links a,.portal-return,.portal-link,.nex-global-links a){
+ background:#17140e!important;color:#d9c79f!important;border-color:#6f552c!important;border-radius:10px!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.nav .active,.nav button.active,.nav a.active,.tab.active){
+ background:linear-gradient(120deg,#4a3618,#261d10)!important;border-color:#e0b65f!important;color:#f5dfa5!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.price,.eyebrow,.kicker,.tag,.role,.pill,.badge,.plan-tag,.stat strong){color:#f0d48d!important}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(table th){background:#292012!important;color:#f5dfaa!important}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(table td){color:#eee4cd!important;border-color:#49391e!important}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.hero,.network-panel){
+ background:radial-gradient(ellipse at 85% 15%,#d7ad5518,transparent 38%),linear-gradient(130deg,#241b0d,#17130b 72%,#0d0c09)!important;
+ border-color:#806337!important;
+}
+body.nex-customer-redesign .header{box-shadow:0 14px 36px #0008!important}
+body.nex-customer-redesign .logo,
+body.nex-staff-redesign .logo,
+body.nex-owner-redesign .nex-global-brand img,
+body.nex-access-redesign .brand img{filter:drop-shadow(0 0 11px #d7ad5540)}
+body.nex-customer-redesign .nav button.active{box-shadow:inset 0 -2px #e0b65f!important}
+body.nex-staff-redesign #dashboard .sidebar,
+body.nex-owner-redesign #dashboard .sidebar{background:linear-gradient(180deg,#17130b,#0d0c09)!important}
+body.nex-owner-redesign .nex-global-bar{border-bottom:1px solid #806337!important}
+body.nex-owner-redesign .topbar{border:1px solid #765b2e88!important}
+body.nex-access-redesign .bar{border-bottom:1px solid #806337!important}
+@media(max-width:700px){
+ body.nex-customer-redesign .nav,
+ body.nex-staff-redesign #managerNav,
+ body.nex-owner-redesign #dashboard .sidebar .nav{scrollbar-color:#806337 transparent}
+}
