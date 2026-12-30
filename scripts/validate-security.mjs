@@ -431,7 +431,7 @@ assert.ok(serverMigration.includes("ALTER TABLE plans ADD COLUMN server_id TEXT 
 assert.ok(serverMigration.includes("CREATE INDEX idx_plans_server_id"));
 assert.ok(source.includes("server_id: serverId"));
 assert.ok(source.includes('updates.push("server_id=?")'));
-assert.equal((source.match(/p\\.server_id IS NOT NULL/g) || []).length, 2,
+assert.equal((source.match(/p\.server_id IS NOT NULL/g) || []).length, 2,
   "Public catalog availability and checkout must require an assigned server");
 assert.ok(source.includes("A cart is a planning area, so customers may save active WireGuard") &&
   source.includes("Checkout performs the strict live-server readiness check"),
