@@ -1475,7 +1475,7 @@ export default {
         const idempotencyGroupResponse = {
           success: true,
           message: "سفارش ثبت شد و در انتظار پرداخت است",
-          order: { id: groupId, total_amount: total, currency: "TOMAN", status: "pending", item_count: items.length },
+          order: { id: groupId, total_amount: total, currency: "TOMAN", status: "pending", item_count: items.reduce((sum, item) => sum + Number(item.quantity || 0), 0) },
           discount: appliedDiscount ? { code: appliedDiscount.code, amount_minor: discountAmount } : null,
           payment_required: true,
           payment_configured: false
@@ -1634,14 +1634,14 @@ export default {
         `).run();
         const result = await env.DB.prepare(`
           SELECT g.id, g.total_amount, g.currency, g.status, g.created_at,
-            (SELECT COUNT(*) FROM customer_order_group_items i WHERE i.group_id = g.id) item_count,
-            (SELECT COUNT(*) FROM customer_order_group_items i
+            (SELECT COALESCE(SUM(i.quantity),0) FROM customer_order_group_items i WHERE i.group_id = g.id) item_count,
+            (SELECT COALESCE(SUM(i.quantity),0) FROM customer_order_group_items i
               JOIN orders o ON o.id=i.order_id
               WHERE i.group_id=g.id AND o.status='paid' AND o.paid_at IS NOT NULL) paid_item_count,
-            (SELECT COUNT(*) FROM customer_order_group_items i
+            (SELECT COALESCE(SUM(i.quantity),0) FROM customer_order_group_items i
               JOIN orders o ON o.id=i.order_id
               WHERE i.group_id=g.id AND o.status='pending' AND o.paid_at IS NULL) pending_item_count,
-            (SELECT COUNT(*) FROM customer_order_group_items i
+            (SELECT COALESCE(SUM(i.quantity),0) FROM customer_order_group_items i
               JOIN orders o ON o.id=i.order_id
               WHERE i.group_id=g.id AND o.status='cancelled' AND o.paid_at IS NULL) cancelled_item_count
           FROM customer_order_groups g
