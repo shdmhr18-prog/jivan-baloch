@@ -434,7 +434,7 @@ assert.ok(source.includes('updates.push("server_id=?")'));
 assert.equal((source.match(/p\.server_id IS NOT NULL/g) || []).length, 2,
   "Public catalog availability and checkout must require an assigned server");
 assert.ok(source.includes("A cart is a planning area, so customers may save active WireGuard") &&
-  source.includes("Checkout performs the strict live-server readiness check"),
+  source.includes("the strict live-server readiness check and refuses unsafe orders"),
   "Customers may save active WireGuard plans in the cart before server assignment, but checkout must enforce live-server readiness");
 assert.equal((source.match(/v\.status\s*=\s*'online'/g) || []).length, 4,
   "Catalog, cart, checkout, and VPN readiness must require an Owner-marked online server");
