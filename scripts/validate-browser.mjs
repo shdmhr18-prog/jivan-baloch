@@ -153,7 +153,9 @@ try {
   await customer.locator("#cartItems .cart-line").first().getByRole("button",{name:"زیاد کردن تعداد"}).click();
   await customer.locator("#cartItems .cart-line").first().locator(".cart-quantity").getByText("۲").waitFor();
   assert.match(await customer.locator("#cartTotal").innerText(),/450,000|۴۵۰٬۰۰۰|۴۵۰٬۰۰۰/,"cart total must update after quantity changes");
-  await customer.locator("#cartItems .cart-line").nth(1).getByRole("button",{name:"حذف"}).click();
+  const removedLine = customer.locator("#cartItems .cart-line").nth(1);
+  await removedLine.getByRole("button",{name:"حذف"}).click();
+  await removedLine.waitFor({ state:"detached", timeout:5000 });
   assert.equal(await customer.locator("#cartItems .cart-line").count(),1,"customer can remove an individual cart item");
   assert.match(await customer.locator("#cartItems").innerText(),/Cart Smoke 30 Day/,"remaining cart item stays visible after removal");
   customer.on("dialog", dialog => dialog.accept());
