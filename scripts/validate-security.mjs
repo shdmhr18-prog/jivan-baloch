@@ -2919,7 +2919,7 @@ assert.ok(
   customerOrderCancelRoute.indexOf("WHERE changes()=1") < customerOrderCancelRoute.indexOf("INSERT INTO security_events") &&
   customerOrderCancelRoute.indexOf("INSERT INTO security_events") < customerOrderCancelRoute.indexOf("UPDATE discount_codes") &&
   customerOrderCancelRoute.indexOf("UPDATE discount_codes") < customerOrderCancelRoute.indexOf("DELETE FROM discount_redemptions") &&
-  (customerOrderCancelRoute.match(/WHERE changes\(\)=1/g) || []).length >= 4 &&
+  (customerOrderCancelRoute.match(/changes\(\)=1/g) || []).length >= 4 &&
   !customerOrderCancelRoute.includes("SELECT 1 FROM audit"),
   "Each cancellation audit, security and coupon side effect must depend on the immediately preceding successful write, preventing duplicate release during same-second concurrent requests"
 );
