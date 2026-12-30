@@ -2892,6 +2892,31 @@ assert.ok(customerLoginRoute.includes("WHERE token_hash=? AND customer_id=? AND 
   "Customer login audit events must be conditional on the newly created customer-owned active session and share its atomic batch");
 console.log("PASS: successful customer login creates and audits a customer-scoped active session atomically");
 
+// Customer cancellation is limited to an owned, wholly unpaid pending group.
+const customerOrderCancelRoute = section(
+  'if (path.startsWith("/api/customer/orders/") && path.endsWith("/cancel") && method === "POST")',
+  "// OWNER SETUP - ONE TIME ONLY"
+);
+for (const required of [
+  "sameOrigin(request)",
+  "customerAuth(request, env)",
+  "WHERE id=? AND customer_id=?",
+  "current.status !== \"pending\"",
+  "status='pending' AND paid_at IS NULL",
+  "COUNT(*)",
+  "SET status='cancelled'",
+  "CUSTOMER_ORDER_CANCELLED",
+  "INSERT INTO audit",
+  "INSERT INTO security_events",
+  '"Cache-Control": "no-store"'
+]) assert.ok(customerOrderCancelRoute.includes(required),
+  `Customer order cancellation must be customer-scoped, pending-only, unpaid-only and audited: missing ${required}`);
+assert.ok(customerPage.includes('لغو سفارش') &&
+  customerPage.includes('cancelCustomerOrder') &&
+  customerPage.includes('method:"POST"'),
+  "Customer portal must expose a pending-order cancellation action");
+console.log("PASS: customer cancellation is guarded to owned, wholly unpaid pending groups and audited");
+
 // Customer portal must not retain the retired light palette over the NEX PING dark UI.
 const customerPortalHtml = fs.readFileSync("customer.html", "utf8");
 assert.ok(!customerPortalHtml.includes("NEX PING — consistent warm minimal green & gold customer workspace") &&
