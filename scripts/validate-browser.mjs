@@ -144,6 +144,7 @@ try {
   customer.on("pageerror", error => browserErrors.push({ page:"customer-cart-integration", message:error.message }));
   await customer.goto(`http://127.0.0.1:${address.port}/customer.html`, { waitUntil:"domcontentloaded" });
   await customer.locator("#customerArea:not([hidden])").waitFor({ timeout:5000 });
+  await customer.locator("[data-view='buy']").first().click();
   await customer.locator("#plans [data-plan-id='cart-plan-a'] .order-btn").click();
   await customer.locator("#cartItems .cart-line").waitFor();
   await customer.locator("#plans [data-plan-id='cart-plan-b'] .order-btn").click();
