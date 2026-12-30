@@ -1792,19 +1792,35 @@ export default {
           env.DB.prepare(`
             INSERT INTO audit (ts, actor, action, detail)
             SELECT ?, ?, 'CUSTOMER_ORDER_CANCELLED', ?
-            WHERE EXISTS (
-              SELECT 1 FROM customer_order_groups
-              WHERE id=? AND customer_id=? AND status='cancelled'
-            )
+            WHERE changes()=1
           `).bind(timestamp, `CUSTOMER:${customer.id}`, JSON.stringify({ groupId }), groupId, customer.id),
           env.DB.prepare(`
             INSERT INTO security_events (id, actor_type, actor_id, event_type, detail, created_at)
             SELECT ?, 'CUSTOMER', ?, 'CUSTOMER_ORDER_CANCELLED', ?, ?
             WHERE EXISTS (
-              SELECT 1 FROM customer_order_groups
-              WHERE id=? AND customer_id=? AND status='cancelled'
+              SELECT 1 FROM audit
+              WHERE ts=? AND actor=? AND action='CUSTOMER_ORDER_CANCELLED' AND detail=?
             )
-          `).bind(crypto.randomUUID(), customer.id, JSON.stringify({ groupId }), timestamp, groupId, customer.id)
+          `).bind(crypto.randomUUID(), customer.id, JSON.stringify({ groupId }), timestamp,
+            `CUSTOMER:${customer.id}`, JSON.stringify({ groupId })),
+          env.DB.prepare(`
+            UPDATE discount_codes
+            SET usage_count=CASE WHEN usage_count>0 THEN usage_count-1 ELSE 0 END,
+                updated_at=?
+            WHERE id=(SELECT discount_id FROM discount_redemptions WHERE order_group_id=? LIMIT 1)
+              AND EXISTS (
+                SELECT 1 FROM audit
+                WHERE ts=? AND actor=? AND action='CUSTOMER_ORDER_CANCELLED' AND detail=?
+              )
+          `).bind(timestamp, groupId, timestamp, `CUSTOMER:${customer.id}`, JSON.stringify({ groupId })),
+          env.DB.prepare(`
+            DELETE FROM discount_redemptions
+            WHERE order_group_id=?
+              AND EXISTS (
+                SELECT 1 FROM audit
+                WHERE ts=? AND actor=? AND action='CUSTOMER_ORDER_CANCELLED' AND detail=?
+              )
+          `).bind(groupId, timestamp, `CUSTOMER:${customer.id}`, JSON.stringify({ groupId }))
         ]);
         const updated = await env.DB.prepare(
           "SELECT status FROM customer_order_groups WHERE id=? AND customer_id=?"
