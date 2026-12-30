@@ -239,4 +239,30 @@ must_allow(
     "migration 0013 permits a valid pending order without paid_at",
     "INSERT INTO orders(id,customer_id,plan_id,amount_minor,currency,created_at,status,paid_at) VALUES ('o-valid-pending','c1','p1',1000,'TOMAN',300,'pending',NULL)",
 )
+must_allow(
+    "migration 0013 permits cancelling an unpaid pending order",
+    "INSERT INTO orders(id,customer_id,plan_id,amount_minor,currency,created_at,status,paid_at) VALUES ('cancel-fixture-order','c2','p1',1000,'TOMAN',400,'pending',NULL)",
+)
+must_allow(
+    "grouped order can be created for the cancellation fixture",
+    "INSERT INTO customer_order_groups(id,customer_id,total_amount,currency,created_at,status) VALUES ('cancel-fixture-group','c2',1000,'TOMAN',400,'pending')",
+)
+must_allow(
+    "cancellation fixture item links to its matching order and group",
+    """INSERT INTO customer_order_group_items
+       (id,group_id,order_id,plan_id,plan_title,quantity,unit_price,line_total,quota_bytes)
+       VALUES ('cancel-fixture-item','cancel-fixture-group','cancel-fixture-order','p1','Plan 1',1,1000,1000,1048576)""",
+)
+must_allow(
+    "migration 0013 permits pending-to-cancelled transition without paid_at",
+    "UPDATE orders SET status='cancelled' WHERE id='cancel-fixture-order' AND status='pending' AND paid_at IS NULL",
+)
+must_allow(
+    "cancelled grouped order retains its parent history",
+    "UPDATE customer_order_groups SET status='cancelled' WHERE id='cancel-fixture-group' AND status='pending'",
+)
+must_reject(
+    "migration 0013 prevents reactivating a cancelled order",
+    "UPDATE orders SET status='pending' WHERE id='cancel-fixture-order'",
+)
 print("PASS: migrations 0001–0013 execute in order and all database integrity fixtures pass")
