@@ -1143,15 +1143,14 @@ export default {
           if (!planId || planId.length > 100 || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
             return json({ success: false, message: "پلن یا تعداد انتخاب‌شده معتبر نیست" }, 400);
           }
+          // A cart is a planning area, so customers may save active WireGuard
+          // plans before a compatible online server is assigned. Checkout performs
+          // the strict live-server readiness check and refuses unsafe orders.
           const plan = await env.DB.prepare(`
-            SELECT p.id FROM plans p WHERE p.id = ? AND p.is_active = 1
-            AND p.server_id IS NOT NULL
-            AND EXISTS (
-              SELECT 1 FROM vpn_servers v WHERE v.id=p.server_id AND v.status='online'
-                AND instr(',' || v.supported_protocols || ',', ',' || p.protocol || ',') > 0
-            )
+            SELECT p.id FROM plans p
+            WHERE p.id = ? AND p.is_active = 1 AND upper(p.protocol) = 'WIREGUARD'
           `).bind(planId).first();
-          if (!plan) return json({ success: false, message: "این پلن در حال حاضر فعال نیست" }, 404);
+          if (!plan) return json({ success: false, message: "این پلن در حال حاضر فعال نیست یا WireGuard نیست" }, 404);
 
           const timestamp = now();
           await env.DB.prepare(`
