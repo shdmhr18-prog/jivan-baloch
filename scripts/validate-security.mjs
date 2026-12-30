@@ -2815,7 +2815,8 @@ for (const required of [
   'await env.DB.batch(statements)',
   'checkoutResults[idempotencyInsertIndex]?.meta?.changes',
   'checkoutResults[groupInsertIndex]?.meta?.changes',
-  'payment_configured: false'
+  'payment_configured: false',
+  'item_count: items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)'
 ]) assert.ok(customerCheckoutRoute.includes(required),
   `Checkout must enforce price integrity, customer-scoped replay protection, atomic writes, and exact cart snapshots: missing ${required}`);
 
@@ -2843,7 +2844,7 @@ assert.ok(customerCheckoutRoute.indexOf('INSERT INTO customer_checkout_idempoten
   customerCheckoutRoute.indexOf('INSERT INTO customer_order_groups') <
   customerCheckoutRoute.indexOf('INSERT INTO orders'),
   "Checkout must reserve the idempotency record before creating the group and child orders");
-console.log("PASS: checkout pricing, idempotency, coupon reservation, and cart snapshot invariants");
+console.log("PASS: checkout pricing, idempotency, coupon reservation, cart snapshots, and quantity-aware order counts");
 
 
 
