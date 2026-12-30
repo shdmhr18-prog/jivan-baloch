@@ -1165,6 +1165,23 @@ export default {
           return json({ success: true, message: "پلن به سبد خرید اضافه شد" }, 201);
         }
 
+        if (method === "PUT") {
+          if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
+          const body = await readJson(request);
+          const planId = String(body?.plan_id || "").trim();
+          const quantity = Number(body?.quantity);
+          if (!planId || planId.length > 100 || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+            return json({ success: false, message: "پلن یا تعداد انتخاب‌شده معتبر نیست" }, 400);
+          }
+          const result = await env.DB.prepare(
+            "UPDATE customer_cart_items SET quantity=?, updated_at=? WHERE customer_id=? AND plan_id=?"
+          ).bind(quantity, now(), customer.id, planId).run();
+          if (Number(result?.meta?.changes || 0) !== 1) {
+            return json({ success: false, message: "این پلن در سبد خرید پیدا نشد" }, 404);
+          }
+          return json({ success: true, message: "تعداد سبد خرید به‌روزرسانی شد" });
+        }
+
         if (method === "DELETE") {
           if (!sameOrigin(request)) return json({ success: false, message: "درخواست نامعتبر است" }, 403);
           const body = await readJson(request);
