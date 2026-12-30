@@ -1496,7 +1496,9 @@ const customerOrderList = section(
 );
 for (const required of [
   "WHERE g.customer_id = ?",
+  "(SELECT COALESCE(SUM(i.quantity),0) FROM customer_order_group_items i WHERE i.group_id = g.id) item_count",
   "paid_item_count",
+  "SUM(i.quantity)",
   "o.status='paid' AND o.paid_at IS NOT NULL",
   "pending_item_count",
   "o.status='pending' AND o.paid_at IS NULL",
