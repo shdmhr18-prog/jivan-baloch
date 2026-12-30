@@ -335,3 +335,74 @@ body.nex-access-redesign .bar{border-bottom:1px solid #806337!important}
  body.nex-staff-redesign #managerNav,
  body.nex-owner-redesign #dashboard .sidebar .nav{scrollbar-color:#806337 transparent}
 }
+
+
+/* NEX PING — compact unified finish: shared rhythm across storefront and portals */
+body.nex-home-redesign,
+body.nex-customer-redesign,
+body.nex-staff-redesign,
+body.nex-owner-redesign,
+body.nex-access-redesign{
+  --nex-gold:#e0b65f;
+  --nex-gold-soft:#f5dfa5;
+  --nex-bg:#080807;
+  --nex-surface:#14120d;
+  --nex-line:#765b2e;
+  --nex-text:#f7f1e5;
+  --nex-muted:#b8ad98;
+  font-size:14px;
+}
+body.nex-home-redesign .container{width:min(1160px,100% - 32px)}
+body.nex-home-redesign #home.hero{min-height:0;padding:38px 0 42px}
+body.nex-home-redesign #home .hero-grid{gap:clamp(22px,3vw,42px)}
+body.nex-home-redesign #home .art{max-height:430px;aspect-ratio:16/10;border-radius:20px}
+body.nex-home-redesign .section{padding-block:30px}
+body.nex-home-redesign #features .features>div,
+body.nex-home-redesign #network .network-card,
+body.nex-home-redesign #guide .guide-grid article{padding:14px}
+body.nex-home-redesign #planGrid .plan{padding:19px}
+body.nex-home-redesign #network .network-panel{padding:20px}
+body.nex-home-redesign #home .actions{margin:19px 0 15px}
+body.nex-home-redesign #home .actions .btn{min-height:46px;padding:10px 18px}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.panel,.card,.stat,.stat-card,.dash-card,.ticket,.wallet,.plan,.auth-card,.login,.modal,.box,.feature,.protocol,.region-card,.server,.network-panel,.network-card,.owner-card,.table-wrap,.notice,.empty,.login-wrap){
+  border-radius:14px!important;
+  box-shadow:0 8px 22px #0005!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.panel,.card,.stat-card,.dash-card,.ticket,.wallet,.plan,.auth-card,.login,.owner-card,.notice,.empty){
+  padding:15px!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.header,.top,.topbar,.bar,.nex-global-bar){
+  min-height:58px;
+  box-shadow:0 8px 22px #0005!important;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(button,.btn,input,select,textarea){
+  font-family:inherit;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(input,select,textarea){
+  min-height:42px;
+}
+:where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(table th,table td){
+  padding:10px 12px;
+}
+body.nex-customer-redesign .header,
+body.nex-staff-redesign #dashboard .topbar,
+body.nex-owner-redesign .nex-global-bar,
+body.nex-access-redesign .bar{
+  border-bottom:1px solid #80633788!important;
+}
+@media(max-width:700px){
+  body.nex-home-redesign .container{width:min(100% - 24px,1160px)}
+  body.nex-home-redesign #home.hero{padding:22px 0 26px}
+  body.nex-home-redesign .section{padding-block:22px}
+  body.nex-home-redesign #home .art{aspect-ratio:4/3;max-height:280px;border-radius:15px}
+  body.nex-home-redesign #features .features>div,
+  body.nex-home-redesign #network .network-card,
+  body.nex-home-redesign #guide .guide-grid article{padding:12px}
+  body.nex-home-redesign #planGrid .plan{padding:16px}
+  :where(body.nex-customer-redesign,body.nex-staff-redesign,body.nex-owner-redesign,body.nex-access-redesign) :where(.panel,.card,.stat-card,.dash-card,.ticket,.wallet,.plan,.auth-card,.login,.owner-card,.notice,.empty){
+    padding:12px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.nex-home-redesign *{scroll-behavior:auto!important;transition:none!important}
+}
