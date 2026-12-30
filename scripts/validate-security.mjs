@@ -1677,7 +1677,7 @@ for (const required of [
   "const reservationOffset = expectedRedemptionId ? 2 : 0",
   "Number(checkoutResults[groupInsertIndex]?.meta?.changes || 0) !== 1"
 ]) assert.ok(checkout.includes(required), `Grouped checkout must bind one group total to its order lines and clear cart only after group creation: missing ${required}`);
-assert.ok(checkout.includes("item_count: items.length"), "Checkout response must report the number of grouped child orders");
+assert.ok(checkout.includes("item_count: items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)"), "Checkout response must report the total purchased quantity, matching the customer cart badge");
 
 // Until a real signed gateway and seller API are integrated, checkout must never activate or provision a VPN service.
 assert.ok(checkout.includes('status: "pending"') && checkout.includes("payment_configured: false"),
