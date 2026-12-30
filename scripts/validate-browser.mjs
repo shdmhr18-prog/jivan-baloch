@@ -26,6 +26,14 @@ let homepagePlanReads = 0;
 const browserErrors = [];
 let siteSettings = {};
 let healthAvailable = true;
+let customerSmokeMode = false;
+let customerCart = [];
+const customerPlans = [
+  { id:"cart-plan-a", title:"Cart Smoke 30 Day", duration_days:30, quota_bytes:10737418240, price_minor:120000, protocol:"WIREGUARD", region_code:"GLOBAL", is_active:1 },
+  { id:"cart-plan-b", title:"Cart Smoke 60 Day", duration_days:60, quota_bytes:21474836480, price_minor:210000, protocol:"WIREGUARD", region_code:"GERMANY", is_active:1 }
+];
+const cartTotal = () => customerCart.reduce((sum,item)=>sum+item.price_minor*item.quantity,0);
+const cartPayload = () => ({ success:true, items:customerCart.map(item=>({...item})), total:cartTotal() });
 let browser;
 
 try {
@@ -44,7 +52,24 @@ try {
     }
     if (p === "/api/health") return route.fulfill({ status:healthAvailable?200:503, contentType:"application/json", body:JSON.stringify({ success:healthAvailable, database:healthAvailable?"connected":"unavailable" }) });
     if (p === "/api/site-settings") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, settings:siteSettings }) });
-    if (p === "/api/customer/me") return route.fulfill({ status:401, contentType:"application/json", body:JSON.stringify({ success:false }) });
+    if (p === "/api/customer/me") return route.fulfill({ status:customerSmokeMode?200:401, contentType:"application/json", body:JSON.stringify(customerSmokeMode?{success:true,customer:{id:"browser-customer",display_name:"Cart Smoke Customer",email:"cart@example.test",status:"active"}}:{success:false}) });
+    if (p === "/api/customer/cart") {
+      if (route.request().method()==="GET") return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(cartPayload())});
+      const body=route.request().postDataJSON()||{};
+      if(route.request().method()==="POST"){
+        const plan=customerPlans.find(item=>item.id===body.plan_id);
+        if(!plan)return route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({success:false,message:"plan not found"})});
+        const existing=customerCart.find(item=>item.plan_id===plan.id);
+        if(existing)existing.quantity=Math.min(20,existing.quantity+Number(body.quantity||1));
+        else customerCart.push({...plan,plan_id:plan.id,quantity:Number(body.quantity||1)});
+      } else if(route.request().method()==="PUT"){
+        const existing=customerCart.find(item=>item.plan_id===body.plan_id);
+        if(existing)existing.quantity=Number(body.quantity);
+      } else if(route.request().method()==="DELETE"){
+        customerCart=body.clear?[]:customerCart.filter(item=>item.plan_id!==body.plan_id);
+      }
+      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(cartPayload())});
+    }
     if (p === "/api/owner/me") return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, owner:{ id:"test-owner" } }) });
     if (p === "/api/staff/me") return route.fulfill({ status:401, contentType:"application/json", body:JSON.stringify({ success:false }) });
     return route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify({ success:true, plans:[], customers:[], orders:[], tickets:[], staff:[], servers:[], settings:{}, data:[], results:[] }) });
@@ -112,6 +137,31 @@ try {
     await smoke.close();
     console.log(`PASS: ${file} loads RTL without horizontal overflow from 320px to 1365px`);
   }
+
+  customerSmokeMode = true;
+  customerCart = [];
+  const customer = await context.newPage();
+  customer.on("pageerror", error => browserErrors.push({ page:"customer-cart-integration", message:error.message }));
+  await customer.goto(`http://127.0.0.1:${address.port}/customer.html`, { waitUntil:"domcontentloaded" });
+  await customer.locator("#customerArea:not([hidden])").waitFor({ timeout:5000 });
+  await customer.locator("#plans [data-plan-id='cart-plan-a'] .order-btn").click();
+  await customer.locator("#cartItems .cart-line").waitFor();
+  await customer.locator("#plans [data-plan-id='cart-plan-b'] .order-btn").click();
+  assert.equal(await customer.locator("#cartItems .cart-line").count(),2,"customer can add multiple distinct plans to the cart");
+  await customer.locator("#cartItems .cart-line").first().getByRole("button",{name:"زیاد کردن تعداد"}).click();
+  await customer.locator("#cartItems .cart-line").first().locator(".cart-quantity").getByText("۲").waitFor();
+  assert.match(await customer.locator("#cartTotal").innerText(),/450,000|۴۵۰٬۰۰۰|۴۵۰٬۰۰۰/,"cart total must update after quantity changes");
+  await customer.locator("#cartItems .cart-line").nth(1).getByRole("button",{name:"حذف"}).click();
+  assert.equal(await customer.locator("#cartItems .cart-line").count(),1,"customer can remove an individual cart item");
+  assert.match(await customer.locator("#cartItems").innerText(),/Cart Smoke 30 Day/,"remaining cart item stays visible after removal");
+  await customer.locator("#clearCartButton").click();
+  customer.on("dialog", dialog => dialog.accept());
+  await customer.locator("#cartItems .empty").waitFor();
+  assert.equal(await customer.locator("#checkoutCartButton").isDisabled(),true,"checkout is disabled when the cart is empty");
+  assert.equal(await customer.locator("#headerCartCount").innerText(),"۰","cart badge resets after clearing");
+  console.log("PASS: customer cart supports multiple plans, quantity changes, individual removal, and clear-cart empty state");
+  await customer.close();
+  customerSmokeMode = false;
 
   assert.deepEqual(browserErrors, [], "browser pages must not emit uncaught JavaScript errors; inspect page/message entries above");
   console.log("PASS: no uncaught browser JavaScript errors on smoke-tested pages");
