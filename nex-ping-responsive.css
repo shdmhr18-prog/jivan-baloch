@@ -28,8 +28,6 @@ button,.btn,a.btn{min-height:44px}
  .wrap{width:calc(100% - 20px);margin:10px auto 28px}
  #managerArea{display:block}
  #managerArea>.nav{position:relative;top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
- #managerArea>.view{display:none}
- #managerArea>.view.active{display:block}
  .table-wrap th,.table-wrap td{padding:10px 8px}
  .tools{display:flex;flex-wrap:wrap}
  .tools>*{min-width:0;max-width:100%}
@@ -54,7 +52,7 @@ button,.btn,a.btn{min-height:44px}
 }
 @media(max-width:420px){
  .features,#planGrid,.network-grid{grid-template-columns:minmax(0,1fr)}
- .stats,.grid{grid-template-columns:minmax(0,1fr)}
+ .stats{grid-template-columns:minmax(0,1fr)}
  .hero-pubg-collage{grid-template-columns:repeat(2,minmax(0,1fr))}
  .pubg-shot{height:118px}
  .brand b{font-size:12px}
