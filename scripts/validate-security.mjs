@@ -436,8 +436,8 @@ assert.equal((source.match(/p\.server_id IS NOT NULL/g) || []).length, 2,
 assert.ok(source.includes("A cart is a planning area, so customers may save active WireGuard") &&
   source.includes("the strict live-server readiness check and refuses unsafe orders"),
   "Customers may save active WireGuard plans in the cart before server assignment, but checkout must enforce live-server readiness");
-assert.equal((source.match(/v\.status\s*=\s*'online'/g) || []).length, 4,
-  "Catalog, cart, checkout, and VPN readiness must require an Owner-marked online server");
+assert.equal((source.match(/v\.status\s*=\s*'online'/g) || []).length, 3,
+  "Catalog, checkout, and VPN readiness must require an Owner-marked online server; cart may retain plans before server assignment");
 assert.ok(source.includes("SELECT ci.id, ci.plan_id, ci.quantity"),
   "Existing cart lines must remain visible so customers can remove stale unavailable items");
 assert.ok(source.includes("function regionMatchesPlan(planRegion, serverRegion)"),
