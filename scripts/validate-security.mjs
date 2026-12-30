@@ -2915,6 +2915,12 @@ for (const required of [
   '"Cache-Control": "no-store"'
 ]) assert.ok(customerOrderCancelRoute.includes(required),
   `Customer order cancellation must be customer-scoped, pending-only, unpaid-only and audited: missing ${required}`);
+assert.ok(
+  customerOrderCancelRoute.indexOf("WHERE changes()=1") < customerOrderCancelRoute.indexOf("INSERT INTO security_events") &&
+  customerOrderCancelRoute.indexOf("INSERT INTO security_events") < customerOrderCancelRoute.indexOf("UPDATE discount_codes") &&
+  customerOrderCancelRoute.indexOf("UPDATE discount_codes") < customerOrderCancelRoute.indexOf("DELETE FROM discount_redemptions"),
+  "Customer cancellation must gate its audit/security and coupon-release writes behind the successful group-state transition"
+);
 assert.ok(customerPage.includes('لغو سفارش') &&
   customerPage.includes('cancelCustomerOrder') &&
   customerPage.includes('method:"POST"'),
