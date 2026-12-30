@@ -176,6 +176,20 @@ try {
   await customer.close();
   customerSmokeMode = false;
 
+  const guest = await context.newPage();
+  guest.on("pageerror", error => browserErrors.push({ page:"customer-guest-auth", message:error.message }));
+  await guest.goto(`http://127.0.0.1:${address.port}/customer.html?mode=register`, { waitUntil:"domcontentloaded" });
+  await guest.locator("#authSection:not([hidden])").waitFor({ timeout:5000 });
+  assert.equal(await guest.locator("#customerArea").isVisible(), false, "guest must never see the authenticated customer area");
+  assert.equal(await guest.locator("#welcomeCredit").isVisible(), false, "guest must never see the welcome reward");
+  assert.match(await guest.locator("#authTitle").innerText(), /ساخت حساب مشتری/, "register link must open the actual registration form");
+  assert.equal(await guest.locator("#registerForm").isVisible(), true, "registration form must be visible to a guest");
+  await guest.locator('[data-auth-tab="login"]').click();
+  assert.equal(await guest.locator("#loginForm").isVisible(), true, "guest can switch to login");
+  assert.equal(await guest.locator("#registerForm").isVisible(), false, "login switch hides registration form");
+  await guest.close();
+  console.log("PASS: unauthenticated customer sees only login/register; no welcome reward or customer dashboard is exposed");
+
   const ownerPortal = await context.newPage();
   ownerPortal.on("pageerror", error => browserErrors.push({ page:"owner-portal-navigation", message:error.message }));
   await ownerPortal.goto(`http://127.0.0.1:${address.port}/owner.html`, { waitUntil:"domcontentloaded" });
