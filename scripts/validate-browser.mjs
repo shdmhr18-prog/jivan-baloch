@@ -43,7 +43,7 @@ try {
   const context = await browser.newContext({ viewport:{ width:390, height:844 }, deviceScaleFactor:1 });
   const page = await context.newPage();
   page.on("pageerror", error => browserErrors.push({ page:"homepage", message:error.message }));
-  await page.route("**/api/**", async route => {
+  await context.route("**/api/**", async route => {
     const url = new URL(route.request().url());
     const p = url.pathname;
     if (p === "/api/plans") {
